@@ -170,7 +170,7 @@ jobs:
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=x86_64 EXCLUDED_ARCHS= CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60 -Xfrontend -warn-long-function-bodies=5000' \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
 
       - name: List the errors
