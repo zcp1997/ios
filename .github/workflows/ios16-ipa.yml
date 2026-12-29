@@ -21,17 +21,17 @@ env:
 jobs:
   ipa:
     name: Build IPA
-    runs-on: xcode-27
+    # Xcode 27's machines are often unavailable, and iOS 16 needs nothing of its SDK.
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
 
-      - name: Select the newest stable Xcode 27
+      - name: Select Xcode
         run: |
-          set -euo pipefail
-          app=$(ls -d /Applications/Xcode_27*.app | grep -viE 'beta|candidate' | sort -V | tail -n 1)
-          sudo xcode-select -s "$app/Contents/Developer"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
+          swift --version
 
       - uses: actions/cache@v4
         with:
