@@ -54,6 +54,7 @@ Kettu for iOS & iPadOS is free and open source. Everything on your own local net
 
 - **Join Public Beta**: [**Install via TestFlight**](https://testflight.apple.com/join/zsbFyAPQ)
 - **Requirements**: iOS 18 or later (native Liquid Glass on iOS 26+ with frosted fallbacks on iOS 18) and [Kettu on your computer](https://github.com/KettuAI/Kettu/releases/latest) (macOS, Windows, Linux desktop app, or headless daemon on a server)
+- **iOS 16**: The `ios16` branch of this fork has a port with a minimum of iOS 16.4, for devices that have TrollStore, without the widgets and Live Activities; see [docs/ios16.zh-CN.md](./docs/ios16.zh-CN.md) (in Chinese)
 - **Pair in seconds**: Open **Settings › Remote access › Add device** on your computer and scan the QR code (or tap the pairing link)
 
 ## Highlights

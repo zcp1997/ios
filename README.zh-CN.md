@@ -54,6 +54,7 @@ Kettu iOS & iPadOS 版开源免费。局域网或 VPN 内的全部功能**无需
 
 - **加入公开测试**：[**前往 TestFlight 安装**](https://testflight.apple.com/join/zsbFyAPQ)
 - **运行要求**：iOS 18 及以上系统（iOS 26+ 原生 Liquid Glass 质感，iOS 18 自动适配磨砂玻璃），并配合电脑端 [Kettu 桌面应用](https://github.com/KettuAI/Kettu/releases/latest)或服务器无头 Daemon 使用
+- **iOS 16**：本 fork 的 `ios16` 分支提供最低 iOS 16.4 的移植版，需要设备已装好 TrollStore，不含小组件和实时活动，见 [docs/ios16.zh-CN.md](./docs/ios16.zh-CN.md)
 - **扫码即连**：在电脑端打开 **设置 › 远程访问 › 添加设备**，手机扫码（或直接点击配对链接）即可完成配对
 
 ## 核心体验
