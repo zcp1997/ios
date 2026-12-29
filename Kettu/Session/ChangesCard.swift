@@ -214,22 +214,7 @@ struct CompactDiff: View {
     ScrollView(.horizontal, showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(computed.enumerated()), id: \.offset) { segIndex, diff in WithPerceptionTracking {
-          ForEach(Array(diff.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in WithPerceptionTracking {
-            if showHeaders {
-              Text(verbatim: hunk.header)
-                .font(Typography.codeMono(11, relativeTo: .caption2, traits: codeTraits))
-                .foregroundStyle(Palette.ink3)
-                .padding(.leading, inset)
-                .padding(.trailing, 12)
-                .padding(.vertical, 3)
-                .frame(minWidth: width, alignment: .leading)
-                .background(Palette.subtle.opacity(0.65))
-            } else if segIndex > 0 || hunkIndex > 0 {
-              Text(verbatim: "⋯").foregroundStyle(Palette.ink3).padding(.leading, inset)
-                .frame(minWidth: width, alignment: .leading)
-            }
-            lines(of: hunk, in: diff)
-          } }
+          hunks(of: diff, first: segIndex == 0, headers: showHeaders, traits: codeTraits)
         } }
       }
       .font(Typography.codeMono(12, relativeTo: .caption, traits: codeTraits))
@@ -240,6 +225,30 @@ struct CompactDiff: View {
       if abs(next - width) > 0.5 { width = next }
     }
     .padding(.bottom, 4)
+  }
+
+  // The parts are functions of their own for the compiler, which gives up on them as one.
+  private func hunks(of diff: LineDiff, first: Bool, headers: Bool, traits: UITraitCollection?) -> some View {
+    ForEach(Array(diff.hunks.enumerated()), id: \.offset) { index, hunk in WithPerceptionTracking {
+      if headers {
+        header(of: hunk, traits: traits)
+      } else if !first || index > 0 {
+        Text(verbatim: "⋯").foregroundStyle(Palette.ink3).padding(.leading, inset)
+          .frame(minWidth: width, alignment: .leading)
+      }
+      lines(of: hunk, in: diff)
+    } }
+  }
+
+  private func header(of hunk: LineDiff.Hunk, traits: UITraitCollection?) -> some View {
+    Text(verbatim: hunk.header)
+      .font(Typography.codeMono(11, relativeTo: .caption2, traits: traits))
+      .foregroundStyle(Palette.ink3)
+      .padding(.leading, inset)
+      .padding(.trailing, 12)
+      .padding(.vertical, 3)
+      .frame(minWidth: width, alignment: .leading)
+      .background(Palette.subtle.opacity(0.65))
   }
 
   private func lines(of hunk: LineDiff.Hunk, in diff: LineDiff) -> some View {
