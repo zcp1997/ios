@@ -54,7 +54,8 @@ struct UsageView: View {
           .padding(.top, 40)
         } else {
           UsageTiles(
-            part: Binding(get: { part }, set: show), tile: model.tile,
+            // A closure: Swift 6.3 crashes making the function itself into the binding's.
+            part: Binding(get: { part }, set: { show($0) }), tile: model.tile,
             reading: model.isImporting || model.board == nil && hosts.contains(where: \.mayAnswer),
             quota: quota, displayMode: displayMode)
           switch part {
