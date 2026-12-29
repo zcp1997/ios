@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// Why Kettu asks for the local network, shown once before the first direct connection, since iOS

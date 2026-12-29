@@ -1,4 +1,5 @@
 import Foundation
+import KettuKit
 import SwiftUI
 import UIKit
 
@@ -142,6 +143,9 @@ nonisolated final class PaletteThemeOverrides: @unchecked Sendable {
   private var dark: [String: RGBA] = [:]
   private var lightRadii: Radii = .builtIn
   private var darkRadii: Radii = .builtIn
+  /// Goes up when the colors or radii become others, not each time the same theme is applied.
+  private var edition = 0
+  var currentEdition: Int { lock.withLock { edition } }
   /// How many protected surfaces are on screen, counted on iOS 16 alone.
   private var protectedSurfaces = 0
 
@@ -187,6 +191,9 @@ nonisolated final class PaletteThemeOverrides: @unchecked Sendable {
     darkRadii: Radii = .builtIn
   ) {
     lock.lock()
+    if self.light != light || self.dark != dark || self.lightRadii != lightRadii || self.darkRadii != darkRadii {
+      edition += 1
+    }
     self.light = light
     self.dark = dark
     self.lightRadii = lightRadii

@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// Face ID: requiring it to open Kettu and how long Kettu may be away before it asks again, then

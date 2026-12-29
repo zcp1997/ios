@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// What the pairing page opens with: the scanner, or the code of a pasted or opened link.

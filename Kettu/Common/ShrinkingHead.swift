@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// The head of a page about one thing, its picture over its name, which shrinks into the bar as the

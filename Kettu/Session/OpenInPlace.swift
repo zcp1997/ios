@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// Opens or closes a part of the thread where it was tapped: the row stays under the finger, it grows

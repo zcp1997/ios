@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 import UIKit
 
@@ -39,6 +40,20 @@ private struct UnavailableLabel: LabelStyle {
     VStack(spacing: 12) {
       configuration.icon.font(.system(size: 44)).foregroundColor(.secondary)
       configuration.title.font(.title2.bold())
+    }
+  }
+}
+
+extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text?, Actions == EmptyView {
+  init(_ title: LocalizedStringKey, image: ImageResource, description: Text? = nil) {
+    self.init {
+      SwiftUI.Label {
+        Text(title)
+      } icon: {
+        Image(uiImage: UIImage(resource: image)).renderingMode(.template)
+      }
+    } description: {
+      description
     }
   }
 }
@@ -118,6 +133,52 @@ extension Color {
   }
 }
 
+// MARK: Room at the edges
+
+struct EdgeRoom: ViewModifier {
+  let edges: Edge.Set
+  let length: CGFloat
+
+  // The edges are the same for a view's whole life, so its identity does not change with them.
+  func body(content: Content) -> some View {
+    content
+      .modifier(Room(edge: .top, length: edges.contains(.top) ? length : nil))
+      .modifier(Room(edge: .bottom, length: edges.contains(.bottom) ? length : nil))
+      .modifier(SideRoom(edge: .leading, length: edges.contains(.leading) ? length : nil))
+      .modifier(SideRoom(edge: .trailing, length: edges.contains(.trailing) ? length : nil))
+  }
+
+  private struct Room: ViewModifier {
+    let edge: VerticalEdge
+    let length: CGFloat?
+
+    func body(content: Content) -> some View {
+      if let length {
+        content.safeAreaInset(edge: edge, spacing: 0) {
+          Color.clear.frame(height: length).allowsHitTesting(false).accessibilityHidden(true)
+        }
+      } else {
+        content
+      }
+    }
+  }
+
+  private struct SideRoom: ViewModifier {
+    let edge: HorizontalEdge
+    let length: CGFloat?
+
+    func body(content: Content) -> some View {
+      if let length {
+        content.safeAreaInset(edge: edge, spacing: 0) {
+          Color.clear.frame(width: length).allowsHitTesting(false).accessibilityHidden(true)
+        }
+      } else {
+        content
+      }
+    }
+  }
+}
+
 // MARK: A button that repeats while it is held
 
 struct ButtonRepeatBehavior {
@@ -152,6 +213,8 @@ struct RepeatButton<Label: View>: View {
   @Environment(\.buttonRepeats) private var repeats
   @State private var loop: Task<Void, Never>?
   @State private var repeated = false
+  /// Goes back by itself when the finger lifts and when something takes the touch away.
+  @GestureState private var held = false
 
   var body: some View {
     Button {
@@ -161,10 +224,14 @@ struct RepeatButton<Label: View>: View {
       label()
     }
     .simultaneousGesture(
-      LongPressGesture(minimumDuration: 0.4)
-        .onEnded { _ in if repeats { start() } }
-        .sequenced(before: DragGesture(minimumDistance: 0).onEnded { _ in stop() })
+      LongPressGesture(minimumDuration: 0.4).sequenced(before: DragGesture(minimumDistance: 0))
+        .updating($held) { value, held, _ in
+          if case .second(true, _) = value { held = true }
+        }
     )
+    .onChange(of: held) { _, now in
+      if now, repeats { start() } else { stop() }
+    }
     .onDisappear { stop() }
   }
 
@@ -180,6 +247,7 @@ struct RepeatButton<Label: View>: View {
   }
 
   private func stop() {
+    guard loop != nil else { return }
     loop?.cancel()
     loop = nil
     // The button's own tap comes with the finger that lifts, or not at all.

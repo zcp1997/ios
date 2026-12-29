@@ -9,6 +9,8 @@ import UIKit
 /// Lies behind the view a modifier is on and finds the scroll view that view draws.
 private struct ScrollViewSeeker: UIViewRepresentable {
   let found: (UIScrollView) -> Void
+  /// Called when its size or safe area may be other than before.
+  var laidOut: ((UIScrollView) -> Void)?
   /// Called with the scroll view on each update of the view.
   var updated: ((UIScrollView, _ animated: Bool) -> Void)?
 
@@ -16,6 +18,7 @@ private struct ScrollViewSeeker: UIViewRepresentable {
 
   func updateUIView(_ view: SeekerView, context: Context) {
     view.found = found
+    view.laidOut = laidOut
     view.seek()
     if let updated, let scrollView = view.scrollView {
       updated(scrollView, context.transaction.animation != nil && !context.transaction.disablesAnimations)
@@ -25,6 +28,7 @@ private struct ScrollViewSeeker: UIViewRepresentable {
 
 private final class SeekerView: UIView {
   var found: ((UIScrollView) -> Void)?
+  var laidOut: ((UIScrollView) -> Void)?
   private(set) weak var scrollView: UIScrollView?
   private var tries = 0
 
@@ -47,6 +51,12 @@ private final class SeekerView: UIView {
   override func layoutSubviews() {
     super.layoutSubviews()
     seek()
+    if let scrollView { laidOut?(scrollView) }
+  }
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    if let scrollView { laidOut?(scrollView) }
   }
 
   func seek() {
@@ -68,8 +78,6 @@ private final class SeekerView: UIView {
     guard own.width > 0, own.height > 0 else { return nil }
     var inside: UIView = self
     while let container = inside.superview {
-      // A scroll view this view is inside of is the list around it, not the one it belongs to.
-      if container is UIScrollView { return nil }
       var best: (view: UIScrollView, area: CGFloat)?
       var queue = container.subviews.filter { $0 !== inside }
       while !queue.isEmpty {
@@ -83,6 +91,8 @@ private final class SeekerView: UIView {
         queue.append(contentsOf: view.subviews)
       }
       if let best { return best.view }
+      // A scroll view this view is inside of is the list around it, not the one it belongs to.
+      if container is UIScrollView { return nil }
       inside = container
     }
     return nil
@@ -168,7 +178,8 @@ private struct GeometryWatch<T: Equatable>: ViewModifier {
   func body(content: Content) -> some View {
     watcher.transform = transform
     watcher.action = action
-    return content.background(ScrollViewSeeker(found: { [watcher] in watcher.follow($0) }))
+    return content.background(
+      ScrollViewSeeker(found: { [watcher] in watcher.follow($0) }, laidOut: { [watcher] in watcher.moved($0) }))
   }
 
   final class Watcher {
@@ -192,7 +203,7 @@ private struct GeometryWatch<T: Equatable>: ViewModifier {
 
     /// A finger's moves are told at once. The rest may come from inside a view update, where state
     /// must not change, so they are told right after it.
-    private func moved(_ view: UIScrollView) {
+    func moved(_ view: UIScrollView) {
       if view.isTracking || view.isDecelerating { return tell(view) }
       guard !due else { return }
       due = true
@@ -232,6 +243,12 @@ private struct PhaseWatch: ViewModifier {
     private var link: CADisplayLink?
 
     nonisolated override init() { super.init() }
+
+    // A gesture recognizer does not keep its targets, nor forget one that is gone.
+    isolated deinit {
+      view?.panGestureRecognizer.removeTarget(self, action: #selector(panned))
+      link?.invalidate()
+    }
 
     func follow(_ next: UIScrollView) {
       view?.panGestureRecognizer.removeTarget(self, action: #selector(panned))
@@ -353,7 +370,8 @@ private struct PositionMover: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    content.background(ScrollViewSeeker(found: { _ in }, updated: move))
+    // Asked before the scroll view was there, it goes as soon as it is.
+    content.background(ScrollViewSeeker(found: { move($0, animated: false) }, updated: move))
   }
 
   private func move(_ view: UIScrollView, animated: Bool) {
@@ -415,6 +433,8 @@ private struct AnchorKeeper: ViewModifier {
     /// Until when the first layout may still be growing.
     private var opening = Date.distantPast
     private var began = false
+    /// Where it was put last. Anywhere else, something moved it since and it is left there.
+    private var placed: CGPoint?
 
     nonisolated init() {}
 
@@ -431,7 +451,13 @@ private struct AnchorKeeper: ViewModifier {
 
     private func grew(_ view: UIScrollView, from old: CGSize) {
       guard old != view.contentSize, !view.isHeld else { return }
-      if Date.now < opening, let initial { return place(view, initial) }
+      if Date.now < opening, let initial {
+        if let placed, abs(placed.y - view.contentOffset.y) > 2 || abs(placed.x - view.contentOffset.x) > 2 {
+          opening = .distantPast
+        } else {
+          return place(view, initial)
+        }
+      }
       guard let growing else { return }
       let inset = view.adjustedContentInset
       let end = CGPoint(
@@ -447,8 +473,9 @@ private struct AnchorKeeper: ViewModifier {
       var to = view.contentOffset
       if anchor.y == 1 { to.y = high.y }
       if anchor.x == 1 { to.x = high.x }
-      guard to != view.contentOffset, to.x >= low.x, to.y >= low.y else { return }
-      view.contentOffset = to
+      guard to.x >= low.x, to.y >= low.y else { return }
+      if to != view.contentOffset { view.contentOffset = to }
+      placed = view.contentOffset
     }
   }
 }
@@ -475,49 +502,5 @@ extension View {
   /// The space between a list's sections: iOS 16 has only the height of their headers.
   func listSectionSpacing(_ spacing: CGFloat) -> some View {
     environment(\.defaultMinListHeaderHeight, spacing)
-  }
-}
-
-struct EdgeRoom: ViewModifier {
-  let edges: Edge.Set
-  let length: CGFloat
-
-  // The edges are the same for a view's whole life, so its identity does not change with them.
-  func body(content: Content) -> some View {
-    content
-      .modifier(Room(edge: .top, length: edges.contains(.top) ? length : nil))
-      .modifier(Room(edge: .bottom, length: edges.contains(.bottom) ? length : nil))
-      .modifier(SideRoom(edge: .leading, length: edges.contains(.leading) ? length : nil))
-      .modifier(SideRoom(edge: .trailing, length: edges.contains(.trailing) ? length : nil))
-  }
-
-  private struct Room: ViewModifier {
-    let edge: VerticalEdge
-    let length: CGFloat?
-
-    func body(content: Content) -> some View {
-      if let length {
-        content.safeAreaInset(edge: edge, spacing: 0) {
-          Color.clear.frame(height: length).allowsHitTesting(false).accessibilityHidden(true)
-        }
-      } else {
-        content
-      }
-    }
-  }
-
-  private struct SideRoom: ViewModifier {
-    let edge: HorizontalEdge
-    let length: CGFloat?
-
-    func body(content: Content) -> some View {
-      if let length {
-        content.safeAreaInset(edge: edge, spacing: 0) {
-          Color.clear.frame(width: length).allowsHitTesting(false).accessibilityHidden(true)
-        }
-      } else {
-        content
-      }
-    }
   }
 }

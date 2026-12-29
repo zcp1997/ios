@@ -571,6 +571,21 @@ final class ReplyTextCoordinator: NSObject, UITextViewDelegate, NSTextLayoutMana
     return UIMenu(children: items)
   }
 
+  /// iOS 16's word for a tap or a hold on a link; the two after it are iOS 17's. A held link does
+  /// nothing here, so none is fetched for a preview.
+  @available(iOS, deprecated: 17.0)
+  func textView(
+    _ textView: UITextView, shouldInteractWith url: URL, in range: NSRange, interaction: UITextItemInteraction
+  ) -> Bool {
+    guard interaction == .invokeDefaultAction else { return ReplyLinkSafety.menuPolicy(for: url) == .systemMail }
+    if opens(url), opened.byTextView || CACurrentMediaTime() - opened.at > 0.8 {
+      opened = (CACurrentMediaTime(), true)
+      open(url)
+    }
+    return false
+  }
+
+  @available(iOS 17.0, *)
   func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
     guard case .link(let url) = textItem.content else { return defaultAction }
     guard opens(url) else { return nil }
@@ -582,6 +597,7 @@ final class ReplyTextCoordinator: NSObject, UITextViewDelegate, NSTextLayoutMana
     }
   }
 
+  @available(iOS 17.0, *)
   func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu)
     -> UITextItem.MenuConfiguration?
   {
@@ -634,6 +650,7 @@ final class ReplyTextCoordinator: NSObject, UITextViewDelegate, NSTextLayoutMana
 
   /// Custom menu for web links with no automatic preview, so long-pressing neither leaks an
   /// unconfirmed network fetch nor bypasses `LinkConfirmation`.
+  @available(iOS 17.0, *)
   private func webLinkMenu(_ url: URL) -> UITextItem.MenuConfiguration {
     let actions: [UIMenuElement] = [
       UIAction(title: String(localized: "Open"), image: UIImage(resource: .external)) { [weak self] _ in
@@ -646,6 +663,7 @@ final class ReplyTextCoordinator: NSObject, UITextViewDelegate, NSTextLayoutMana
     return .init(preview: nil, menu: UIMenu(children: actions))
   }
 
+  @available(iOS 17.0, *)
   private func referenceMenu(_ card: ThreadRefCard, _ url: URL, in window: UIWindow?) -> UITextItem.MenuConfiguration {
     let copy = { (title: String, icon: ImageResource, text: String) in
       UIAction(title: title, image: UIImage(resource: icon)) { _ in UIPasteboard.general.string = text }

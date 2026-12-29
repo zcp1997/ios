@@ -159,7 +159,7 @@ struct OverviewDetailPage: View {
                   .id("overview-active-step-panel-bottom")
               }
               .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.frame(in: .scrollView).maxY
+                proxy.frame(in: .named("workflow-page")).maxY
               } action: { _, maxY in
                 waitingPanelBottom = maxY
               }
@@ -230,6 +230,7 @@ struct OverviewDetailPage: View {
         .frame(maxWidth: 640, alignment: .leading)
         .frame(maxWidth: .infinity)
       }
+      .coordinateSpace(name: "workflow-page")
       .onScrollGeometryChange(for: CGFloat.self) { geo in
         geo.containerSize.height - geo.contentInsets.bottom
       } action: { _, bottom in

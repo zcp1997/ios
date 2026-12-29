@@ -3256,7 +3256,8 @@ private struct BotHeaderListInsetModifier: ViewModifier {
       .contentMargins(.top, topMargin + botInset, for: .scrollContent)
       .kettuScrollEdgeSoftTop()
       .kettuScrollEdgeTopHidden(hideTopScrollEdgeEffect)
-      .defaultScrollAnchor(.bottom)
+      // `listScroller` keeps the end in place once the thread is open.
+      .defaultScrollAnchor(.bottom, for: .initialOffset)
       // 底部使用自管键盘垫高底栏，需滚动即收起键盘，避免 .interactively 在上下拖动时无响应。
       .scrollDismissesKeyboard(.immediately)
       // Persistent container-level probe so the session's UICollectionView stays reachable when sentinels scroll off.

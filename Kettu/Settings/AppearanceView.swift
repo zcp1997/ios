@@ -582,6 +582,7 @@ enum TextSizeChoice {
   /// Sets the stored size on every window scene, or removes the override so iOS's size shows.
   static func apply(_ stored: Int) {
     Typography.sizeTraits = traits(stored)
+    guard #available(iOS 17.0, *) else { return }
     for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
       if sizes.indices.contains(stored) {
         scene.traitOverrides.preferredContentSizeCategory = sizes[stored]

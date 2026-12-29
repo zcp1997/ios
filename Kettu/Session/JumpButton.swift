@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// What the jump-to-latest button shows inside: an arrow at rest, the dots while the turn runs,

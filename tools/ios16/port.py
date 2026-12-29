@@ -42,7 +42,7 @@ CALLS = re.compile(
     r"|AsyncImage|List|UIHostingConfiguration)(?=\s*[({])"
     r"|\.(?:sheet|popover|fullScreenCover|navigationDestination|chartOverlay|chartBackground)(?=\s*\()"
 )
-PARAMS = re.compile(r"\s*(?:\[[^\]]*\]\s*)?(?:\([^()]*\)|\w+(?:\s*,\s*\w+)*)\s+in\b")
+PARAMS = re.compile(r"\s*(?:\[[^\]]*\]\s*)?(?:\([^()]*\)|\$?\w+(?:\s*,\s*\w+)*)\s+in\b")
 WRAP = "WithPerceptionTracking"
 
 
@@ -239,6 +239,19 @@ def locks(text, name):
         r"^([ \t]*)import Synchronization\n", "" if has else rf"\1import {module}\n", text, count=1, flags=re.M)
 
 
+def imports(text, name):
+    """Perception comes with KettuKit, which a view may not have needed before."""
+    if name.startswith("Packages/KettuKit/Sources/KettuKit/") or not re.search(
+        rf"\b{WRAP}\b|@Percepti", mask(text)):
+        return text
+    found = list(re.finditer(r"^[ \t]*(?:@\w+ )*import (?:\w+ )?(\w+).*\n", text, re.M))
+    if not found or any(hit[1] in ("KettuKit", "Perception") for hit in found):
+        return text
+    after = next((hit for hit in found if hit[1].lower() > "kettukit"), None)
+    at = after.start() if after else found[-1].end()
+    return f"{text[:at]}import KettuKit\n{text[at:]}"
+
+
 def in_menu(code, at):
     """Whether the code at `at` is inside a menu's braces."""
     depth = 0
@@ -276,6 +289,7 @@ def main():
             new = locks(rename(old), name)
             if "SwiftUI" in new:
                 new = sections(closures(bodies(new), notes), name)
+            new = imports(new, name)
             for line, what in notes:
                 print(f"{name}:{line}: by hand: {what}", file=sys.stderr)
             if new != old:

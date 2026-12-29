@@ -845,9 +845,14 @@ struct IslandWidth<Content: View>: View {
 
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
-    if #available(iOS 27.0, *) { Reader(content: content) } else { Self.fitted(content(false)) }
+    #if compiler(>=6.4)
+      if #available(iOS 27.0, *) { Reader(content: content) } else { Self.fitted(content(false)) }
+    #else
+      Self.fitted(content(false))
+    #endif
   }
 
+  #if compiler(>=6.4)
   @available(iOS 27.0, *)
   private struct Reader: View {
     let content: (Bool) -> Content
@@ -856,6 +861,7 @@ struct IslandWidth<Content: View>: View {
     var body: some View { WithPerceptionTracking { tracked } }
     @ViewBuilder private var tracked: some View { IslandWidth.fitted(content(isNarrow)) }
   }
+  #endif
 
   private static func fitted(_ choices: Content) -> some View {
     IslandSlot { ViewThatFits(in: .horizontal) { choices } }

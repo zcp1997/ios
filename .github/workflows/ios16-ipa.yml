@@ -22,8 +22,9 @@ env:
 jobs:
   ipa:
     name: Build IPA
-    # Xcode 27's machines are often unavailable, and iOS 16 needs nothing of its SDK.
-    runs-on: macos-26
+    # The arm64 machines are often unavailable, and so are the ones with Xcode 27, whose SDK iOS 16
+    # needs nothing of.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -85,7 +86,7 @@ jobs:
 
   tests:
     name: Core tests
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -99,7 +100,7 @@ jobs:
 
   smoke:
     name: Open on iOS 16
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -134,7 +135,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
 
       - name: List the errors
@@ -148,6 +149,7 @@ jobs:
           while pgrep -f downloadPlatform > /dev/null; do sleep 5; done
           tail -n 3 build/runtime.log
           runtime=$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.version | startswith("16.")) | .identifier' | head -n 1)
+          [ -n "$runtime" ] || { echo "error: no iOS 16 simulator"; exit 1; }
           udid=$(xcrun simctl create kettu com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro "$runtime")
           tools/ios16/smoke.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" "$udid" build/screens \
             demo home-gaps panel thread requests usage bots market you YES computers welcome

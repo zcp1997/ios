@@ -218,7 +218,7 @@ struct NewBotPage: View {
       .frame(minWidth: 95, minHeight: 92)
       .background {
         if on {
-          shape.fill(Palette.primaryBg).strokeBorder(Palette.control, lineWidth: 1.5)
+          shape.fill(Palette.primaryBg).overlay { shape.strokeBorder(Palette.control, lineWidth: 1.5) }
         } else {
           Color.clear.raised(.card, in: shape)
         }

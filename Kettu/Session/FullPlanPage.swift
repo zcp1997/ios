@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// The whole plan as a page of paper, the agent's Markdown as written, with Copy in the bar. The

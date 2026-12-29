@@ -104,6 +104,12 @@ private struct WindowSceneRoot: View {
   @Binding var drawnTextSize: Int
   @State private var slot = WindowModelSlot()
 
+  /// iOS 16 has no trait to tell of a new theme, so there the pages are drawn again for it, as they
+  /// are for a new text size.
+  private static func drawing(_ textSize: Int, _ theme: Int) -> [Int] {
+    if #available(iOS 17.0, *) { [textSize] } else { [textSize, theme] }
+  }
+
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
     let windowApp = slot.resolve(sharing: shared)
@@ -119,7 +125,8 @@ private struct WindowSceneRoot: View {
       .tint(Palette.control)
       // `.primary`, `.secondary` and `.tertiary` resolve to the kit's three text levels.
       .foregroundStyle(Palette.ink, Palette.ink2, Palette.ink3)
-      .id(drawnTextSize)
+      .modifier(ChosenTextSize(stored: drawnTextSize))
+      .id(Self.drawing(drawnTextSize, PaletteThemeOverrides.shared.currentEdition))
       .onAppear {
         TextSizeChoice.apply(textSize)
         TextSizeChoice.applyReply(replyTextSize)
@@ -147,6 +154,20 @@ private struct WindowSceneRoot: View {
   }
 }
 
+/// The text size chosen in the app, where a scene cannot be given one.
+private struct ChosenTextSize: ViewModifier {
+  let stored: Int
+
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    if #unavailable(iOS 17.0), TextSizeChoice.sizes.indices.contains(stored) {
+      content.dynamicTypeSize(TextSizeChoice.size(stored))
+    } else {
+      content
+    }
+  }
+}
+
 /// Draws the interface again in a newly chosen language: it fades out, changes and rises back, its
 /// pages and their stacks as they were.
 private struct LanguageStage: ViewModifier {
@@ -167,7 +188,7 @@ private struct LanguageStage: ViewModifier {
       .onChange(of: app.language) { _, next in
         let code = next.localization
         guard code != (shown ?? ShownLanguage.code ?? Bundle.main.preferredLocalizations.first) else { return }
-        withAnimation(.easeOut(duration: 0.14)) {
+        animate(.easeOut(duration: 0.14), lasting: 0.14) {
           hidden = true
         } completion: {
           ShownLanguage.show(code)

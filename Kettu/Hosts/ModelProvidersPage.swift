@@ -1264,10 +1264,11 @@ private struct AddModelProviderDrawer: View {
         if models.isEmpty {
           SetRow(Text("It lists no models"), note: Text("Add their IDs on its page once it is here."))
         }
-        ForEach($models) { WithPerceptionTracking { $model in
+        ForEach($models) { model in WithPerceptionTracking {
           SetSwitch(
-            Text(verbatim: model.displayName),
-            note: model.contextWindow.map { Text("\(ProviderFormat.contextTokens($0)) context") }, on: $model.enabled)
+            Text(verbatim: model.wrappedValue.displayName),
+            note: model.wrappedValue.contextWindow.map { Text("\(ProviderFormat.contextTokens($0)) context") },
+            on: model.enabled)
         } }
       } header: {
         SetHead(Text("Shown in model menus"), count: models.count { $0.enabled })

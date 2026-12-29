@@ -1,3 +1,4 @@
+import KettuKit
 import SwiftUI
 
 /// The kit's switch (`.sw`), the blue soft square, made for a finger: the thumb widens the moment it is touched and turns

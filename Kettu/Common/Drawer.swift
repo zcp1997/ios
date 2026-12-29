@@ -169,7 +169,7 @@ private struct DrawerStage<C: View>: View {
     guard !leaving else { return }
     leaving = true
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    withAnimation(.spring(duration: 0.32, bounce: 0)) {
+    animate(.spring(duration: 0.32, bounce: 0), lasting: 0.32) {
       out = false
     } completion: {
       var transaction = Transaction()

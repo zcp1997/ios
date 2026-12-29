@@ -1552,12 +1552,16 @@ private struct InstallsChart: View {
       .chartYAxis(.hidden)
       .chartPlotStyle { $0.padding(.zero) }
       // A tap keeps its day selected; the default selection lasts only while the finger is down.
-      .chartGesture { proxy in
-        SpatialTapGesture().onEnded { tap in
-          guard let x = proxy.value(atX: tap.location.x, as: Double.self) else { return }
-          let index = min(max(Int(x.rounded()), 0), Self.length - 1)
-          selected = selected == index ? nil : index
-        }
+      .chartOverlay { proxy in
+        GeometryReader { geometry in WithPerceptionTracking {
+          Color.clear.contentShape(Rectangle()).gesture(
+            SpatialTapGesture().onEnded { tap in
+              let across = tap.location.x - geometry[proxy.plotAreaFrame].minX
+              guard let x = proxy.value(atX: across, as: Double.self) else { return }
+              let index = min(max(Int(x.rounded()), 0), Self.length - 1)
+              selected = selected == index ? nil : index
+            })
+        } }
       }
       .frame(height: 96)
       .accessibilityLabel(Text("Installs each day over the last 30 days"))
