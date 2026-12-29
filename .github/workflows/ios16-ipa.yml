@@ -24,7 +24,7 @@ jobs:
     # The arm64 machines are often unavailable, and so are the ones with Xcode 27, whose SDK iOS 16
     # needs nothing of.
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
 
@@ -52,6 +52,7 @@ jobs:
           restore-keys: derived-ipa-
 
       - name: Build
+        timeout-minutes: 165
         run: |
           mkdir -p build
           xcodebuild build \
@@ -62,17 +63,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
 
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: build/derived
-          key: derived-ipa-${{ github.run_id }}
-
       - name: List the errors
         if: always()
         run: |
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
+
+      # Before the cache: a cancelled job has five minutes left, which saving that can take.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: |
+            build/build.log
+            build/errors.txt
+            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if-no-files-found: ignore
 
       - name: Pack the IPA
         run: |
@@ -86,15 +92,11 @@ jobs:
           path: build/ipa/*.ipa
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/cache/save@v4
         if: always()
         with:
-          name: build-log
-          path: |
-            build/build.log
-            build/errors.txt
-            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          if-no-files-found: ignore
+          path: build/derived
+          key: derived-ipa-${{ github.run_id }}
 
   tests:
     name: Core tests
