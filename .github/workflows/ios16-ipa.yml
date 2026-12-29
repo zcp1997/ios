@@ -45,6 +45,13 @@ jobs:
           xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
           || xcodebuild -downloadComponent MetalToolchain
 
+      # What the packages were built to; the app's own sources are always built.
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/derived
+          key: derived-ipa-${{ github.run_id }}
+          restore-keys: derived-ipa-
+
       - name: Build
         run: |
           mkdir -p build
@@ -55,6 +62,12 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: build/derived
+          key: derived-ipa-${{ github.run_id }}
 
       - name: List the errors
         if: failure()
@@ -96,6 +109,9 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
 
+      # All but the peer-to-peer tests, whose library has no Intel build.
+      - run: tools/ios16/without-p2p.sh
+
       - run: swift test --package-path Packages/KettuKit --no-parallel
 
   smoke:
@@ -121,11 +137,20 @@ jobs:
           xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
           || xcodebuild -downloadComponent MetalToolchain
 
+      - run: tools/ios16/without-p2p.sh
+
       # The oldest iOS 16 a simulator can be made of now. It downloads while the app builds.
       - name: Start the iOS 16.4 download
         run: |
           mkdir -p build
           nohup xcodebuild -downloadPlatform iOS -buildVersion 16.4 > build/runtime.log 2>&1 &
+
+      # What the packages were built to; the app's own sources are always built.
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/derived
+          key: derived-smoke-${{ github.run_id }}
+          restore-keys: derived-smoke-
 
       - name: Build
         run: |
@@ -137,6 +162,12 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation \
             ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: build/derived
+          key: derived-smoke-${{ github.run_id }}
 
       - name: List the errors
         if: failure()

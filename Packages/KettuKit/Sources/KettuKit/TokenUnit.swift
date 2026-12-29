@@ -38,12 +38,12 @@ public enum TokenUnit: String, CaseIterable, Codable, Hashable, Sendable, Identi
 
 /// This device's token unit. Reading `unit` while a view's body runs makes that view follow a
 /// change, so pages already open redraw.
-public final class TokenUnitStore: Observable, @unchecked Sendable {
+public final class TokenUnitStore: Perceptible, @unchecked Sendable {
   public static let shared = TokenUnitStore(defaults: UserDefaults(suiteName: AppGroup.id) ?? .standard)
 
   /// UserDefaults is safe from any thread, and it is the only state here.
   private let defaults: UserDefaults
-  private let registrar = ObservationRegistrar()
+  private let registrar = PerceptionRegistrar()
 
   public init(defaults: UserDefaults) {
     self.defaults = defaults
