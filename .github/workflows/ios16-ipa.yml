@@ -61,6 +61,7 @@ jobs:
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
 
       - name: List the errors
@@ -160,6 +161,7 @@ jobs:
           restore-keys: derived-smoke-
 
       - name: Build
+        timeout-minutes: 60
         run: |
           mkdir -p build
           xcodebuild build \
@@ -168,19 +170,30 @@ jobs:
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=x86_64 EXCLUDED_ARCHS= CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
-
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: build/derived
-          key: derived-smoke-${{ github.run_id }}
 
       - name: List the errors
         if: always()
         run: |
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-log
+          path: |
+            build/build.log
+            build/errors.txt
+            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if-no-files-found: ignore
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: build/derived
+          key: derived-smoke-${{ github.run_id }}
 
       - name: Open each screen
         run: |
@@ -199,14 +212,4 @@ jobs:
           path: |
             build/screens
             build/runtime.log
-          if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: smoke-log
-          path: |
-            build/build.log
-            build/errors.txt
-            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           if-no-files-found: ignore
