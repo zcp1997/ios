@@ -102,9 +102,11 @@ struct MarketPlacesSection: View {
     let places = models.map(place)
     if app.hosts.count > 1 || places.contains(where: { if case .absent = $0.state { false } else { true } }) {
       Section {
-        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in WithPerceptionTracking {
-          MarketPlaceRow(host: model.host, place: place)
-        } }
+        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in
+          WithPerceptionTracking {
+            MarketPlaceRow(host: model.host, place: place)
+          }
+        }
       } header: {
         Text("On your computers")
       }
@@ -151,7 +153,7 @@ private struct MarketPlaceRow: View {
     case .unfit: EmptyView()
     case .here(let on, _):
       if let set = place.set {
-        Toggle(host.displayName, isOn: Binding(get: { on }, set: set)).labelsHidden().toggleStyle(.soft)
+        Toggle(host.displayName, isOn: Binding(get: { on }, set: set)).switchOnly().toggleStyle(.soft)
           .disabled(place.busy)
       } else if place.open != nil {
         Image(icon: .chevronRight).font(Typography.icon(14)).foregroundStyle(Palette.faint)

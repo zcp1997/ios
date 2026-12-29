@@ -864,7 +864,7 @@ final class KeyboardInsetAnchorView: UIView {
     accessibilityElementsHidden = true
 
     keyboardLayoutGuide.followsUndockedKeyboard = false
-    keyboardLayoutGuide.usesBottomSafeArea = false
+    if #available(iOS 17.0, *) { keyboardLayoutGuide.usesBottomSafeArea = false }
 
     guideSpacer.backgroundColor = .clear
     guideSpacer.isUserInteractionEnabled = false
@@ -885,7 +885,7 @@ final class KeyboardInsetAnchorView: UIView {
     guard window != nil, bounds.height > 0, bounds.width > 0 else {
       return KeyboardRect(x: 0, y: 0, width: 0, height: 0)
     }
-    return KeyboardRect(keyboardLayoutGuide.layoutFrame)
+    return KeyboardRect(keyboardGuideFrame)
   }
 
   override func willMove(toWindow newWindow: UIWindow?) {

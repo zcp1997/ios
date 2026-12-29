@@ -206,11 +206,13 @@ private struct PopOverlay: View {
 
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
-    GeometryReader { proxy in WithPerceptionTracking {
-      let _ = keyboardRevision
-      let windowFrame = proxy.frame(in: .global)
-      card(in: windowFrame, safeArea: proxy.safeAreaInsets)
-    } }
+    GeometryReader { proxy in
+      WithPerceptionTracking {
+        let _ = keyboardRevision
+        let windowFrame = proxy.frame(in: .global)
+        card(in: windowFrame, safeArea: proxy.safeAreaInsets)
+      }
+    }
     .background {
       PopKeyboardProbe { window, overlap in
         if hostWindow !== window { hostWindow = window }
@@ -434,7 +436,7 @@ private struct PopKeyboardProbe: UIViewRepresentable {
       backgroundColor = .clear
       isUserInteractionEnabled = false
       keyboardLayoutGuide.followsUndockedKeyboard = false
-      keyboardLayoutGuide.usesBottomSafeArea = false
+      if #available(iOS 17.0, *) { keyboardLayoutGuide.usesBottomSafeArea = false }
       spacer.backgroundColor = .clear
       spacer.isUserInteractionEnabled = false
       spacer.translatesAutoresizingMaskIntoConstraints = false
@@ -476,7 +478,7 @@ private struct PopKeyboardProbe: UIViewRepresentable {
 
     private func measuredOverlap(in window: UIWindow?) -> CGFloat {
       guard let window, bounds.height > 0, bounds.width > 0 else { return 0 }
-      let guide = keyboardLayoutGuide.layoutFrame
+      let guide = keyboardGuideFrame
       guard guide.width > 0, guide.height > 0.5,
         guide.minY < bounds.height - 0.5,
         guide.maxY > 0.5
@@ -619,9 +621,11 @@ private struct PopCard: View {
             }
             .buttonStyle(.plain)
           }
-          ForEach(Array(shown.items.enumerated()), id: \.offset) { index, item in WithPerceptionTracking {
-            line(item, at: index)
-          } }
+          ForEach(Array(shown.items.enumerated()), id: \.offset) { index, item in
+            WithPerceptionTracking {
+              line(item, at: index)
+            }
+          }
         }
         .padding(6)
       }
@@ -651,20 +655,22 @@ private struct PopCard: View {
         .padding(.horizontal, 10).frame(height: 28)
     case .tiles(let tiles):
       HStack(spacing: 0) {
-        ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in WithPerceptionTracking {
-          Button {
-            pick(tile, at: index)
-          } label: {
-            VStack(spacing: 5) {
-              if let icon = tile.icon { Image(icon: icon).font(Typography.icon(20)) }
-              Text(verbatim: tile.name).font(Typography.scaled(12, .medium, relativeTo: .caption))
-                .lineLimit(1).minimumScaleFactor(0.7)
+        ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+          WithPerceptionTracking {
+            Button {
+              pick(tile, at: index)
+            } label: {
+              VStack(spacing: 5) {
+                if let icon = tile.icon { Image(icon: icon).font(Typography.icon(20)) }
+                Text(verbatim: tile.name).font(Typography.scaled(12, .medium, relativeTo: .caption))
+                  .lineLimit(1).minimumScaleFactor(0.7)
+              }
+              .frame(maxWidth: .infinity).frame(minWidth: 72).frame(height: 56).contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity).frame(minWidth: 72).frame(height: 56).contentShape(Rectangle())
+            .buttonStyle(PopRowStyle(on: false, danger: false))
+            .disabled(tile.disabled)
           }
-          .buttonStyle(PopRowStyle(on: false, danger: false))
-          .disabled(tile.disabled)
-        } }
+        }
       }
       .foregroundStyle(Palette.ink)
     case .row:

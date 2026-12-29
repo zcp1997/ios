@@ -124,28 +124,32 @@ struct AgentPanel: View {
 
   private var rail: some View {
     VStack(spacing: 0) {
-      ScrollViewReader { reader in WithPerceptionTracking {
-        ScrollView {
-          VStack(spacing: 3) {
-            if pickRole != nil {
-              slot(.roles, label: String(localized: "Roles")) {
-                Image(icon: .userStar).font(Typography.icon(20)).foregroundStyle(Palette.ink2)
+      ScrollViewReader { reader in
+        WithPerceptionTracking {
+          ScrollView {
+            VStack(spacing: 3) {
+              if pickRole != nil {
+                slot(.roles, label: String(localized: "Roles")) {
+                  Image(icon: .userStar).font(Typography.icon(20)).foregroundStyle(Palette.ink2)
+                }
+                Rectangle().fill(Palette.line).frame(width: 26, height: 0.5).padding(.vertical, 3)
               }
-              Rectangle().fill(Palette.line).frame(width: 26, height: 0.5).padding(.vertical, 3)
+              ForEach(agents) { item in
+                WithPerceptionTracking {
+                  slot(.agent(item.id), label: host.agentName(item.id)) { mark(item) }.id(item.id)
+                }
+              }
             }
-            ForEach(agents) { item in WithPerceptionTracking {
-              slot(.agent(item.id), label: host.agentName(item.id)) { mark(item) }.id(item.id)
-            } }
+            .padding(.top, 16)
+            .padding(.bottom, 10)
           }
-          .padding(.top, 16)
-          .padding(.bottom, 10)
+          .scrollIndicators(.hidden)
+          .scrollBounceBehavior(.basedOnSize)
+          .onAppear {
+            if case .agent(let id) = viewed { reader.scrollTo(id) }
+          }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .onAppear {
-          if case .agent(let id) = viewed { reader.scrollTo(id) }
-        }
-      } }
+      }
       Button {
         open(.agents)
       } label: {
@@ -284,35 +288,37 @@ struct AgentPanel: View {
   }
 
   private func card(_ id: String, sources: ModelSources, short: [ModelSources.Entry], more: Int) -> some View {
-    GeometryReader { proxy in WithPerceptionTracking {
-      ScrollView {
-        VStack(spacing: 0) {
-          ForEach(short) { WithPerceptionTracking(content: row($0, of: id, sources: sources) ) }
-          if more > 0 {
-            Button {
-              withAnimation(.snappy(duration: 0.26)) { showsMore = true }
-            } label: {
-              HStack(spacing: 6) {
-                Text("More models").foregroundStyle(Palette.ink2)
-                Spacer()
-                Text(more, format: .number).monospacedDigit().foregroundStyle(Palette.ink3)
-                Image(icon: .chevronRight).font(Typography.icon(13)).foregroundStyle(Palette.ink3)
+    GeometryReader { proxy in
+      WithPerceptionTracking {
+        ScrollView {
+          VStack(spacing: 0) {
+            ForEach(short) { WithPerceptionTracking(content: row($0, of: id, sources: sources)) }
+            if more > 0 {
+              Button {
+                withAnimation(.snappy(duration: 0.26)) { showsMore = true }
+              } label: {
+                HStack(spacing: 6) {
+                  Text("More models").foregroundStyle(Palette.ink2)
+                  Spacer()
+                  Text(more, format: .number).monospacedDigit().foregroundStyle(Palette.ink3)
+                  Image(icon: .chevronRight).font(Typography.icon(13)).foregroundStyle(Palette.ink3)
+                }
+                .font(Typography.scaled(15, relativeTo: .subheadline))
+                .padding(.horizontal, 13)
+                .frame(minHeight: 41)
+                .contentShape(Rectangle())
               }
-              .font(Typography.scaled(15, relativeTo: .subheadline))
-              .padding(.horizontal, 13)
-              .frame(minHeight: 41)
-              .contentShape(Rectangle())
+              .buttonStyle(RowPressStyle())
             }
-            .buttonStyle(RowPressStyle())
+            Spacer(minLength: 0)
+            settings(id, sources: sources)
           }
-          Spacer(minLength: 0)
-          settings(id, sources: sources)
+          .frame(minHeight: proxy.size.height)
         }
-        .frame(minHeight: proxy.size.height)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
       }
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollIndicators(.hidden)
-    } }
+    }
   }
 
   /// `underHeading` in More models, where the heading names the source.
@@ -413,8 +419,8 @@ struct AgentPanel: View {
     if dial?.stops.isEmpty == false || !selects.isEmpty || !switches.isEmpty {
       VStack(spacing: 0) {
         if let effort, let dial, !dial.stops.isEmpty { effortRow(effort, dial: dial, of: id) }
-        ForEach(selects) { WithPerceptionTracking(content: selectRow($0, of: id) ) }
-        ForEach(switches) { WithPerceptionTracking(content: switchRow($0, of: id) ) }
+        ForEach(selects) { WithPerceptionTracking(content: selectRow($0, of: id)) }
+        ForEach(switches) { WithPerceptionTracking(content: switchRow($0, of: id)) }
       }
       .padding(.vertical, 1.5)
       .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 0.5) }
@@ -517,7 +523,7 @@ struct AgentPanel: View {
             change(option, .bool($0), of: id)
           })
       ) { name }
-      .labelsHidden()
+      .switchOnly()
       .toggleStyle(.soft)
       .controlSize(.small)
       .disabled(held)
@@ -583,25 +589,29 @@ struct AgentPanel: View {
           Text("No models match").font(Typography.facts).foregroundStyle(Palette.ink3)
             .frame(maxWidth: .infinity).padding(.vertical, 24)
         }
-        ForEach(groups) { group in WithPerceptionTracking {
-          if all.count > 1 {
-            HStack(spacing: 8) {
-              Text(verbatim: group.title)
-              Spacer(minLength: 8)
-              if let detail = group.detail {
-                Text(verbatim: detail).foregroundStyle(group.warn ? Palette.warning : Palette.ink3)
+        ForEach(groups) { group in
+          WithPerceptionTracking {
+            if all.count > 1 {
+              HStack(spacing: 8) {
+                Text(verbatim: group.title)
+                Spacer(minLength: 8)
+                if let detail = group.detail {
+                  Text(verbatim: detail).foregroundStyle(group.warn ? Palette.warning : Palette.ink3)
+                }
               }
+              .font(Typography.scaled(12, .medium, relativeTo: .caption))
+              .foregroundStyle(Palette.ink3)
+              .lineLimit(1)
+              .padding(.horizontal, 13)
+              .padding(.top, 10)
+              .padding(.bottom, 2)
+              .accessibilityAddTraits(.isHeader)
             }
-            .font(Typography.scaled(12, .medium, relativeTo: .caption))
-            .foregroundStyle(Palette.ink3)
-            .lineLimit(1)
-            .padding(.horizontal, 13)
-            .padding(.top, 10)
-            .padding(.bottom, 2)
-            .accessibilityAddTraits(.isHeader)
+            ForEach(group.entries) {
+              WithPerceptionTracking(content: row($0, of: id, sources: sources, underHeading: true))
+            }
           }
-          ForEach(group.entries) { WithPerceptionTracking(content: row($0, of: id, sources: sources, underHeading: true) ) }
-        } }
+        }
       }
     }
     .scrollIndicators(.hidden)
@@ -667,7 +677,7 @@ struct AgentPanel: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       ScrollView {
-        VStack(spacing: 0) { ForEach(roles) { WithPerceptionTracking(content: roleRow($0) ) } }
+        VStack(spacing: 0) { ForEach(roles) { WithPerceptionTracking(content: roleRow($0)) } }
       }
       .scrollBounceBehavior(.basedOnSize)
     }
@@ -801,11 +811,13 @@ private struct Pips: View {
 
   private func pips(_ level: Int) -> some View {
     HStack(spacing: 1.5) {
-      ForEach(0..<5, id: \.self) { step in WithPerceptionTracking {
-        RoundedRectangle(cornerRadius: 1)
-          .fill(step < level ? (lit ? Palette.control : Color.primary.opacity(0.27)) : Color.primary.opacity(0.08))
-          .frame(width: 4.7, height: 4)
-      } }
+      ForEach(0..<5, id: \.self) { step in
+        WithPerceptionTracking {
+          RoundedRectangle(cornerRadius: 1)
+            .fill(step < level ? (lit ? Palette.control : Color.primary.opacity(0.27)) : Color.primary.opacity(0.08))
+            .frame(width: 4.7, height: 4)
+        }
+      }
     }
   }
 }

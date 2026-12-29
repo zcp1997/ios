@@ -217,10 +217,12 @@ struct UsageFoot<Content: View>: View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) {
         Group(subviews: content) { parts in
-          ForEach(Array(parts.enumerated()), id: \.offset) { index, part in WithPerceptionTracking {
-            if index > 0 { Spacer(minLength: 0) }
-            part
-          } }
+          ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+            WithPerceptionTracking {
+              if index > 0 { Spacer(minLength: 0) }
+              part
+            }
+          }
         }
       }
       VStack(alignment: .leading, spacing: 3) { content }
@@ -391,6 +393,8 @@ struct UsageScrub: UIGestureRecognizerRepresentable {
 
 /// A finger that rests on a card for a moment, and then slides along it.
 private struct UsageHold: UIGestureRecognizerRepresentable {
+  typealias Coordinator = Void
+
   let at: (CGPoint) -> Void
   let ended: () -> Void
 

@@ -72,17 +72,19 @@ struct RoutinePage: View {
       if let routine { bar(routine) }
     }
     .ignoresSafeArea(.keyboard, edges: .bottom)
-    .navigationDestination(item: $setup) { page in WithPerceptionTracking {
-      if let routine {
-        switch page {
-        case .when: SchedulePage(store: store, host: host, routine: routine)
-        case .who: RoutineWherePage(store: store, host: host, routineId: routineId)
-        case .may: RoutineScopePage(store: store, host: host, routineId: routineId)
-        case .told: RoutinePromptPage(store: store, host: host, routine: routine)
-        case .runs: RoutineRunsPage(store: store, host: host, routineId: routineId)
+    .navigationDestination(item: $setup) { page in
+      WithPerceptionTracking {
+        if let routine {
+          switch page {
+          case .when: SchedulePage(store: store, host: host, routine: routine)
+          case .who: RoutineWherePage(store: store, host: host, routineId: routineId)
+          case .may: RoutineScopePage(store: store, host: host, routineId: routineId)
+          case .told: RoutinePromptPage(store: store, host: host, routine: routine)
+          case .runs: RoutineRunsPage(store: store, host: host, routineId: routineId)
+          }
         }
       }
-    } }
+    }
     .task(id: live) {
       guard live else { return }
       if store.lists[host.id]?.routines == nil { await store.load(host) }
@@ -131,43 +133,45 @@ struct RoutinePage: View {
   // MARK: When it runs, and how it went
 
   private func head(_ routine: Routine, runs: [RoutineRun], run: RoutineRun?) -> some View {
-    TimelineView(.everyMinute) { context in WithPerceptionTracking {
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .top, spacing: 12) {
-          VStack(alignment: .leading, spacing: 3) {
-            next(routine, now: context.date)
-              .font(Typography.scaled(17, .medium, relativeTo: .headline)).foregroundStyle(Palette.ink)
-              .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: often(routine, now: context.date))
-              .font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          Toggle(isOn: Binding(get: { routine.enabled }, set: { save(.enabled($0)) })) {
-            Text(routine.enabled ? "Turn off \(routine.name)" : "Turn on \(routine.name)")
-          }
-          .labelsHidden()
-          .toggleStyle(.soft)
-          .disabled(!live || spent(routine))
-        }
-        if !runs.isEmpty {
-          RoutineStrip(
-            runs: runs, next: routine.enabled && routine.nextRunAt != nil, big: true, picked: run?.id
-          ) { picked = $0.id }
-          .padding(.top, 14)
-          let shown = runs.prefix(RoutineStrip.most)
-          HStack(spacing: 8) {
-            if let at = shown.last?.time {
-              Text(RoutineFormat.date(at), format: .dateTime.month(.abbreviated).day())
+    TimelineView(.everyMinute) { context in
+      WithPerceptionTracking {
+        VStack(alignment: .leading, spacing: 0) {
+          HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+              next(routine, now: context.date)
+                .font(Typography.scaled(17, .medium, relativeTo: .headline)).foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+              Text(verbatim: often(routine, now: context.date))
+                .font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
             }
-            Spacer(minLength: 0)
-            Text(verbatim: tally(shown))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle(isOn: Binding(get: { routine.enabled }, set: { save(.enabled($0)) })) {
+              Text(routine.enabled ? "Turn off \(routine.name)" : "Turn on \(routine.name)")
+            }
+            .switchOnly()
+            .toggleStyle(.soft)
+            .disabled(!live || spent(routine))
           }
-          .font(Typography.scaled(12, relativeTo: .caption)).foregroundStyle(Palette.faint)
-          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
-          .padding(.top, 8)
+          if !runs.isEmpty {
+            RoutineStrip(
+              runs: runs, next: routine.enabled && routine.nextRunAt != nil, big: true, picked: run?.id
+            ) { picked = $0.id }
+            .padding(.top, 14)
+            let shown = runs.prefix(RoutineStrip.most)
+            HStack(spacing: 8) {
+              if let at = shown.last?.time {
+                Text(RoutineFormat.date(at), format: .dateTime.month(.abbreviated).day())
+              }
+              Spacer(minLength: 0)
+              Text(verbatim: tally(shown))
+            }
+            .font(Typography.scaled(12, relativeTo: .caption)).foregroundStyle(Palette.faint)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.top, 8)
+          }
         }
       }
-    } }
+    }
     .padding(14)
     .hairlineCard(radius: 20)
     .padding(.horizontal, 16)
@@ -217,21 +221,24 @@ struct RoutinePage: View {
 
   @ViewBuilder private func result(_ routine: Routine, _ run: RoutineRun, waiting: [RoutineNeeds.Waiting]) -> some View
   {
-    TimelineView(.everyMinute) { context in WithPerceptionTracking {
-      switch run.status {
-      case .waiting:
-        let since = waiting.first?.since ?? run.time
-        DeskHeader(
-          since.map { Text("Waiting for you since \(RoutineFormat.pastLong($0, now: context.date))") }
-            ?? Text("Waiting for you"), tone: .fox)
-      case .failed, .timedOut:
-        DeskHeader(
-          run.time.map { Text("Failed \(RoutineFormat.pastLong($0, now: context.date))") } ?? Text("Failed"), tone: .bad
-        ) { took(run) }
-      default:
-        DeskHeader(Text(verbatim: run.time.map { RoutineFormat.rowWhen($0, now: context.date) } ?? "")) { took(run) }
+    TimelineView(.everyMinute) { context in
+      WithPerceptionTracking {
+        switch run.status {
+        case .waiting:
+          let since = waiting.first?.since ?? run.time
+          DeskHeader(
+            since.map { Text("Waiting for you since \(RoutineFormat.pastLong($0, now: context.date))") }
+              ?? Text("Waiting for you"), tone: .fox)
+        case .failed, .timedOut:
+          DeskHeader(
+            run.time.map { Text("Failed \(RoutineFormat.pastLong($0, now: context.date))") } ?? Text("Failed"),
+            tone: .bad
+          ) { took(run) }
+        default:
+          DeskHeader(Text(verbatim: run.time.map { RoutineFormat.rowWhen($0, now: context.date) } ?? "")) { took(run) }
+        }
       }
-    } }
+    }
     VStack(alignment: .leading, spacing: 0) {
       switch run.status {
       case .waiting:
@@ -240,10 +247,12 @@ struct RoutinePage: View {
           if items.isEmpty {
             DeskLoadingRow().padding(.horizontal, -16)
           } else {
-            ForEach(items) { item in WithPerceptionTracking {
-              NeedBody(item: item, asks: asks, view: nil) { openRun(routine, run) }
-                .disabled(!live)
-            } }
+            ForEach(items) { item in
+              WithPerceptionTracking {
+                NeedBody(item: item, asks: asks, view: nil) { openRun(routine, run) }
+                  .disabled(!live)
+              }
+            }
           }
         }
         .holdsAnswers(ofCards: items.map { $0.answersId(nil) }, asks: asks)
@@ -330,13 +339,15 @@ struct RoutinePage: View {
   private func working(_ run: RoutineRun) -> some View {
     HStack(spacing: 10) {
       DotMatrix(phase: run.status == .running ? .chase : .think, size: 16, tint: Palette.fox)
-      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
-        if run.status == .running, let since = run.startedAt {
-          Text("Running for \(RoutineFormat.waited(since, now: context.date))")
-        } else {
-          Text(verbatim: RoutineFormat.outcome(run))
+      TimelineView(.periodic(from: .now, by: 30)) { context in
+        WithPerceptionTracking {
+          if run.status == .running, let since = run.startedAt {
+            Text("Running for \(RoutineFormat.waited(since, now: context.date))")
+          } else {
+            Text(verbatim: RoutineFormat.outcome(run))
+          }
         }
-      } }
+      }
       .frame(maxWidth: .infinity, alignment: .leading)
       Button("Stop") { store.stop(host, run) }
         .buttonStyle(.danger(.small))
@@ -640,17 +651,19 @@ private struct RoutineRunsPage: View {
             DeskNote(Text("It hasn’t run yet."))
           } else {
             DeskCard {
-              ForEach(runs) { run in WithPerceptionTracking {
-                Button {
-                  if let sessionId = run.sessionId {
-                    app.open(
-                      .routineRun(RoutineRunRef(host: host, routine: routine, run: run, sessionId: sessionId)))
+              ForEach(runs) { run in
+                WithPerceptionTracking {
+                  Button {
+                    if let sessionId = run.sessionId {
+                      app.open(
+                        .routineRun(RoutineRunRef(host: host, routine: routine, run: run, sessionId: sessionId)))
+                    }
+                  } label: {
+                    row(run, routine: routine)
                   }
-                } label: {
-                  row(run, routine: routine)
+                  .disabled(run.sessionId == nil)
                 }
-                .disabled(run.sessionId == nil)
-              } }
+              }
             }
             .buttonStyle(DeskPressStyle())
           }

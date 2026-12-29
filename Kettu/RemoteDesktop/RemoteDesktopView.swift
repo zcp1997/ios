@@ -229,7 +229,7 @@ struct RemoteDesktopView: View {
             set: { stream.setLocalCursor($0) }
           )
         )
-        .labelsHidden()
+        .switchOnly()
         .tint(Palette.switchOn)
         .scaleEffect(0.82, anchor: .trailing)
       }

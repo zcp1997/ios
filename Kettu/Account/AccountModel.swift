@@ -229,6 +229,9 @@ final class AccountModel {
     let core = core
     let web: KettuAccount.WebSignIn = { @MainActor url in
       do {
+        guard #available(iOS 17.4, *) else {
+          return try await session.authenticate(using: url, callbackURLScheme: AccountService.callbackScheme)
+        }
         return try await session.authenticate(
           using: url, callback: .customScheme(AccountService.callbackScheme), preferredBrowserSession: .shared,
           additionalHeaderFields: [:])

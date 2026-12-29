@@ -117,20 +117,22 @@ struct YouNotificationsView: View {
       }
       let editable = senders.contains { $0.state == .connected }
       Section {
-        ForEach(offered) { kind in WithPerceptionTracking {
-          SetSwitch(
-            Text(kind.title), note: note(kind, senders), lead: .icon(kind.icon),
-            on: Binding {
-              senders.contains { choices($0).map { kind.isOn(in: $0) } ?? false }
-            } set: { on in
-              change(senders) { choices in
-                guard NotificationKind.offered(choices).contains(kind) else { return nil }
-                return kind.update(on)
+        ForEach(offered) { kind in
+          WithPerceptionTracking {
+            SetSwitch(
+              Text(kind.title), note: note(kind, senders), lead: .icon(kind.icon),
+              on: Binding {
+                senders.contains { choices($0).map { kind.isOn(in: $0) } ?? false }
+              } set: { on in
+                change(senders) { choices in
+                  guard NotificationKind.offered(choices).contains(kind) else { return nil }
+                  return kind.update(on)
+                }
               }
-            }
-          )
-          .disabled(!editable)
-        } }
+            )
+            .disabled(!editable)
+          }
+        }
       } header: {
         Text("Notify me")
       }
@@ -152,14 +154,16 @@ struct YouNotificationsView: View {
   @ViewBuilder private var from: some View {
     if !app.hosts.isEmpty {
       Section {
-        ForEach(app.hosts) { host in WithPerceptionTracking {
-          FromRow(
-            host: host, on: sends(host), known: choices(host) != nil,
-            open: { app.open(.manage(host.id, .notifications)) }
-          ) { on in
-            turn(host, on: on)
+        ForEach(app.hosts) { host in
+          WithPerceptionTracking {
+            FromRow(
+              host: host, on: sends(host), known: choices(host) != nil,
+              open: { app.open(.manage(host.id, .notifications)) }
+            ) { on in
+              turn(host, on: on)
+            }
           }
-        } }
+        }
       } header: {
         Text("From")
       }
@@ -316,7 +320,7 @@ private struct FromRow: View {
       .accessibilityHint("Shows what it sends")
       if known {
         Toggle(isOn: Binding(get: { on }, set: { turn($0) })) { Text(verbatim: host.displayName) }
-          .labelsHidden()
+          .switchOnly()
           .disabled(host.state != .connected)
       }
     }

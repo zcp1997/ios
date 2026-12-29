@@ -15,7 +15,8 @@ nonisolated final class DeviceDecoder: @unchecked Sendable {
   }
 
   let layer: AVSampleBufferDisplayLayer
-  private let renderer: AVSampleBufferVideoRenderer
+  /// The layer itself before iOS 17.
+  private let renderer: any AVQueuedSampleBufferRendering
   private let queue = DispatchQueue(label: "sh.kettu.device-decoder", qos: .userInteractive)
   /// 独立的低优录屏串行队列，避免视频编码写入阻塞实时解码与上屏渲染。
   private let recordQueue = DispatchQueue(label: "sh.kettu.device-recorder", qos: .utility)
@@ -35,7 +36,23 @@ nonisolated final class DeviceDecoder: @unchecked Sendable {
   @MainActor init() {
     layer = AVSampleBufferDisplayLayer()
     layer.videoGravity = .resizeAspect
-    renderer = layer.sampleBufferRenderer
+    if #available(iOS 17.0, *) { renderer = layer.sampleBufferRenderer } else { renderer = layer }
+  }
+
+  /// Takes the picture off the layer.
+  @MainActor func clearPicture() {
+    if #available(iOS 17.0, *) {
+      layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+    } else {
+      layer.flushAndRemoveImage()
+    }
+  }
+
+  private var rendererFailed: Bool {
+    if #available(iOS 17.0, *), let renderer = renderer as? AVSampleBufferVideoRenderer {
+      return renderer.status == .failed
+    }
+    return layer.status == .failed
   }
 
   deinit {
@@ -176,7 +193,7 @@ nonisolated final class DeviceDecoder: @unchecked Sendable {
     else { return nil }
     sample.sampleAttachments[0][.displayImmediately] = true
     // The renderer fails while the app is in the background, and takes frames again once flushed.
-    if renderer.status == .failed { renderer.flush() }
+    if rendererFailed { renderer.flush() }
     renderer.enqueue(sample)
     // 异步将帧交给低优录屏队列，不拖慢解码主链路。
     let frame = FrameBox(image: image)

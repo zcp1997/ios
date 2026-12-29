@@ -83,12 +83,12 @@ struct SoftSwitch: View {
 }
 
 /// `SoftSwitch` for every `Toggle`: the label, then the switch at the end of the row. With
-/// `labelsHidden()` it is the switch alone, its label left for VoiceOver.
+/// `switchOnly()` it is the switch alone, its label left for VoiceOver.
 struct SoftToggleStyle: ToggleStyle {
-  @Environment(\.labelsVisibility) private var labelsVisibility
+  @Environment(\.switchOnly) private var switchOnly
 
   func makeBody(configuration: Configuration) -> some View {
-    if labelsVisibility == .hidden {
+    if switchOnly {
       control(configuration)
     } else {
       // Not LabeledContent: in a form it stacks the switch under a label that is wide.
@@ -106,6 +106,22 @@ struct SoftToggleStyle: ToggleStyle {
         Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
       }
   }
+}
+
+private struct SwitchOnlyKey: EnvironmentKey {
+  static let defaultValue = false
+}
+
+extension EnvironmentValues {
+  fileprivate var switchOnly: Bool {
+    get { self[SwitchOnlyKey.self] }
+    set { self[SwitchOnlyKey.self] = newValue }
+  }
+}
+
+extension View {
+  /// `labelsHidden()` for a `Toggle`; before iOS 18 a style cannot read that by itself.
+  func switchOnly() -> some View { labelsHidden().environment(\.switchOnly, true) }
 }
 
 extension ToggleStyle where Self == SoftToggleStyle {

@@ -33,7 +33,9 @@ struct UsageResetDrawer: View {
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 4).padding(.bottom, 14)
         VStack(spacing: 0) {
-          ForEach(Array(credits.enumerated()), id: \.element.id) { index, credit in WithPerceptionTracking { row(credit, index) } }
+          ForEach(Array(credits.enumerated()), id: \.element.id) { index, credit in
+            WithPerceptionTracking { row(credit, index) }
+          }
         }
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         if let failure {
@@ -89,7 +91,7 @@ struct UsageResetDrawer: View {
     } label: {
       HStack(spacing: 12) {
         Circle().fill(on ? Palette.control : .clear)
-          .strokeBorder(on ? .clear : Palette.lineStrong, lineWidth: 1.5)
+          .overlay { Circle().strokeBorder(on ? .clear : Palette.lineStrong, lineWidth: 1.5) }
           .overlay { if on { Circle().fill(.white).frame(width: 8, height: 8) } }
           .frame(width: 20, height: 20)
         VStack(alignment: .leading, spacing: 0) {

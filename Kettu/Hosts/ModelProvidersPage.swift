@@ -36,22 +36,24 @@ struct ModelProvidersPage: View {
               ) {}
             }
           }
-          ForEach(providers) { provider in WithPerceptionTracking {
-            SetPush {
-              ModelProviderDetailPage(
-                host: host, provider: provider, bindings: $bindings,
-                onChanged: { updated in
-                  replace(updated)
-                  Task { await host.admin.refreshProviders() }
-                },
-                onRemoved: { id in
-                  providers.removeAll { $0.id == id }
-                  Task { await host.admin.refreshProviders() }
-                })
-            } label: {
-              row(provider)
+          ForEach(providers) { provider in
+            WithPerceptionTracking {
+              SetPush {
+                ModelProviderDetailPage(
+                  host: host, provider: provider, bindings: $bindings,
+                  onChanged: { updated in
+                    replace(updated)
+                    Task { await host.admin.refreshProviders() }
+                  },
+                  onRemoved: { id in
+                    providers.removeAll { $0.id == id }
+                    Task { await host.admin.refreshProviders() }
+                  })
+              } label: {
+                row(provider)
+              }
             }
-          } }
+          }
         } header: {
           SetHead(Text("On this computer"), count: providers.count)
         } footer: {
@@ -59,7 +61,7 @@ struct ModelProvidersPage: View {
         }
         if !found.isEmpty {
           Section {
-            ForEach(found) { WithPerceptionTracking(content: foundRow($0) ) }
+            ForEach(found) { WithPerceptionTracking(content: foundRow($0)) }
           } header: {
             SetHead(Text("Found in config files"), count: found.count)
           } footer: {
@@ -403,16 +405,18 @@ struct ModelProviderDetailPage: View {
             Button("Try again") { Task { await readAgents() } }.buttonStyle(.secondary(.small))
           }
         } else {
-          ForEach(agents) { agent in WithPerceptionTracking {
-            let on = isOn(agent)
-            let lacks = lacks(agent)
-            SetSwitch(
-              Text(verbatim: agent.name), note: lacks,
-              lead: .view(AgentMark(agent.id, size: 21).agentDot(host.agentColor(agent), size: 8)),
-              on: Binding(get: { on }, set: { use([agent], $0) })
-            )
-            .disabled((lacks != nil && !on) || changing.contains(agent.id))
-          } }
+          ForEach(agents) { agent in
+            WithPerceptionTracking {
+              let on = isOn(agent)
+              let lacks = lacks(agent)
+              SetSwitch(
+                Text(verbatim: agent.name), note: lacks,
+                lead: .view(AgentMark(agent.id, size: 21).agentDot(host.agentColor(agent), size: 8)),
+                on: Binding(get: { on }, set: { use([agent], $0) })
+              )
+              .disabled((lacks != nil && !on) || changing.contains(agent.id))
+            }
+          }
         }
       } header: {
         SetHead(title: Text("Agents that use it"), count: bindings == nil ? nil : agents.count(where: isOn)) {
@@ -486,36 +490,38 @@ struct ModelProviderDetailPage: View {
       if provider.models.isEmpty {
         SetRow(Text("No models yet"), note: Text("Fetch them from the provider, or add a model ID."))
       }
-      ForEach(provider.models) { model in WithPerceptionTracking {
-        HStack(spacing: 12) {
-          Button {
-            shownModel = model
-          } label: {
-            SetLabel(
-              title: Text(verbatim: model.displayName), note: facts(model),
-              noteTone: model.missingUpstream == true ? Palette.warning : nil
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .accessibilityHint(Text("Shows its context and price"))
-          Toggle(
-            isOn: Binding(
-              get: { model.enabled },
-              set: { on in
-                Task {
-                  await setModels { models in
-                    guard let index = models.firstIndex(where: { $0.id == model.id }) else { return }
-                    models[index].enabled = on
-                    models[index].userModified = true
+      ForEach(provider.models) { model in
+        WithPerceptionTracking {
+          HStack(spacing: 12) {
+            Button {
+              shownModel = model
+            } label: {
+              SetLabel(
+                title: Text(verbatim: model.displayName), note: facts(model),
+                noteTone: model.missingUpstream == true ? Palette.warning : nil
+              )
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows its context and price"))
+            Toggle(
+              isOn: Binding(
+                get: { model.enabled },
+                set: { on in
+                  Task {
+                    await setModels { models in
+                      guard let index = models.firstIndex(where: { $0.id == model.id }) else { return }
+                      models[index].enabled = on
+                      models[index].userModified = true
+                    }
                   }
-                }
-              })
-          ) { Text(verbatim: model.displayName) }
-          .labelsHidden()
+                })
+            ) { Text(verbatim: model.displayName) }
+            .switchOnly()
+          }
         }
-      } }
+      }
     } header: {
       SetHead(title: Text("Models"), count: provider.models.count) {
         SetHeadButton(title: Text("Fetch again"), busy: sync.isSyncing) { Task { await fetchModels() } }
@@ -570,11 +576,13 @@ struct ModelProviderDetailPage: View {
 
   private func balance(_ parts: [ProviderBalancePart]) -> some View {
     Section {
-      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
-        SetRow(
-          Text(verbatim: part.label ?? part.kind),
-          value: Text(verbatim: ProviderFormat.money(part.amount, currency: part.currency)))
-      } }
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+        WithPerceptionTracking {
+          SetRow(
+            Text(verbatim: part.label ?? part.kind),
+            value: Text(verbatim: ProviderFormat.money(part.amount, currency: part.currency)))
+        }
+      }
     } header: {
       Text("Balance")
     }
@@ -948,16 +956,20 @@ private struct ProviderModelSyncDrawer: View {
         Form {
           if !found.added.isEmpty {
             Section {
-              ForEach(found.added) { model in WithPerceptionTracking {
-                pick(model.name ?? model.id, note: model.name == nil ? nil : model.id, in: $add, id: model.id)
-              } }
+              ForEach(found.added) { model in
+                WithPerceptionTracking {
+                  pick(model.name ?? model.id, note: model.name == nil ? nil : model.id, in: $add, id: model.id)
+                }
+              }
             } header: {
               SetHead(Text("New"), count: found.added.count)
             }
           }
           if !found.missing.isEmpty {
             Section {
-              ForEach(found.missing, id: \.self) { WithPerceptionTracking(content: pick($0, note: nil, in: $drop, id: $0) ) }
+              ForEach(found.missing, id: \.self) {
+                WithPerceptionTracking(content: pick($0, note: nil, in: $drop, id: $0))
+              }
             } header: {
               SetHead(Text("No longer listed"), count: found.missing.count)
             } footer: {
@@ -1123,16 +1135,18 @@ private struct AddModelProviderDrawer: View {
     }
     if !items.isEmpty {
       Section {
-        ForEach(items) { preset in WithPerceptionTracking {
-          SetAction {
-            choose(preset)
-          } row: {
-            SetRow(
-              Text(verbatim: preset.name),
-              lead: .view(ProviderMark(name: preset.name, icon: preset.icon, local: preset.category == .local)),
-              value: known.contains(preset.id) ? Text("Added") : nil)
+        ForEach(items) { preset in
+          WithPerceptionTracking {
+            SetAction {
+              choose(preset)
+            } row: {
+              SetRow(
+                Text(verbatim: preset.name),
+                lead: .view(ProviderMark(name: preset.name, icon: preset.icon, local: preset.category == .local)),
+                value: known.contains(preset.id) ? Text("Added") : nil)
+            }
           }
-        } }
+        }
       } header: {
         title
       }
@@ -1264,12 +1278,14 @@ private struct AddModelProviderDrawer: View {
         if models.isEmpty {
           SetRow(Text("It lists no models"), note: Text("Add their IDs on its page once it is here."))
         }
-        ForEach($models) { model in WithPerceptionTracking {
-          SetSwitch(
-            Text(verbatim: model.wrappedValue.displayName),
-            note: model.wrappedValue.contextWindow.map { Text("\(ProviderFormat.contextTokens($0)) context") },
-            on: model.enabled)
-        } }
+        ForEach($models) { model in
+          WithPerceptionTracking {
+            SetSwitch(
+              Text(verbatim: model.wrappedValue.displayName),
+              note: model.wrappedValue.contextWindow.map { Text("\(ProviderFormat.contextTokens($0)) context") },
+              on: model.enabled)
+          }
+        }
       } header: {
         SetHead(Text("Shown in model menus"), count: models.count { $0.enabled })
       }

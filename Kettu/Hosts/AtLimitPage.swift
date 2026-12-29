@@ -225,7 +225,7 @@ enum AtLimitUI {
       if !step.isHome && !sameHarness && wantedModel == nil { continue }
       guard canTakeOverNow(host: host, agent: candidate, model: wantedModel, now: now) else { continue }
 
-      let modelLabel = wantedModel.map { modelLabel(host: host, agentId: step.agent, model: $0) }
+      let modelLabel = wantedModel.map { Self.modelLabel(host: host, agentId: step.agent, model: $0) }
       let wantedEffort = step.isHome ? home.effort : (step.effort ?? home.effort)
       let resolvedEffort: String? = {
         guard let wantedEffort else { return nil }
@@ -281,13 +281,15 @@ struct SwitchAgentMarks: View {
         .accessibilityHidden(true)
     } else {
       HStack(spacing: -2) {
-        ForEach(Array(agentIds.prefix(3)), id: \.self) { id in WithPerceptionTracking {
-          AgentMark(id, size: 15)
-            .frame(width: 21, height: 21)
-            .background(
-              colorScheme == .dark ? Color.clear : Palette.card,
-              in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-        } }
+        ForEach(Array(agentIds.prefix(3)), id: \.self) { id in
+          WithPerceptionTracking {
+            AgentMark(id, size: 15)
+              .frame(width: 21, height: 21)
+              .background(
+                colorScheme == .dark ? Color.clear : Palette.card,
+                in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+          }
+        }
       }
       .padding(.leading, -3)
       .accessibilityHidden(true)
@@ -327,11 +329,13 @@ struct AtLimitSummaryRow: View {
       HStack(spacing: 3) {
         SetValue(text: Text(LocalizedStringResource("atLimit.stepTo", defaultValue: "To")))
         HStack(spacing: 5) {
-          ForEach(Array(rule.to.prefix(4).enumerated()), id: \.offset) { _, step in WithPerceptionTracking {
-            AgentMark(step.agent, size: 17)
-              .frame(width: 26, height: 26)
-              .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-          } }
+          ForEach(Array(rule.to.prefix(4).enumerated()), id: \.offset) { _, step in
+            WithPerceptionTracking {
+              AgentMark(step.agent, size: 17)
+                .frame(width: 26, height: 26)
+                .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+          }
         }
         .accessibilityHidden(true)
       }
@@ -494,9 +498,11 @@ struct AtLimitPage: View {
   private func swapSection(steps: [AtLimitStep], online: Bool) -> some View {
     let remaining = addableCandidates
     Section {
-      ForEach(Array(steps.enumerated()), id: \.element.agent) { index, step in WithPerceptionTracking {
-        stepRow(step: step, index: index, total: steps.count, online: online)
-      } }
+      ForEach(Array(steps.enumerated()), id: \.element.agent) { index, step in
+        WithPerceptionTracking {
+          stepRow(step: step, index: index, total: steps.count, online: online)
+        }
+      }
     } header: {
       SetHead(title: Text("Switch to")) {
         if !remaining.isEmpty, steps.count < AtLimit.maxSteps {
@@ -541,16 +547,18 @@ struct AtLimitPage: View {
         note: Text(verbatim: note),
         lead: .view(AgentMark(step.agent, size: 22))
       ) {
-        TimelineView(.everyMinute) { context in WithPerceptionTracking {
-          let now = context.date.timeIntervalSince1970 * 1000
-          if let status = AtLimitUI.candidateStatus(host: host, agentId: step.agent, model: step.model, now: now) {
-            Text(verbatim: status.text)
-              .font(Typography.scaled(15, relativeTo: .subheadline))
-              .foregroundStyle(status.warn ? Palette.warning : Palette.ink2)
-              .monospacedDigit()
-              .lineLimit(1)
+        TimelineView(.everyMinute) { context in
+          WithPerceptionTracking {
+            let now = context.date.timeIntervalSince1970 * 1000
+            if let status = AtLimitUI.candidateStatus(host: host, agentId: step.agent, model: step.model, now: now) {
+              Text(verbatim: status.text)
+                .font(Typography.scaled(15, relativeTo: .subheadline))
+                .foregroundStyle(status.warn ? Palette.warning : Palette.ink2)
+                .monospacedDigit()
+                .lineLimit(1)
+            }
           }
-        } }
+        }
       }
     }
     .opacity(draggingId == step.agent ? 0.55 : 1)

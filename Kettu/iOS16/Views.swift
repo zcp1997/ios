@@ -44,20 +44,6 @@ private struct UnavailableLabel: LabelStyle {
   }
 }
 
-extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text?, Actions == EmptyView {
-  init(_ title: LocalizedStringKey, image: ImageResource, description: Text? = nil) {
-    self.init {
-      SwiftUI.Label {
-        Text(title)
-      } icon: {
-        Image(uiImage: UIImage(resource: image)).renderingMode(.template)
-      }
-    } description: {
-      description
-    }
-  }
-}
-
 extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text, Actions == EmptyView {
   static func search(text: String) -> Self {
     Self {

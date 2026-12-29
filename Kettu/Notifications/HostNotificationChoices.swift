@@ -18,16 +18,18 @@ struct HostNotificationChoices: View {
     let state = NotificationsModel.shared.states[host.id]
     let choices = state?.choices ?? NotificationChoices()
     VStack(spacing: 0) {
-      ForEach(Self.kinds, id: \.self) { kind in WithPerceptionTracking {
-        Row(title: Text(kind.title), note: Self.detail(kind)) {
-          Bubble { Image(icon: kind.icon).font(Typography.icon(16)).foregroundStyle(Palette.iconInk) }
-            .accessibilityHidden(true)
-        } trail: {
-          Toggle(isOn: binding(kind, choices)) { Text(kind.title) }
-            .labelsHidden()
-            .toggleStyle(.soft)
+      ForEach(Self.kinds, id: \.self) { kind in
+        WithPerceptionTracking {
+          Row(title: Text(kind.title), note: Self.detail(kind)) {
+            Bubble { Image(icon: kind.icon).font(Typography.icon(16)).foregroundStyle(Palette.iconInk) }
+              .accessibilityHidden(true)
+          } trail: {
+            Toggle(isOn: binding(kind, choices)) { Text(kind.title) }
+              .switchOnly()
+              .toggleStyle(.soft)
+          }
         }
-      } }
+      }
     }
     .disabled(state == nil)
   }

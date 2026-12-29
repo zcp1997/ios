@@ -132,17 +132,19 @@ struct PluginSettingsSection: View {
             }
             .formBareRow()
           }
-          ForEach(settings) { setting in WithPerceptionTracking {
-            PluginSettingRow(
-              model: model, plugin: plugin, setting: setting,
-              onOpenSecret: { secret = setting },
-              onFailure: { failure = $0 }
-            )
-            // On the row: on the section, a drawer would turn all of it into one row.
-            .drawer(isPresented: Binding(get: { secret?.id == setting.id }, set: { if !$0 { secret = nil } })) {
-              PluginSecretSheet(model: model, pluginId: plugin.id, setting: setting)
+          ForEach(settings) { setting in
+            WithPerceptionTracking {
+              PluginSettingRow(
+                model: model, plugin: plugin, setting: setting,
+                onOpenSecret: { secret = setting },
+                onFailure: { failure = $0 }
+              )
+              // On the row: on the section, a drawer would turn all of it into one row.
+              .drawer(isPresented: Binding(get: { secret?.id == setting.id }, set: { if !$0 { secret = nil } })) {
+                PluginSecretSheet(model: model, pluginId: plugin.id, setting: setting)
+              }
             }
-          } }
+          }
         } header: {
           Text("Settings")
         } footer: {
@@ -401,9 +403,11 @@ struct PluginChannelsSection: View {
     let channels = plugin.contents.channels
     if !channels.isEmpty {
       let locale = WorkflowLocale.code
-      ForEach(channels) { channel in WithPerceptionTracking {
-        PluginChannelGroup(model: model, plugin: plugin, channel: channel, locale: locale)
-      } }
+      ForEach(channels) { channel in
+        WithPerceptionTracking {
+          PluginChannelGroup(model: model, plugin: plugin, channel: channel, locale: locale)
+        }
+      }
     }
   }
 }
@@ -421,15 +425,17 @@ private struct PluginChannelGroup: View {
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
     Section {
-      ForEach(PluginNoticeKind.allCases) { kind in WithPerceptionTracking {
-        Toggle(
-          isOn: Binding(
-            get: { selected.contains(kind.rawValue) },
-            set: { on in toggle(kind.rawValue, on: on) })
-        ) {
-          Text(kind.title)
+      ForEach(PluginNoticeKind.allCases) { kind in
+        WithPerceptionTracking {
+          Toggle(
+            isOn: Binding(
+              get: { selected.contains(kind.rawValue) },
+              set: { on in toggle(kind.rawValue, on: on) })
+          ) {
+            Text(kind.title)
+          }
         }
-      } }
+      }
     } header: {
       Text(verbatim: channel.shownTitle(locale: locale))
     } footer: {
@@ -476,9 +482,11 @@ struct PluginBotChannelsSection: View {
     if !channels.isEmpty {
       let locale = WorkflowLocale.code
       Section {
-        ForEach(channels) { channel in WithPerceptionTracking {
-          PluginBotChannelRow(channel: channel, locale: locale)
-        } }
+        ForEach(channels) { channel in
+          WithPerceptionTracking {
+            PluginBotChannelRow(channel: channel, locale: locale)
+          }
+        }
         Button {
           app.section = .home
           app.popToRoot()
@@ -606,13 +614,15 @@ struct PluginWhereSection: View {
               PluginToolAgentsSheet(model: model, plugin: plugin)
             }
           }
-          ForEach(contents.views) { view in WithPerceptionTracking {
-            TwoLineLabel(
-              title: Text(verbatim: view.shownTitle(locale: locale)),
-              note: view.shownDescription(locale: locale).map { Text(verbatim: $0) }
-                ?? (view.page == true ? Text("Plugin page") : Text("Session side panel")),
-              icon: .panel)
-          } }
+          ForEach(contents.views) { view in
+            WithPerceptionTracking {
+              TwoLineLabel(
+                title: Text(verbatim: view.shownTitle(locale: locale)),
+                note: view.shownDescription(locale: locale).map { Text(verbatim: $0) }
+                  ?? (view.page == true ? Text("Plugin page") : Text("Session side panel")),
+                icon: .panel)
+            }
+          }
           if !contents.mentions.isEmpty {
             TwoLineLabel(
               title: Text("@ mentions"),
@@ -674,16 +684,18 @@ private struct PluginToolAgentsSheet: View {
         title: String(localized: "\(model.pluginName(plugin)) · Agent tools"),
         note: String(localized: "Choose which agents receive this plugin's tools in new sessions."))
       MarketSheetCard {
-        ForEach(model.agents, id: \.id) { agent in WithPerceptionTracking {
-          AgentLine(agent: agent, note: MarketAgentNote.of(agent, model: model)) {
-            Toggle(
-              agent.name,
-              isOn: Binding(get: { current.includes(agent.id) }, set: { on in set(agent.id, on: on) })
-            )
-            .toggleStyle(.soft)
-            .labelsHidden()
+        ForEach(model.agents, id: \.id) { agent in
+          WithPerceptionTracking {
+            AgentLine(agent: agent, note: MarketAgentNote.of(agent, model: model)) {
+              Toggle(
+                agent.name,
+                isOn: Binding(get: { current.includes(agent.id) }, set: { on in set(agent.id, on: on) })
+              )
+              .toggleStyle(.soft)
+              .switchOnly()
+            }
           }
-        } }
+        }
       }
       if let failure = model.toolAgentsError(for: plugin.id) {
         Text(verbatim: failure)
@@ -715,9 +727,11 @@ struct PluginInstalledItemsSection: View {
     let rows = PluginItemRow.rows(of: plugin.contents)
     if !rows.isEmpty {
       Section {
-        ForEach(rows) { row in WithPerceptionTracking {
-          PluginInstalledItemLink(model: model, plugin: plugin, row: row)
-        } }
+        ForEach(rows) { row in
+          WithPerceptionTracking {
+            PluginInstalledItemLink(model: model, plugin: plugin, row: row)
+          }
+        }
       } header: {
         Text("In this plugin")
       } footer: {

@@ -23,9 +23,11 @@ struct McpTerminalGroup: View {
       } else if library.terminal == nil {
         FormLoadingRow().padding(.vertical, 12)
       }
-      ForEach(rows) { row in WithPerceptionTracking {
-        McpTerminalRowView(model: model, row: row, sheet: $sheet)
-      } }
+      ForEach(rows) { row in
+        WithPerceptionTracking {
+          McpTerminalRowView(model: model, row: row, sheet: $sheet)
+        }
+      }
     } header: {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 6) {
@@ -81,7 +83,7 @@ struct McpTerminalRowView: View {
           McpTerminalApps.app(of: row.target) == nil
             ? "Use Kettu’s servers in \(name)’s terminal" : "Use Kettu’s servers in \(name)")
       }
-      .labelsHidden()
+      .switchOnly()
       .disabled(row.switchDisabled)
       PopButton {
         var items: [PopItem] = [
@@ -238,10 +240,12 @@ struct McpSheetGroup<Content: View>: View {
   @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
-          if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
-          row
-        } }
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+          WithPerceptionTracking {
+            if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
+            row
+          }
+        }
       }
     }
     .kitCard(padding: nil)
@@ -360,32 +364,34 @@ struct McpTerminalOnSheet: View {
 
   @ViewBuilder private func content(_ plan: McpTerminalPlan) -> some View {
     VStack(spacing: 8) {
-      ForEach(plan.files, id: \.path) { file in WithPerceptionTracking {
-        VStack(alignment: .leading, spacing: 4) {
-          HStack(spacing: 8) {
-            Image(icon: .file).font(Typography.icon(15)).foregroundStyle(Palette.ink3)
-            McpPath(path: file.path, size: 14).foregroundStyle(Palette.ink)
-            Spacer(minLength: 6)
-            McpCopyPath(path: file.path) { model.show($0) }
-          }
-          Group {
-            if file.kind == "servers" {
-              Text(
-                "Only \(McpInlineCode.text(file.keys.joined(separator: ", "))) changes"
-              )
-            } else {
-              Text(
-                "\(file.tools ?? 0) tools turned off, in \(McpInlineCode.text(file.keys.joined(separator: ", ")))"
-              )
+      ForEach(plan.files, id: \.path) { file in
+        WithPerceptionTracking {
+          VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+              Image(icon: .file).font(Typography.icon(15)).foregroundStyle(Palette.ink3)
+              McpPath(path: file.path, size: 14).foregroundStyle(Palette.ink)
+              Spacer(minLength: 6)
+              McpCopyPath(path: file.path) { model.show($0) }
             }
+            Group {
+              if file.kind == "servers" {
+                Text(
+                  "Only \(McpInlineCode.text(file.keys.joined(separator: ", "))) changes"
+                )
+              } else {
+                Text(
+                  "\(file.tools ?? 0) tools turned off, in \(McpInlineCode.text(file.keys.joined(separator: ", ")))"
+                )
+              }
+            }
+            .font(Typography.scaled(13.5, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
           }
-          .font(Typography.scaled(13.5, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
+          .padding(.horizontal, 14).padding(.vertical, 12)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .kitCard(padding: nil)
+          .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .kitCard(padding: nil)
-        .padding(.horizontal, 16)
-      } }
+      }
     }
     if app != nil {
       Text("\(name) gets the servers Kettu gives every agent.")
@@ -401,13 +407,15 @@ struct McpTerminalOnSheet: View {
             : "First, \(name)’s own servers move into Kettu, for every agent"),
         count: plan.imports.count)
       McpSheetGroup {
-        ForEach(plan.imports, id: \.name) { item in WithPerceptionTracking {
-          McpPlanLine(
-            name: item.name,
-            line: item.keys ? Text("Its key moves into the keychain") : Text(verbatim: item.command),
-            lineTone: item.keys ? Palette.warning : Palette.ink3, tag: Text("Imported"), tagTone: nil,
-            tile: tile(item.name))
-        } }
+        ForEach(plan.imports, id: \.name) { item in
+          WithPerceptionTracking {
+            McpPlanLine(
+              name: item.name,
+              line: item.keys ? Text("Its key moves into the keychain") : Text(verbatim: item.command),
+              lineTone: item.keys ? Palette.warning : Palette.ink3, tag: Text("Imported"), tagTone: nil,
+              tile: tile(item.name))
+          }
+        }
       }
     }
     SheetGroupTitle(title: Text("Then \(name) gets these through Kettu"), count: plan.entries.count)
@@ -417,12 +425,14 @@ struct McpTerminalOnSheet: View {
         .padding(.horizontal, 32).frame(maxWidth: .infinity, alignment: .leading)
     } else {
       McpSheetGroup {
-        ForEach(allEntries ? plan.entries : Array(plan.entries.prefix(4)), id: \.name) { entry in WithPerceptionTracking {
-          McpPlanLine(
-            name: entry.name, line: transport(entry.name),
-            tag: entry.replaces ? Text("Replaces its own") : Text("Added"), tagTone: entry.replaces ? nil : .blue,
-            tile: tile(entry.name))
-        } }
+        ForEach(allEntries ? plan.entries : Array(plan.entries.prefix(4)), id: \.name) { entry in
+          WithPerceptionTracking {
+            McpPlanLine(
+              name: entry.name, line: transport(entry.name),
+              tag: entry.replaces ? Text("Replaces its own") : Text("Added"), tagTone: entry.replaces ? nil : .blue,
+              tile: tile(entry.name))
+          }
+        }
         if !allEntries, plan.entries.count > 4 {
           MarketFold(
             tiles: plan.entries.dropFirst(4).prefix(4).map { tileArt($0.name) },
@@ -452,9 +462,11 @@ struct McpTerminalOnSheet: View {
       }
       .buttonStyle(.plain)
       if exact {
-        ForEach(plan.files, id: \.path) { file in WithPerceptionTracking {
-          McpFileDiff(file: file).padding(14)
-        } }
+        ForEach(plan.files, id: \.path) { file in
+          WithPerceptionTracking {
+            McpFileDiff(file: file).padding(14)
+          }
+        }
       }
     }
     .padding(.top, 18)
@@ -509,17 +521,19 @@ struct McpFileDiff: View {
     let lines = LineDiff(old: file.before, new: file.after, context: 2).lines
     VStack(alignment: .leading, spacing: 0) {
       McpPath(path: file.path).foregroundStyle(Palette.ink3).padding(.bottom, 6)
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
-        HStack(alignment: .top, spacing: 6) {
-          Text(verbatim: mark(line.kind)).foregroundStyle(tone(line.kind) ?? Palette.faint).frame(width: 9)
-          Text(verbatim: line.text).foregroundStyle(line.kind == .context ? Palette.ink2 : Palette.ink)
-            .fixedSize(horizontal: false, vertical: true)
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        WithPerceptionTracking {
+          HStack(alignment: .top, spacing: 6) {
+            Text(verbatim: mark(line.kind)).foregroundStyle(tone(line.kind) ?? Palette.faint).frame(width: 9)
+            Text(verbatim: line.text).foregroundStyle(line.kind == .context ? Palette.ink2 : Palette.ink)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .font(Typography.mono(11.5, relativeTo: .caption))
+          .padding(.vertical, 1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(ground(line.kind))
         }
-        .font(Typography.mono(11.5, relativeTo: .caption))
-        .padding(.vertical, 1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ground(line.kind))
-      } }
+      }
     }
   }
 
@@ -579,22 +593,26 @@ struct McpTerminalOffSheet: View {
             if !plan.back.isEmpty {
               SheetGroupTitle(title: Text("\(name)’s own entries come back"), count: plan.back.count)
               McpSheetGroup {
-                ForEach(plan.back, id: \.name) { item in WithPerceptionTracking {
-                  McpPlanLine(
-                    name: item.name, line: item.keys ? Text("With its key, as before") : Text(verbatim: item.command),
-                    tag: Text("Back"), tagTone: .ok)
-                } }
+                ForEach(plan.back, id: \.name) { item in
+                  WithPerceptionTracking {
+                    McpPlanLine(
+                      name: item.name, line: item.keys ? Text("With its key, as before") : Text(verbatim: item.command),
+                      tag: Text("Back"), tagTone: .ok)
+                  }
+                }
               }
             }
             if !plan.removed.isEmpty {
               SheetGroupTitle(title: Text("Entries Kettu added are removed"), count: plan.removed.count)
               McpSheetGroup {
-                ForEach(plan.removed, id: \.self) { entry in WithPerceptionTracking {
-                  McpPlanLine(
-                    name: entry,
-                    line: Text(app == nil ? "\(name) goes without it in a terminal" : "\(name) goes without it"),
-                    tag: Text("Removed"), tagTone: .bad)
-                } }
+                ForEach(plan.removed, id: \.self) { entry in
+                  WithPerceptionTracking {
+                    McpPlanLine(
+                      name: entry,
+                      line: Text(app == nil ? "\(name) goes without it in a terminal" : "\(name) goes without it"),
+                      tag: Text("Removed"), tagTone: .bad)
+                  }
+                }
               }
             }
             Text(
@@ -767,34 +785,36 @@ struct McpTerminalRestoreSheet: View {
         }
         if let backups {
           McpSheetGroup {
-            ForEach(backups) { backup in WithPerceptionTracking {
-              HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                  Text(title(backup)).font(Typography.scaled(15.5, .medium, relativeTo: .callout))
-                    .foregroundStyle(Palette.ink)
-                  Text(
-                    backup.first
-                      ? String(localized: "Its own servers, as you had them. Restoring this turns it off.")
-                      : String(localized: "\(backup.servers) servers through Kettu")
-                  )
-                  .font(Typography.scaled(12.5, relativeTo: .caption))
-                  .foregroundStyle(backup.first ? Palette.warning : Palette.ink3)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                  Task { await restore(backup) }
-                } label: {
-                  if working == backup.id {
-                    DotMatrix(phase: .chase, size: 14, tint: Palette.ink3)
-                  } else {
-                    Text("Restore")
+            ForEach(backups) { backup in
+              WithPerceptionTracking {
+                HStack(spacing: 12) {
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(title(backup)).font(Typography.scaled(15.5, .medium, relativeTo: .callout))
+                      .foregroundStyle(Palette.ink)
+                    Text(
+                      backup.first
+                        ? String(localized: "Its own servers, as you had them. Restoring this turns it off.")
+                        : String(localized: "\(backup.servers) servers through Kettu")
+                    )
+                    .font(Typography.scaled(12.5, relativeTo: .caption))
+                    .foregroundStyle(backup.first ? Palette.warning : Palette.ink3)
                   }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  Button {
+                    Task { await restore(backup) }
+                  } label: {
+                    if working == backup.id {
+                      DotMatrix(phase: .chase, size: 14, tint: Palette.ink3)
+                    } else {
+                      Text("Restore")
+                    }
+                  }
+                  .buttonStyle(.secondary(.small))
+                  .disabled(working != nil)
                 }
-                .buttonStyle(.secondary(.small))
-                .disabled(working != nil)
+                .padding(.horizontal, 14).padding(.vertical, 11)
               }
-              .padding(.horizontal, 14).padding(.vertical, 11)
-            } }
+            }
           }
           Text("Changes made to the file since then are lost.")
             .font(Typography.scaled(13, relativeTo: .footnote)).foregroundStyle(Palette.warning)

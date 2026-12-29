@@ -444,7 +444,7 @@ final class RemoteDesktopStream {
     pendingJpegDecodes = 0
     gate.lost()
     decoder.reset()
-    decoder.layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+    decoder.clearPicture()
 
     if let session = binarySession {
       activeDisplayIndex = index
@@ -1607,7 +1607,7 @@ final class RemoteDesktopStream {
         pendingJpegDecodes = 0
         gate.lost()
         decoder.reset()
-        decoder.layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        decoder.clearPicture()
         scheduleDisplaySwitchRecovery(generation: generation, displayGeneration: displayGeneration)
       }
     }

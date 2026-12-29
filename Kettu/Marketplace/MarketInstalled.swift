@@ -167,7 +167,7 @@ struct InstalledShelf: View {
       group(Text("Plugins"), plugins)
       if !servers.isEmpty || matchesKettu {
         Section {
-          ForEach(servers) { WithPerceptionTracking(content: ShelfRow(item: $0) ) }
+          ForEach(servers) { WithPerceptionTracking(content: ShelfRow(item: $0)) }
           if matchesKettu { KettuToolsRow(models: models) }
         } header: {
           CountedHeader(title: Text("MCP servers"), count: servers.count + (matchesKettu ? 1 : 0)).id("shelf-server")
@@ -193,7 +193,7 @@ struct InstalledShelf: View {
   @ViewBuilder private func group(_ title: Text, _ items: [ShelfItem]) -> some View {
     if !items.isEmpty {
       Section {
-        ForEach(items) { WithPerceptionTracking(content: ShelfRow(item: $0) ) }
+        ForEach(items) { WithPerceptionTracking(content: ShelfRow(item: $0)) }
       } header: {
         CountedHeader(title: title, count: items.count)
       }
@@ -205,30 +205,32 @@ struct InstalledShelf: View {
   @ViewBuilder private func needs(_ needs: [MarketNeed]) -> some View {
     if !needs.isEmpty {
       Section {
-        ForEach(needs) { need in WithPerceptionTracking {
-          HStack(spacing: 12) {
-            Button {
-              need.open(app)
-            } label: {
-              HStack(spacing: 12) {
-                MarketRowMark(art: need.art)
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(verbatim: need.title).foregroundStyle(Palette.ink).lineLimit(1)
-                  Text(verbatim: models.count > 1 ? "\(need.detail) \(on(need))" : need.detail)
-                    .font(Typography.scaled(13.5, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
-                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+        ForEach(needs) { need in
+          WithPerceptionTracking {
+            HStack(spacing: 12) {
+              Button {
+                need.open(app)
+              } label: {
+                HStack(spacing: 12) {
+                  MarketRowMark(art: need.art)
+                  VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: need.title).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(verbatim: models.count > 1 ? "\(need.detail) \(on(need))" : need.detail)
+                      .font(Typography.scaled(13.5, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
+                      .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
               }
-              .contentShape(Rectangle())
+              .buttonStyle(.plain)
+              Button(need.button) {
+                need.answer(app) { open = MarketOpen(model: need.model, sheet: $0) }
+              }
+              .buttonStyle(.primary(.small)).fixedSize()
             }
-            .buttonStyle(.plain)
-            Button(need.button) {
-              need.answer(app) { open = MarketOpen(model: need.model, sheet: $0) }
-            }
-            .buttonStyle(.primary(.small)).fixedSize()
           }
-        } }
+        }
       } header: {
         HStack(spacing: 6) {
           Text("Needs you").foregroundStyle(Palette.att)
@@ -257,18 +259,20 @@ struct InstalledShelf: View {
               .buttonStyle(.primary(.small)).fixedSize().disabled(fleet.updating)
           }
         }
-        ForEach(finds, id: \.host.id) { model in WithPerceptionTracking {
-          let agents = model.ownAgents.formatted(.list(type: .and))
-          line(
-            icon: .search, title: Text("\(model.ownCount) your agents set up themselves"),
-            note: models.count > 1
-              ? Text("In \(agents) on \(model.host.displayName). Bring them in and every agent can use them.")
-              : Text("In \(agents). Bring them in and every agent can use them.")
-          ) {
-            Button("Review") { open = MarketOpen(model: model, sheet: .importAll) }
-              .buttonStyle(.secondary(.small)).fixedSize()
+        ForEach(finds, id: \.host.id) { model in
+          WithPerceptionTracking {
+            let agents = model.ownAgents.formatted(.list(type: .and))
+            line(
+              icon: .search, title: Text("\(model.ownCount) your agents set up themselves"),
+              note: models.count > 1
+                ? Text("In \(agents) on \(model.host.displayName). Bring them in and every agent can use them.")
+                : Text("In \(agents). Bring them in and every agent can use them.")
+            ) {
+              Button("Review") { open = MarketOpen(model: model, sheet: .importAll) }
+                .buttonStyle(.secondary(.small)).fixedSize()
+            }
           }
-        } }
+        }
       }
     }
   }
@@ -364,7 +368,7 @@ struct ShelfRow: View {
         .contentShape(Rectangle())
       }
       Toggle(isOn: Binding(get: { item.on }, set: item.set)) { Text(verbatim: item.title) }
-        .labelsHidden()
+        .switchOnly()
         .toggleStyle(.soft)
     }
     .task {
@@ -429,7 +433,7 @@ private struct KettuToolsRow: View {
         }
         if models.contains(where: { off($0) != nil }) {
           Toggle(isOn: Binding(get: { models.contains(where: on) }, set: set)) { Text("Kettu tools") }
-            .labelsHidden()
+            .switchOnly()
             .toggleStyle(.soft)
         }
       }
