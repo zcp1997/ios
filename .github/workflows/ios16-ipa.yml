@@ -1,6 +1,7 @@
 name: iOS 16 IPA
 
-# Builds the app for iOS 16.6 and packs it as an IPA for TrollStore. No Apple account is used.
+# Builds the app for iOS 16.4 and later and packs it as an IPA for TrollStore, which is the run's
+# Kettu-iOS16 artifact. No Apple account is used.
 on:
   push:
     branches: [ios16]
@@ -31,7 +32,6 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
-          swift --version
 
       - uses: actions/cache@v4
         with:
@@ -46,7 +46,6 @@ jobs:
 
       - name: Build
         run: |
-          set -o pipefail
           mkdir -p build
           xcodebuild build \
             -project Kettu.xcodeproj -scheme Kettu -configuration Release \
@@ -62,10 +61,110 @@ jobs:
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
 
+      - name: Pack the IPA
+        run: |
+          version=$(sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' Kettu.xcodeproj/project.pbxproj | head -n 1)
+          tools/ios16/pack.sh "$DERIVED/Build/Products/Release-iphoneos/Kettu.app" \
+            "build/ipa/Kettu-$version-ios16-${GITHUB_SHA::7}.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kettu-iOS16
+          path: build/ipa/*.ipa
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-log
+          path: |
+            build/build.log
+            build/errors.txt
+            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if-no-files-found: ignore
+
+  tests:
+    name: Core tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - run: swift test --package-path Packages/KettuKit --no-parallel
+
+  smoke:
+    name: Open on iOS 16
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - uses: actions/cache@v4
+        with:
+          path: build/packages
+          key: spm-${{ hashFiles('Packages/KettuKit/Package.swift') }}
+
+      # SwiftTerm ships a Metal shader, and Xcode installs the Metal toolchain separately.
+      - name: Install the Metal toolchain
+        run: >-
+          xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
+          || xcodebuild -downloadComponent MetalToolchain
+
+      # The oldest iOS 16 a simulator can be made of now. It downloads while the app builds.
+      - name: Start the iOS 16.4 download
+        run: |
+          mkdir -p build
+          nohup xcodebuild -downloadPlatform iOS -buildVersion 16.4 > build/runtime.log 2>&1 &
+
+      - name: Build
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project Kettu.xcodeproj -scheme Kettu -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
+            -skipMacroValidation -skipPackagePluginValidation \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+
+      - name: List the errors
+        if: failure()
+        run: |
+          grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
+          wc -l build/errors.txt; head -n 200 build/errors.txt
+
+      - name: Open each screen
+        run: |
+          while pgrep -f downloadPlatform > /dev/null; do sleep 5; done
+          tail -n 3 build/runtime.log
+          runtime=$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.version | startswith("16.")) | .identifier' | head -n 1)
+          udid=$(xcrun simctl create kettu com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro "$runtime")
+          tools/ios16/smoke.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" "$udid" build/screens \
+            demo home-gaps panel thread requests usage bots market you YES computers welcome
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: |
+            build/screens
+            build/runtime.log
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-log
           path: |
             build/build.log
             build/errors.txt
