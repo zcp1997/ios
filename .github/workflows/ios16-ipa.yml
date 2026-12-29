@@ -69,7 +69,7 @@ jobs:
           key: derived-ipa-${{ github.run_id }}
 
       - name: List the errors
-        if: failure()
+        if: always()
         run: |
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
@@ -175,7 +175,7 @@ jobs:
           key: derived-smoke-${{ github.run_id }}
 
       - name: List the errors
-        if: failure()
+        if: always()
         run: |
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
