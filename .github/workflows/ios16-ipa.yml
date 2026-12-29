@@ -7,6 +7,11 @@ on:
     branches: [ios16]
     paths-ignore: ['**.md']
   workflow_dispatch:
+    inputs:
+      open_last_build:
+        description: Only open the last simulator build on iOS 16, and build nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ env:
 jobs:
   ipa:
     name: Build IPA
+    if: ${{ !inputs.open_last_build }}
     concurrency:
       group: ios16-ipa-${{ github.ref }}
       cancel-in-progress: true
@@ -88,6 +94,7 @@ jobs:
 
   tests:
     name: Core tests
+    if: ${{ !inputs.open_last_build }}
     concurrency:
       group: ios16-tests-${{ github.ref }}
       cancel-in-progress: false
@@ -122,35 +129,53 @@ jobs:
           xcodebuild -version
 
       - uses: actions/cache@v4
+        if: ${{ !inputs.open_last_build }}
         with:
           path: build/packages
           key: spm-${{ hashFiles('Packages/KettuKit/Package.swift') }}
 
       # SwiftTerm ships a Metal shader, and Xcode installs the Metal toolchain separately.
       - name: Install the Metal toolchain
+        if: ${{ !inputs.open_last_build }}
         run: >-
           xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
           || xcodebuild -downloadComponent MetalToolchain
 
       - run: tools/ios16/without-p2p.sh
+        if: ${{ !inputs.open_last_build }}
 
       # The oldest iOS 16 a simulator can be made of now. It downloads while the app builds.
+      # On a fresh runner it can give up with "Unable to connect to simulator", so it gets three tries.
       - name: Start the iOS 16.4 download
         run: |
           mkdir -p build
-          nohup xcodebuild -downloadPlatform iOS -buildVersion 16.4 > build/runtime.log 2>&1 &
+          nohup bash -c 'for try in 1 2 3; do
+            xcodebuild -downloadPlatform iOS -buildVersion 16.4
+            [ -z "$(tools/ios16/runtime.sh)" ] || break
+            sleep 20
+          done' > build/runtime.log 2>&1 &
 
-      # What the packages were built to; the app's own sources are always built.
       # What the packages were built to; the app's own sources are always built.
       - uses: actions/cache/restore@v4
-        timeout-minutes: 5
-        continue-on-error: true
+        id: derived
+        timeout-minutes: 15
+        continue-on-error: ${{ !inputs.open_last_build }}
         with:
           path: build/derived
-          key: derived-smoke-${{ github.run_id }}
+          key: derived-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: derived-smoke-
+          fail-on-cache-miss: ${{ inputs.open_last_build == true }}
+
+      - name: Check the last build
+        if: ${{ inputs.open_last_build }}
+        run: |
+          echo "from ${{ steps.derived.outputs.cache-matched-key }}"
+          cd "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app"
+          ls -l Info.plist Kettu Kettu.debug.dylib
 
       - name: Build
+        id: build
+        if: ${{ !inputs.open_last_build }}
         timeout-minutes: 120
         run: |
           set -o pipefail
@@ -165,13 +190,13 @@ jobs:
             2>&1 | tools/ios16/progress.sh build/build.log
 
       - name: List the errors
-        if: always()
+        if: ${{ always() && !inputs.open_last_build }}
         run: |
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !inputs.open_last_build }}
         with:
           name: smoke-log
           path: |
@@ -181,16 +206,16 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/cache/save@v4
-        if: always()
+        if: ${{ steps.build.outcome == 'success' }}
         with:
           path: build/derived
-          key: derived-smoke-${{ github.run_id }}
+          key: derived-smoke-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Open each screen
         run: |
           while pgrep -f downloadPlatform > /dev/null; do sleep 5; done
           tail -n 3 build/runtime.log
-          runtime=$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.version | startswith("16.")) | .identifier' | head -n 1)
+          runtime=$(tools/ios16/runtime.sh)
           [ -n "$runtime" ] || { echo "error: no iOS 16 simulator"; exit 1; }
           udid=$(xcrun simctl create kettu com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro "$runtime")
           tools/ios16/smoke.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" "$udid" build/screens \

@@ -12,23 +12,42 @@ shift 3
 id=sh.kettu.ios
 fail=0
 mkdir -p "$out"
+# The simulator opens the files the app writes to, and it runs in another folder.
+out=$(cd "$out" && pwd)
 xcrun simctl bootstatus "$udid" -b > /dev/null
 xcrun simctl install "$udid" "$app" || exit 1
+
+# After the first failure: what the system said of it, and whether the app starts when
+# its output goes nowhere.
+explain() {
+  xcrun simctl spawn "$udid" log show --last 1m --style compact --predicate \
+    "eventMessage CONTAINS[c] '$id' OR process IN {'Kettu', 'SpringBoard', 'runningboardd', 'launchd_sim', 'amfid'}" \
+    > "$out/launch.log" 2>&1
+  xcrun simctl terminate "$udid" $id 2> /dev/null
+  echo "the same without files for its output:"
+  xcrun simctl launch "$udid" $id -localNetworkNoteShown YES -KettuGallery "${arguments[@]}" 2>&1
+  echo "simctl launch: $?"
+  sleep 15
+  xcrun simctl io "$udid" screenshot "$out/plain.png" > /dev/null 2>&1
+}
 
 for screen in "$@"; do
   name=${screen//[, ]/_}
   IFS=, read -ra arguments <<< "$screen"
   xcrun simctl terminate "$udid" $id 2> /dev/null
   xcrun simctl launch --stdout="$out/$name.txt" --stderr="$out/$name.txt" "$udid" $id \
-    -localNetworkNoteShown YES -KettuGallery "${arguments[@]}" > "$out/$name.pid" 2>&1
-  pid=$(sed -n 's/.*: //p' "$out/$name.pid")
-  rm "$out/$name.pid"
-  sleep 8
+    -localNetworkNoteShown YES -KettuGallery "${arguments[@]}" > "$out/$name.launch" 2>&1
+  echo "simctl launch: $?" >> "$out/$name.launch"
+  pid=$(sed -n "s/^$id: \([0-9][0-9]*\)$/\1/p" "$out/$name.launch")
+  sleep 15
   xcrun simctl io "$udid" screenshot "$out/$name.png" > /dev/null 2>&1
   if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then
     echo "ok $screen"
   else
     echo "error: $screen did not stay up"
+    cat "$out/$name.launch"
+    tail -n 20 "$out/$name.txt" 2> /dev/null
+    [ $fail = 1 ] || explain
     fail=1
   fi
 done
