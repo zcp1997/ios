@@ -83,13 +83,11 @@ struct OnboardingProgress: View {
   @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       HStack(spacing: 4) {
-        ForEach(1...count, id: \.self) { index in
-          WithPerceptionTracking {
-            Capsule()
-              .fill(index == at ? Palette.ink : Palette.lineStrong)
-              .frame(width: index == at ? 16 : 6, height: 6)
-          }
-        }
+        ForEach(1...count, id: \.self) { index in WithPerceptionTracking {
+          Capsule()
+            .fill(index == at ? Palette.ink : Palette.lineStrong)
+            .frame(width: index == at ? 16 : 6, height: 6)
+        } }
       }
       .accessibilityHidden(true)
       Text("Onboarding step \(at) of \(count)").font(.system(size: 13).monospacedDigit()).foregroundStyle(Palette.ink3)
@@ -313,18 +311,16 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
           ],
           spacing: 7
         ) {
-          ForEach(Array(points.enumerated()), id: \.offset) { _, point in
-            WithPerceptionTracking {
-              HStack(spacing: 7) {
-                Image(icon: point.0).font(.system(size: 15)).foregroundStyle(Palette.iconInk).accessibilityHidden(true)
-                Text(point.1)
-                  .font(.system(size: 13.5))
-                  .foregroundStyle(Palette.ink2)
-                  .lineLimit(1)
-                  .minimumScaleFactor(0.85)
-              }
+          ForEach(Array(points.enumerated()), id: \.offset) { _, point in WithPerceptionTracking {
+            HStack(spacing: 7) {
+              Image(icon: point.0).font(.system(size: 15)).foregroundStyle(Palette.iconInk).accessibilityHidden(true)
+              Text(point.1)
+                .font(.system(size: 13.5))
+                .foregroundStyle(Palette.ink2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             }
-          }
+          } }
         }
         .padding(.top, 11)
         extra
@@ -538,28 +534,26 @@ struct OnboardingComputers: View {
 
   @ViewBuilder private var rows: some View {
     if let computers {
-      ForEach(Array(computers.enumerated()), id: \.element.id) { index, computer in
-        WithPerceptionTracking {
-          let host = computer.host
-          VStack(spacing: 0) {
-            OnboardingComputerRow(computer: computer, pairing: host != nil && pairing == host) {
-              if let host { pairing = host }
-            }
-            if let host, pairing == host {
-              OnboardingPairBox(host: host) { failure in
-                pairing = nil
-                if let failure { notAdded = AccountPairingAlert(name: host.name, failure: failure) }
-              }
-              .padding(.leading, 56)
-              .padding(.trailing, 4)
-              .padding(.top, -4)
-              .padding(.bottom, 6)
-              .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+      ForEach(Array(computers.enumerated()), id: \.element.id) { index, computer in WithPerceptionTracking {
+        let host = computer.host
+        VStack(spacing: 0) {
+          OnboardingComputerRow(computer: computer, pairing: host != nil && pairing == host) {
+            if let host { pairing = host }
           }
-          .onboardingSeparator(index > 0)
+          if let host, pairing == host {
+            OnboardingPairBox(host: host) { failure in
+              pairing = nil
+              if let failure { notAdded = AccountPairingAlert(name: host.name, failure: failure) }
+            }
+            .padding(.leading, 56)
+            .padding(.trailing, 4)
+            .padding(.top, -4)
+            .padding(.bottom, 6)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+          }
         }
-      }
+        .onboardingSeparator(index > 0)
+      } }
     } else if failed {
       HStack {
         Text("Couldn't load your computers.").foregroundStyle(.secondary)
@@ -931,19 +925,17 @@ struct OnboardingNotifications: View {
         "Your computers tell this \(UIDevice.current.model) when an agent waits for you, even with Kettu closed.")
     ) {
       VStack(spacing: 0) {
-        ForEach(Array(Self.kinds.enumerated()), id: \.offset) { index, row in
-          WithPerceptionTracking {
-            OnboardingListRow(title: Text(row.2), note: Text(row.3)) {
-              Tile(icon: row.1)
-            } trail: {
-              Toggle(isOn: binding(row.0, hosts)) { Text(row.2) }
-                .switchOnly()
-                .toggleStyle(.soft)
-            }
-            .disabled(hosts.allSatisfy { notifications.states[$0.id] == nil })
-            .onboardingSeparator(index > 0)
+        ForEach(Array(Self.kinds.enumerated()), id: \.offset) { index, row in WithPerceptionTracking {
+          OnboardingListRow(title: Text(row.2), note: Text(row.3)) {
+            Tile(icon: row.1)
+          } trail: {
+            Toggle(isOn: binding(row.0, hosts)) { Text(row.2) }
+              .switchOnly()
+              .toggleStyle(.soft)
           }
-        }
+          .disabled(hosts.allSatisfy { notifications.states[$0.id] == nil })
+          .onboardingSeparator(index > 0)
+        } }
         if NotificationsModel.hasLiveActivities {
           OnboardingListRow(
             title: Text("Live Activity"), note: Text("What runs and what needs you, on the Lock Screen")

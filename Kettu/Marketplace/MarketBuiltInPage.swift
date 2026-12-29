@@ -68,22 +68,20 @@ struct MarketBuiltInPage: View {
         .padding(.vertical, 4)
       }
 
-      ForEach(agents, id: \.id) { agent in
-        WithPerceptionTracking {
-          Toggle(
-            isOn: Binding(
-              get: { !off.contains(agent.id) },
-              set: { on in setKettuAgent(agent.id, on: on, currentOff: off) })
-          ) {
-            Label {
-              Text(verbatim: agent.name)
-            } icon: {
-              AgentMark(agent.id, size: 19)
-            }
+      ForEach(agents, id: \.id) { agent in WithPerceptionTracking {
+        Toggle(
+          isOn: Binding(
+            get: { !off.contains(agent.id) },
+            set: { on in setKettuAgent(agent.id, on: on, currentOff: off) })
+        ) {
+          Label {
+            Text(verbatim: agent.name)
+          } icon: {
+            AgentMark(agent.id, size: 19)
           }
-          .disabled(admin.settings == nil || !host.state.isConnected)
         }
-      }
+        .disabled(admin.settings == nil || !host.state.isConnected)
+      } }
     } header: {
       Text("Kettu MCP server")
     } footer: {
@@ -124,39 +122,37 @@ struct MarketBuiltInPage: View {
 
     if !items.isEmpty {
       Section {
-        ForEach(items) { skill in
-          WithPerceptionTracking {
-            let isOn = !skill.disabledByGroup && skill.enabled
+        ForEach(items) { skill in WithPerceptionTracking {
+          let isOn = !skill.disabledByGroup && skill.enabled
 
-            HStack(spacing: 12) {
-              if let detail = skill.detail {
-                NavigationLink {
-                  SkillFilesViewerPage(name: detail.name, skillMd: detail.skillMd, files: detail.files)
-                } label: {
-                  builtInSkillLabel(skill: skill)
-                }
-              } else {
+          HStack(spacing: 12) {
+            if let detail = skill.detail {
+              NavigationLink {
+                SkillFilesViewerPage(name: detail.name, skillMd: detail.skillMd, files: detail.files)
+              } label: {
                 builtInSkillLabel(skill: skill)
               }
-              Toggle(
-                "\(skill.name) on",
-                isOn: Binding(
-                  get: { isOn },
-                  set: { next in
-                    Task {
-                      await model.setBuiltInSkill(name: skill.name, on: next)
-                      if let refreshed = try? await host.client.builtinSkills() {
-                        detailedBuiltIns = refreshed.skills
-                      }
-                    }
-                  })
-              )
-              .switchOnly()
-              .disabled(skill.disabledByGroup)
+            } else {
+              builtInSkillLabel(skill: skill)
             }
-            .padding(.vertical, 2)
+            Toggle(
+              "\(skill.name) on",
+              isOn: Binding(
+                get: { isOn },
+                set: { next in
+                  Task {
+                    await model.setBuiltInSkill(name: skill.name, on: next)
+                    if let refreshed = try? await host.client.builtinSkills() {
+                      detailedBuiltIns = refreshed.skills
+                    }
+                  }
+                })
+            )
+            .switchOnly()
+            .disabled(skill.disabledByGroup)
           }
-        }
+          .padding(.vertical, 2)
+        } }
       } header: {
         MarketCountHeader(title: Text("Built-in skills"), count: items.count)
       } footer: {

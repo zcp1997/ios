@@ -74,16 +74,12 @@ struct McpServerPage: View {
     .kettuNavigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
     .marketSheets(model, $sheet)
-    .navigationDestination(item: $openSession) { ref in
-      WithPerceptionTracking {
-        if let host = app.host(ref.hostId) { SessionScreen(model: host.session(ref.sessionId)) }
-      }
-    }
-    .navigationDestination(isPresented: $openTerminalPage) {
-      WithPerceptionTracking {
-        McpTerminalPage(model: model)
-      }
-    }
+    .navigationDestination(item: $openSession) { ref in WithPerceptionTracking {
+      if let host = app.host(ref.hostId) { SessionScreen(model: host.session(ref.sessionId)) }
+    } }
+    .navigationDestination(isPresented: $openTerminalPage) { WithPerceptionTracking {
+      McpTerminalPage(model: model)
+    } }
     .marketToasts(quiet: sheet != nil, bottom: 16)
     .task(id: serverId) {
       await loadLastCall()
@@ -198,31 +194,29 @@ struct McpServerPage: View {
       }
 
       if !isAll {
-        ForEach(costs, id: \.agentId) { cost in
-          WithPerceptionTracking {
-            Toggle(
-              isOn: Binding(
-                get: { server.agents.includes(cost.agentId) },
-                set: { on in
-                  Task {
-                    await model.changeServer(server.id) { $0.agents = $0.agents.setting(cost.agentId, on, in: model) }
-                  }
-                })
-            ) {
-              HStack(spacing: 8) {
-                AgentMark(cost.agentId, size: 19)
-                Text(verbatim: host.agentName(cost.agentId))
-                Spacer(minLength: 6)
-                if known, cost.carry != "gateway" {
-                  Text(verbatim: "~\(McpWords.toolSize(cost.tokens))")
-                    .font(Typography.scaled(13, relativeTo: .footnote))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.ink3)
+        ForEach(costs, id: \.agentId) { cost in WithPerceptionTracking {
+          Toggle(
+            isOn: Binding(
+              get: { server.agents.includes(cost.agentId) },
+              set: { on in
+                Task {
+                  await model.changeServer(server.id) { $0.agents = $0.agents.setting(cost.agentId, on, in: model) }
                 }
+              })
+          ) {
+            HStack(spacing: 8) {
+              AgentMark(cost.agentId, size: 19)
+              Text(verbatim: host.agentName(cost.agentId))
+              Spacer(minLength: 6)
+              if known, cost.carry != "gateway" {
+                Text(verbatim: "~\(McpWords.toolSize(cost.tokens))")
+                  .font(Typography.scaled(13, relativeTo: .footnote))
+                  .monospacedDigit()
+                  .foregroundStyle(Palette.ink3)
               }
             }
           }
-        }
+        } }
         NavigationLink {
           McpProjectsPage(model: model, serverId: server.id)
         } label: {
@@ -347,28 +341,26 @@ struct McpServerPage: View {
         .font(Typography.scaled(13.5, relativeTo: .footnote))
         .foregroundStyle(Palette.ink3)
       } else {
-        ForEach(tools.prefix(5)) { tool in
-          WithPerceptionTracking {
-            Toggle(
-              isOn: Binding(
-                get: { !offSet.contains(tool.name) },
-                set: { on in toggleTool(server: server, name: tool.name, on: on) })
-            ) {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: tool.name)
-                  .font(Typography.mono(13.5, relativeTo: .footnote, weight: .medium))
-                  .foregroundStyle(Palette.ink)
+        ForEach(tools.prefix(5)) { tool in WithPerceptionTracking {
+          Toggle(
+            isOn: Binding(
+              get: { !offSet.contains(tool.name) },
+              set: { on in toggleTool(server: server, name: tool.name, on: on) })
+          ) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: tool.name)
+                .font(Typography.mono(13.5, relativeTo: .footnote, weight: .medium))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+              if !tool.summary.isEmpty {
+                Text(verbatim: tool.summary)
+                  .font(Typography.scaled(12.5, relativeTo: .caption))
+                  .foregroundStyle(Palette.ink3)
                   .lineLimit(1)
-                if !tool.summary.isEmpty {
-                  Text(verbatim: tool.summary)
-                    .font(Typography.scaled(12.5, relativeTo: .caption))
-                    .foregroundStyle(Palette.ink3)
-                    .lineLimit(1)
-                }
               }
             }
           }
-        }
+        } }
         if tools.count > 5 {
           NavigationLink {
             McpServerToolsPage(model: model, serverId: server.id, insight: insight, changes: changes)
@@ -744,17 +736,15 @@ private struct McpServerActivityPage: View {
       Form {
         Section {
           Picker(String(localized: "Section"), selection: $tab) {
-            ForEach(tabs, id: \.self) { option in
-              WithPerceptionTracking {
-                switch option {
-                case .calls: Text("Calls").tag(option)
-                case .logs: Text("Logs").tag(option)
-                case .overview: Text("Status").tag(option)
-                case .settings: Text("Settings").tag(option)
-                case .tools: Text("Tools").tag(option)
-                }
+            ForEach(tabs, id: \.self) { option in WithPerceptionTracking {
+              switch option {
+              case .calls: Text("Calls").tag(option)
+              case .logs: Text("Logs").tag(option)
+              case .overview: Text("Status").tag(option)
+              case .settings: Text("Settings").tag(option)
+              case .tools: Text("Tools").tag(option)
               }
-            }
+            } }
           }
           .pickerStyle(.segmented)
           .formBareRow()
@@ -906,36 +896,34 @@ struct McpOverviewTab: View {
           Label("Projects", image: .folder)
         }
       }
-      ForEach(costs, id: \.agentId) { cost in
-        WithPerceptionTracking {
-          Toggle(
-            isOn: Binding(
-              get: { server.agents.includes(cost.agentId) },
-              set: { on in
-                Task {
-                  await model.changeServer(server.id) { $0.agents = $0.agents.setting(cost.agentId, on, in: model) }
-                }
-              })
-          ) {
-            HStack(spacing: 8) {
-              Label {
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(verbatim: host.agentName(cost.agentId))
-                  if let note = note(cost) { note.font(Typography.facts).foregroundStyle(Palette.ink3) }
-                }
-              } icon: {
-                AgentMark(cost.agentId, size: 20)
+      ForEach(costs, id: \.agentId) { cost in WithPerceptionTracking {
+        Toggle(
+          isOn: Binding(
+            get: { server.agents.includes(cost.agentId) },
+            set: { on in
+              Task {
+                await model.changeServer(server.id) { $0.agents = $0.agents.setting(cost.agentId, on, in: model) }
               }
-              Spacer(minLength: 6)
-              if known, cost.carry != "gateway" {
-                Text(verbatim: "~\(McpWords.toolSize(cost.tokens))").monospacedDigit()
-                  .font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
+            })
+        ) {
+          HStack(spacing: 8) {
+            Label {
+              VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: host.agentName(cost.agentId))
+                if let note = note(cost) { note.font(Typography.facts).foregroundStyle(Palette.ink3) }
               }
+            } icon: {
+              AgentMark(cost.agentId, size: 20)
+            }
+            Spacer(minLength: 6)
+            if known, cost.carry != "gateway" {
+              Text(verbatim: "~\(McpWords.toolSize(cost.tokens))").monospacedDigit()
+                .font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
             }
           }
-          .accessibilityLabel(Text("Give it to \(host.agentName(cost.agentId))"))
         }
-      }
+        .accessibilityLabel(Text("Give it to \(host.agentName(cost.agentId))"))
+      } }
     } header: {
       Text("Who gets it")
     } footer: {
@@ -972,15 +960,13 @@ struct McpOverviewTab: View {
       if from.isEmpty {
         LabeledContent("Source") { Text(sourceWords) }
       } else {
-        ForEach(Array(from.enumerated()), id: \.offset) { _, source in
-          WithPerceptionTracking {
-            VStack(alignment: .leading, spacing: 2) {
-              Text("Imported from \(McpWords.owner(agentId: source.agentId, app: source.app, host: host))")
-                .foregroundStyle(Palette.ink)
-              McpPath(path: source.path).foregroundStyle(Palette.ink3)
-            }
+        ForEach(Array(from.enumerated()), id: \.offset) { _, source in WithPerceptionTracking {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Imported from \(McpWords.owner(agentId: source.agentId, app: source.app, host: host))")
+              .foregroundStyle(Palette.ink)
+            McpPath(path: source.path).foregroundStyle(Palette.ink3)
           }
-        }
+        } }
       }
       if let version = server.version {
         LabeledContent("Version") { Text(verbatim: version) }
@@ -1103,23 +1089,21 @@ private struct McpProjectsPage: View {
           if host.projects.isEmpty {
             Text("No projects on this computer yet.").foregroundStyle(Palette.ink3)
           }
-          ForEach(host.projects) { project in
-            WithPerceptionTracking {
-              Toggle(
-                isOn: Binding(
-                  get: { paths.contains(project.path) },
-                  set: { on in
-                    let next = on ? paths + [project.path] : paths.filter { $0 != project.path }
-                    save(McpProjects(mode: mode, paths: next))
-                  })
-              ) {
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(verbatim: project.name)
-                  McpPath(path: project.path).foregroundStyle(Palette.ink3)
-                }
+          ForEach(host.projects) { project in WithPerceptionTracking {
+            Toggle(
+              isOn: Binding(
+                get: { paths.contains(project.path) },
+                set: { on in
+                  let next = on ? paths + [project.path] : paths.filter { $0 != project.path }
+                  save(McpProjects(mode: mode, paths: next))
+                })
+            ) {
+              VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: project.name)
+                McpPath(path: project.path).foregroundStyle(Palette.ink3)
               }
             }
-          }
+          } }
         } header: {
           Text(mode == "only" ? "Only these" : "All but these")
         }

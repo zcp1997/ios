@@ -130,18 +130,16 @@ struct CodeTiles: View {
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
-      ForEach(Array(code.enumerated()), id: \.offset) { _, char in
-        WithPerceptionTracking {
-          if char == "-" {
-            Text(verbatim: "–").font(Typography.mono(24)).foregroundStyle(.tertiary).frame(width: 10)
-          } else {
-            Text(String(char))
-              .font(Typography.mono(24).weight(.semibold))
-              .frame(width: 34, height: 46)
-              .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-          }
+      ForEach(Array(code.enumerated()), id: \.offset) { _, char in WithPerceptionTracking {
+        if char == "-" {
+          Text(verbatim: "–").font(Typography.mono(24)).foregroundStyle(.tertiary).frame(width: 10)
+        } else {
+          Text(String(char))
+            .font(Typography.mono(24).weight(.semibold))
+            .frame(width: 34, height: 46)
+            .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
-      }
+      } }
     }
     .frame(maxWidth: .infinity)
     .padding(.top, 6)
@@ -169,15 +167,13 @@ private struct KeysSheet: View {
             "Sent to \(model.host.displayName) over the encrypted channel and kept in its keychain. Leave a field empty to keep what is there."
         ))
       MarketSheetCard {
-        ForEach(server.spec.inputs, id: \.name) { input in
-          WithPerceptionTracking {
-            MarketField(
-              input: input, value: Binding(get: { values[input.name] ?? "" }, set: { values[input.name] = $0 }),
-              kept: (model.keys[server.id] ?? []).contains(input.name)
-            )
-            .padding(.vertical, 8)
-          }
-        }
+        ForEach(server.spec.inputs, id: \.name) { input in WithPerceptionTracking {
+          MarketField(
+            input: input, value: Binding(get: { values[input.name] ?? "" }, set: { values[input.name] = $0 }),
+            kept: (model.keys[server.id] ?? []).contains(input.name)
+          )
+          .padding(.vertical, 8)
+        } }
       }
       SheetButton(title: Text("Save"), busy: model.busy.contains(server.id)) {
         Task { if await model.changeKeys(server, values: typed) { putAway() } }
@@ -222,23 +218,21 @@ private struct AgentsSheet: View {
           note: String(localized: "Handed to these agents at the start of each session."))
       }
       MarketSheetCard {
-        ForEach(model.agents, id: \.id) { agent in
-          WithPerceptionTracking {
-            let takes = !skills || MarketplaceModel.takesSkills(agent.id)
-            AgentLine(agent: agent, note: note(agent, takes: takes, skill: skills)) {
-              if takes {
-                Toggle(
-                  agent.name,
-                  isOn: Binding(get: { current.includes(agent.id) }, set: { set(agent.id, $0, skills: skills) })
-                )
-                .toggleStyle(.soft).switchOnly()
-              } else {
-                Text("Not applicable").font(.subheadline).foregroundStyle(.secondary)
-              }
+        ForEach(model.agents, id: \.id) { agent in WithPerceptionTracking {
+          let takes = !skills || MarketplaceModel.takesSkills(agent.id)
+          AgentLine(agent: agent, note: note(agent, takes: takes, skill: skills)) {
+            if takes {
+              Toggle(
+                agent.name,
+                isOn: Binding(get: { current.includes(agent.id) }, set: { set(agent.id, $0, skills: skills) })
+              )
+              .toggleStyle(.soft).switchOnly()
+            } else {
+              Text("Not applicable").font(.subheadline).foregroundStyle(.secondary)
             }
-            .opacity(takes ? 1 : 0.5)
           }
-        }
+          .opacity(takes ? 1 : 0.5)
+        } }
       }
     }
   }

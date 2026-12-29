@@ -113,64 +113,62 @@ struct ComputerLiveView: View {
       .background(Palette.app)
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5) }
 
-      GeometryReader { geo in
-        WithPerceptionTracking {
-          ZStack {
-            SurfaceDiagonalTray()
+      GeometryReader { geo in WithPerceptionTracking {
+        ZStack {
+          SurfaceDiagonalTray()
 
-            VStack(spacing: 14) {
-              Spacer(minLength: 10)
-              windowFrame(computer)
-                .padding(.horizontal, 16)
-                .contentShape(Rectangle())
-                .onTapGesture { location in
-                  if isAgentUsing {
-                    withAnimation(.snappy(duration: 0.18)) {
-                      tapBubbleLocation = CGPoint(
-                        x: min(max(location.x, 130), max(130, geo.size.width - 130)),
-                        y: min(max(location.y + 40, 80), max(80, geo.size.height - 90))
-                      )
-                    }
-                  } else {
-                    tapBubbleLocation = nil
+          VStack(spacing: 14) {
+            Spacer(minLength: 10)
+            windowFrame(computer)
+              .padding(.horizontal, 16)
+              .contentShape(Rectangle())
+              .onTapGesture { location in
+                if isAgentUsing {
+                  withAnimation(.snappy(duration: 0.18)) {
+                    tapBubbleLocation = CGPoint(
+                      x: min(max(location.x, 130), max(130, geo.size.width - 130)),
+                      y: min(max(location.y + 40, 80), max(80, geo.size.height - 90))
+                    )
                   }
-                }
-
-              // Status pill below window
-              statusCapsule(computer)
-
-              // Privacy note
-              HStack(spacing: 6) {
-                Image(icon: .eye).font(Typography.icon(14))
-                Text("Only the window \(agentName) uses shows here. Your other windows stay out of it.")
-                  .multilineTextAlignment(.center)
-              }
-              .font(Typography.scaled(12.5, relativeTo: .footnote))
-              .foregroundStyle(Palette.ink3)
-              .padding(.horizontal, 28)
-
-              Spacer(minLength: 10)
-            }
-
-            if let loc = tapBubbleLocation, isAgentUsing {
-              SurfaceTapGuardBubble(
-                title: Text("\(agentName) is using \(appDisplayName)"),
-                detail: Text("Take over to click and type in it yourself."),
-                busy: switching,
-                onTakeOver: {
+                } else {
                   tapBubbleLocation = nil
-                  Task { await takeOver() }
-                },
-                onDismiss: {
-                  withAnimation(.easeOut(duration: 0.15)) { tapBubbleLocation = nil }
                 }
-              )
-              .position(loc)
-              .transition(.scale(scale: 0.92).combined(with: .opacity))
+              }
+
+            // Status pill below window
+            statusCapsule(computer)
+
+            // Privacy note
+            HStack(spacing: 6) {
+              Image(icon: .eye).font(Typography.icon(14))
+              Text("Only the window \(agentName) uses shows here. Your other windows stay out of it.")
+                .multilineTextAlignment(.center)
             }
+            .font(Typography.scaled(12.5, relativeTo: .footnote))
+            .foregroundStyle(Palette.ink3)
+            .padding(.horizontal, 28)
+
+            Spacer(minLength: 10)
+          }
+
+          if let loc = tapBubbleLocation, isAgentUsing {
+            SurfaceTapGuardBubble(
+              title: Text("\(agentName) is using \(appDisplayName)"),
+              detail: Text("Take over to click and type in it yourself."),
+              busy: switching,
+              onTakeOver: {
+                tapBubbleLocation = nil
+                Task { await takeOver() }
+              },
+              onDismiss: {
+                withAnimation(.easeOut(duration: 0.15)) { tapBubbleLocation = nil }
+              }
+            )
+            .position(loc)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
           }
         }
-      }
+      } }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {

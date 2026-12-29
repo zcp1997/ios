@@ -85,15 +85,13 @@ struct ChangesPage: View {
           .padding(.bottom, 6)
       }
     }
-    .navigationDestination(item: $route) { route in
-      WithPerceptionTracking {
-        switch route {
-        case .file(let path): DiffPage(changes: model.uncommitted, path: path)
-        case .commit(let commit, let path):
-          CommitDiffPage(host: host, projectPath: model.projectPath, commit: commit, path: path)
-        }
+    .navigationDestination(item: $route) { route in WithPerceptionTracking {
+      switch route {
+      case .file(let path): DiffPage(changes: model.uncommitted, path: path)
+      case .commit(let commit, let path):
+        CommitDiffPage(host: host, projectPath: model.projectPath, commit: commit, path: path)
       }
-    }
+    } }
     .drawer(item: $pullRequestSheet) { target in
       PullRequestSheet(host: host, target: target, known: model.pullRequest)
     }
@@ -289,38 +287,36 @@ struct ChangesPage: View {
       .padding(.trailing, 10)
       .frame(minHeight: 40)
       .padding(.top, 16)
-      ForEach(model.files) { file in
-        WithPerceptionTracking {
-          HStack(spacing: 10) {
-            Button {
-              model.tick(file.path)
-            } label: {
-              TickBox(on: !model.unticked.contains(file.path)).frame(width: 30, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, -5)
-            .accessibilityLabel(Text("Include \(FilePath.name(file.path)) in the commit"))
-            .accessibilityAddTraits(model.unticked.contains(file.path) ? [] : .isSelected)
-            Button {
-              model.uncommitted.open(file)
-              route = .file(file.path)
-            } label: {
-              TickedFileRow(file: file, counts: model.uncommitted.counts(file), bar: true)
-            }
-            .buttonStyle(.plain)
+      ForEach(model.files) { file in WithPerceptionTracking {
+        HStack(spacing: 10) {
+          Button {
+            model.tick(file.path)
+          } label: {
+            TickBox(on: !model.unticked.contains(file.path)).frame(width: 30, height: 44).contentShape(Rectangle())
           }
-          .padding(.horizontal, 20)
-          .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-              discarding = [file]
-            } label: {
-              Label("Discard", image: .undo)
-            }
-            .tint(Palette.dangerStrong)
-            .disabled(model.moving != nil || model.offline)
+          .buttonStyle(.plain)
+          .padding(.horizontal, -5)
+          .accessibilityLabel(Text("Include \(FilePath.name(file.path)) in the commit"))
+          .accessibilityAddTraits(model.unticked.contains(file.path) ? [] : .isSelected)
+          Button {
+            model.uncommitted.open(file)
+            route = .file(file.path)
+          } label: {
+            TickedFileRow(file: file, counts: model.uncommitted.counts(file), bar: true)
           }
+          .buttonStyle(.plain)
         }
-      }
+        .padding(.horizontal, 20)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+          Button {
+            discarding = [file]
+          } label: {
+            Label("Discard", image: .undo)
+          }
+          .tint(Palette.dangerStrong)
+          .disabled(model.moving != nil || model.offline)
+        }
+      } }
     }
   }
 
@@ -484,42 +480,38 @@ private struct ProgressLine: View {
 
   private var list: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(steps) { step in
-        WithPerceptionTracking {
-          HStack(spacing: 12) {
-            dot(step).frame(width: 32)
-            label(step)
-            Spacer(minLength: 8)
-            note(step)
-          }
-          .accessibilityElement(children: .combine)
+      ForEach(steps) { step in WithPerceptionTracking {
+        HStack(spacing: 12) {
+          dot(step).frame(width: 32)
+          label(step)
+          Spacer(minLength: 8)
+          note(step)
         }
-      }
+        .accessibilityElement(children: .combine)
+      } }
     }
     .padding(.horizontal, 6)
   }
 
   private var line: some View {
     HStack(alignment: .top, spacing: 0) {
-      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-        WithPerceptionTracking {
-          VStack(spacing: 0) {
-            ZStack {
-              HStack(spacing: 0) {
-                rule(lit: index > 0 && steps[index - 1].tone == .done || step.tone == .done, shown: index > 0)
-                Spacer().frame(width: 30)
-                rule(lit: step.tone == .done, shown: index < steps.count - 1)
-              }
-              dot(step)
+      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
+        VStack(spacing: 0) {
+          ZStack {
+            HStack(spacing: 0) {
+              rule(lit: index > 0 && steps[index - 1].tone == .done || step.tone == .done, shown: index > 0)
+              Spacer().frame(width: 30)
+              rule(lit: step.tone == .done, shown: index < steps.count - 1)
             }
-            .frame(height: 24)
-            label(step).padding(.top, 8)
-            note(step).padding(.top, 1)
+            dot(step)
           }
-          .frame(maxWidth: .infinity)
-          .accessibilityElement(children: .combine)
+          .frame(height: 24)
+          label(step).padding(.top, 8)
+          note(step).padding(.top, 1)
         }
-      }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+      } }
     }
   }
 
@@ -649,13 +641,11 @@ private struct ChangeBar: View {
     let total = insertions + deletions
     let added = total == 0 ? 0 : Int((5 * Double(insertions) / Double(total)).rounded())
     HStack(spacing: 2) {
-      ForEach(0..<5, id: \.self) { index in
-        WithPerceptionTracking {
-          RoundedRectangle(cornerRadius: 1.5)
-            .fill(total == 0 ? Palette.line : index < added ? Palette.added : Palette.removed)
-            .frame(width: 6, height: 6)
-        }
-      }
+      ForEach(0..<5, id: \.self) { index in WithPerceptionTracking {
+        RoundedRectangle(cornerRadius: 1.5)
+          .fill(total == 0 ? Palette.line : index < added ? Palette.added : Palette.removed)
+          .frame(width: 6, height: 6)
+      } }
     }
     .accessibilityHidden(true)
   }
@@ -731,27 +721,21 @@ private struct BranchPullRequest: View {
     ]
     return HStack(spacing: 3) {
       if checks.total <= 24 {
-        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-          WithPerceptionTracking {
-            ForEach(0..<part.1, id: \.self) { _ in WithPerceptionTracking { Capsule().fill(part.0).frame(height: 6) } }
-          }
-        }
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
+          ForEach(0..<part.1, id: \.self) { _ in WithPerceptionTracking { Capsule().fill(part.0).frame(height: 6) } }
+        } }
       } else {
-        GeometryReader { proxy in
-          WithPerceptionTracking {
-            let room = max(0, GeometrySafety.nonNegativeFinite(proxy.size.width) - 6)
-            HStack(spacing: 3) {
-              ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                WithPerceptionTracking {
-                  if part.1 > 0, checks.total > 0 {
-                    Capsule().fill(part.0)
-                      .frame(width: max(6, room * CGFloat(part.1) / CGFloat(checks.total)))
-                  }
-                }
+        GeometryReader { proxy in WithPerceptionTracking {
+          let room = max(0, GeometrySafety.nonNegativeFinite(proxy.size.width) - 6)
+          HStack(spacing: 3) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
+              if part.1 > 0, checks.total > 0 {
+                Capsule().fill(part.0)
+                  .frame(width: max(6, room * CGFloat(part.1) / CGFloat(checks.total)))
               }
-            }
+            } }
           }
-        }
+        } }
         .frame(height: 6)
       }
     }
@@ -846,11 +830,9 @@ private struct BranchTree: View {
       }
       let lines = self.lines(behind: behind)
       VStack(spacing: 0) {
-        ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-          WithPerceptionTracking {
-            row(line, first: index == 0, last: index == lines.count - 1)
-          }
-        }
+        ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in WithPerceptionTracking {
+          row(line, first: index == 0, last: index == lines.count - 1)
+        } }
       }
       .padding(.horizontal, 20)
       .padding(.top, 2)

@@ -1402,35 +1402,32 @@ struct SlashMenu: View {
   @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(spacing: 2) {
-        ForEach(Array(commands.enumerated()), id: \.element.name) { index, command in
-          WithPerceptionTracking {
-            Button {
-              pick(command)
-            } label: {
-              HStack(alignment: .firstTextBaseline, spacing: 12) {
-                name(command.name)
-                  .lineLimit(1)
-                  .frame(width: nameWidth, alignment: .leading)
-                Text(command.description)
-                  .font(.footnote)
-                  .foregroundStyle(Palette.ink2)
-                  .lineLimit(1)
-                Spacer(minLength: 0)
-                source(command)
-              }
-              .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-              .padding(.horizontal, 12)
-              .background(
-                index == highlighted ? Palette.subtle : .clear,
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-              )
-              .contentShape(Rectangle())
+        ForEach(Array(commands.enumerated()), id: \.element.name) { index, command in WithPerceptionTracking {
+          Button {
+            pick(command)
+          } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+              name(command.name)
+                .lineLimit(1)
+                .frame(width: nameWidth, alignment: .leading)
+              Text(command.description)
+                .font(.footnote)
+                .foregroundStyle(Palette.ink2)
+                .lineLimit(1)
+              Spacer(minLength: 0)
+              source(command)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: "/\(command.name)"))
-            .accessibilityHint(Text(command.description))
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .padding(.horizontal, 12)
+            .background(
+              index == highlighted ? Palette.subtle : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .contentShape(Rectangle())
           }
-        }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(verbatim: "/\(command.name)"))
+          .accessibilityHint(Text(command.description))
+        } }
       }
       .padding(6)
     }

@@ -27,23 +27,19 @@ struct ChangesCard: View {
       }
       .padding(.horizontal, 12)
       .frame(minHeight: 40)
-      ForEach(shown) { file in
-        WithPerceptionTracking {
-          fileRow(file)
-          if opened.contains(file.path) {
-            VStack(spacing: 0) {
-              ForEach(Array(file.edits.enumerated()), id: \.offset) { _, edit in
-                WithPerceptionTracking {
-                  CompactDiff(
-                    oldText: edit.oldText, newText: edit.newText,
-                    oldStart: edit.oldStart, newStart: edit.newStart, inset: 14)
-                }
-              }
-              if !file.digested.isEmpty { digested(file) }
-            }
+      ForEach(shown) { file in WithPerceptionTracking {
+        fileRow(file)
+        if opened.contains(file.path) {
+          VStack(spacing: 0) {
+            ForEach(Array(file.edits.enumerated()), id: \.offset) { _, edit in WithPerceptionTracking {
+              CompactDiff(
+                oldText: edit.oldText, newText: edit.newText,
+                oldStart: edit.oldStart, newStart: edit.newStart, inset: 14)
+            } }
+            if !file.digested.isEmpty { digested(file) }
           }
         }
-      }
+      } }
       if ranked.count > 3 {
         Button {
           openInPlace { all.toggle() }
@@ -217,28 +213,24 @@ struct CompactDiff: View {
     let showHeaders = showsHunkHeaders
     ScrollView(.horizontal, showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(computed.enumerated()), id: \.offset) { segIndex, diff in
-          WithPerceptionTracking {
-            ForEach(Array(diff.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in
-              WithPerceptionTracking {
-                if showHeaders {
-                  Text(verbatim: hunk.header)
-                    .font(Typography.codeMono(11, relativeTo: .caption2, traits: codeTraits))
-                    .foregroundStyle(Palette.ink3)
-                    .padding(.leading, inset)
-                    .padding(.trailing, 12)
-                    .padding(.vertical, 3)
-                    .frame(minWidth: width, alignment: .leading)
-                    .background(Palette.subtle.opacity(0.65))
-                } else if segIndex > 0 || hunkIndex > 0 {
-                  Text(verbatim: "⋯").foregroundStyle(Palette.ink3).padding(.leading, inset)
-                    .frame(minWidth: width, alignment: .leading)
-                }
-                lines(of: hunk, in: diff)
-              }
+        ForEach(Array(computed.enumerated()), id: \.offset) { segIndex, diff in WithPerceptionTracking {
+          ForEach(Array(diff.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in WithPerceptionTracking {
+            if showHeaders {
+              Text(verbatim: hunk.header)
+                .font(Typography.codeMono(11, relativeTo: .caption2, traits: codeTraits))
+                .foregroundStyle(Palette.ink3)
+                .padding(.leading, inset)
+                .padding(.trailing, 12)
+                .padding(.vertical, 3)
+                .frame(minWidth: width, alignment: .leading)
+                .background(Palette.subtle.opacity(0.65))
+            } else if segIndex > 0 || hunkIndex > 0 {
+              Text(verbatim: "⋯").foregroundStyle(Palette.ink3).padding(.leading, inset)
+                .frame(minWidth: width, alignment: .leading)
             }
-          }
-        }
+            lines(of: hunk, in: diff)
+          } }
+        } }
       }
       .font(Typography.codeMono(12, relativeTo: .caption, traits: codeTraits))
     }

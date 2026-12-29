@@ -247,18 +247,16 @@ struct AgentPage: View {
     let inUse = host.accountInUse(accounts)
     let several = accounts.count > 1
     return Section {
-      ForEach(accounts) { account in
-        WithPerceptionTracking {
-          accountRow(account, inUse: account.id == inUse?.id, several: several)
-            .contextMenu { accountMenu(account) }
-          if account.id == agent.id {
-            AgentLimits(host: host, agent: account)
-            if admin.settings?.supportsAtLimit == true {
-              AtLimitSummaryRow(host: host, agent: account)
-            }
+      ForEach(accounts) { account in WithPerceptionTracking {
+        accountRow(account, inUse: account.id == inUse?.id, several: several)
+          .contextMenu { accountMenu(account) }
+        if account.id == agent.id {
+          AgentLimits(host: host, agent: account)
+          if admin.settings?.supportsAtLimit == true {
+            AtLimitSummaryRow(host: host, agent: account)
           }
         }
-      }
+      } }
     } header: {
       SetHead(title: several ? Text("Accounts") : Text("Account"), count: several ? accounts.count : nil) {
         if ["claude-code", "codex", "deepseek"].contains(harness), let first = accounts.first {
@@ -775,17 +773,13 @@ private struct AgentLimits: View {
   @ViewBuilder private var tracked: some View {
     let now = Date.now.timeIntervalSince1970 * 1000
     if !agent.isOff {
-      ForEach(host.planLimits(of: agent).cardWindows(now: now), id: \.limit.window) { window in
-        WithPerceptionTracking {
-          // Drawn again each minute, for the reset time and the pace.
-          TimelineView(.everyMinute) { context in
-            WithPerceptionTracking {
-              row(window, now: context.date.timeIntervalSince1970 * 1000)
-            }
-          }
-          .formRowInsets(EdgeInsets(top: 11, leading: 14, bottom: 13, trailing: 14))
-        }
-      }
+      ForEach(host.planLimits(of: agent).cardWindows(now: now), id: \.limit.window) { window in WithPerceptionTracking {
+        // Drawn again each minute, for the reset time and the pace.
+        TimelineView(.everyMinute) { context in WithPerceptionTracking {
+          row(window, now: context.date.timeIntervalSince1970 * 1000)
+        } }
+        .formRowInsets(EdgeInsets(top: 11, leading: 14, bottom: 13, trailing: 14))
+      } }
     }
   }
 
@@ -954,13 +948,11 @@ struct AutoCompactPage: View {
         }
         if !models.isEmpty {
           Section {
-            ForEach(own, id: \.model) { model in
-              WithPerceptionTracking {
-                row(
-                  CompactTarget(model: model.model, name: model.name ?? model.model, value: model.value),
-                  other: model.other, settings)
-              }
-            }
+            ForEach(own, id: \.model) { model in WithPerceptionTracking {
+              row(
+                CompactTarget(model: model.model, name: model.name ?? model.model, value: model.value),
+                other: model.other, settings)
+            } }
             let unset = models.filter { $0.value == nil && $0.other == nil }
             if !unset.isEmpty {
               PopButton {
@@ -1123,22 +1115,20 @@ struct OwnModelsPage: View {
   @ViewBuilder private var tracked: some View {
     Form {
       Section {
-        ForEach(own, id: \.self) { id in
-          WithPerceptionTracking {
-            SetRow(Text(verbatim: id), lead: .icon(.tag), mono: true) {
-              Button {
-                save(own.filter { $0 != id })
-              } label: {
-                Image(icon: .minusCircle).font(Typography.icon(19)).foregroundStyle(Palette.danger)
-                  .frame(width: 44, height: 44).contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-              .padding(.vertical, -8)
-              .padding(.trailing, -10)
-              .accessibilityLabel(Text("Remove \(id)"))
+        ForEach(own, id: \.self) { id in WithPerceptionTracking {
+          SetRow(Text(verbatim: id), lead: .icon(.tag), mono: true) {
+            Button {
+              save(own.filter { $0 != id })
+            } label: {
+              Image(icon: .minusCircle).font(Typography.icon(19)).foregroundStyle(Palette.danger)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(.vertical, -8)
+            .padding(.trailing, -10)
+            .accessibilityLabel(Text("Remove \(id)"))
           }
-        }
+        } }
         Button {
           adding = true
         } label: {

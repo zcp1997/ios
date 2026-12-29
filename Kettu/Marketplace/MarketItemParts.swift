@@ -102,11 +102,9 @@ struct MarketPlacesSection: View {
     let places = models.map(place)
     if app.hosts.count > 1 || places.contains(where: { if case .absent = $0.state { false } else { true } }) {
       Section {
-        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in
-          WithPerceptionTracking {
-            MarketPlaceRow(host: model.host, place: place)
-          }
-        }
+        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in WithPerceptionTracking {
+          MarketPlaceRow(host: model.host, place: place)
+        } }
       } header: {
         Text("On your computers")
       }
