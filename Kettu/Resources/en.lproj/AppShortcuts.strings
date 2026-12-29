@@ -1,0 +1,17 @@
+// Made from AppShortcuts.xcstrings by tools/ios16/port.py.
+"Message ${bot} in ${applicationName}" = "Message ${bot} in ${applicationName}";
+"Ask ${bot} in ${applicationName}" = "Ask ${bot} in ${applicationName}";
+"Message a Bot in ${applicationName}" = "Message a Bot in ${applicationName}";
+"New session in ${applicationName}" = "New session in ${applicationName}";
+"Start a new session in ${applicationName}" = "Start a new session in ${applicationName}";
+"New ${applicationName} session in ${project}" = "New ${applicationName} session in ${project}";
+"What needs me in ${applicationName}" = "What needs me in ${applicationName}";
+"Check requests in ${applicationName}" = "Check requests in ${applicationName}";
+"Show waiting requests in ${applicationName}" = "Show waiting requests in ${applicationName}";
+"How is ${project} going in ${applicationName}" = "How is ${project} going in ${applicationName}";
+"How is my project going in ${applicationName}" = "How is my project going in ${applicationName}";
+"Plan limits in ${applicationName}" = "Plan limits in ${applicationName}";
+"Check plan limits in ${applicationName}" = "Check plan limits in ${applicationName}";
+"Show plan limits in ${applicationName}" = "Show plan limits in ${applicationName}";
+"Pair a computer in ${applicationName}" = "Pair a computer in ${applicationName}";
+"Scan a pairing code in ${applicationName}" = "Scan a pairing code in ${applicationName}";

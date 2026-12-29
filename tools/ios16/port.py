@@ -3,12 +3,13 @@
 
 Observation needs iOS 17. This puts swift-perception in its place: the macros take its names, and
 every view reads its models inside `WithPerceptionTracking`, in `body` and in each closure SwiftUI
-keeps and calls after `body` returned. Running it again changes nothing, so run it after a merge
-from upstream:
+keeps and calls after `body` returned. It also makes the files of Siri's phrases. Running it again
+changes nothing, so run it after a merge from upstream:
 
     python3 tools/ios16/port.py          # rewrite
     python3 tools/ios16/port.py --check  # exit 1 when something is left to rewrite
 """
+import json
 import pathlib
 import re
 import sys
@@ -299,9 +300,33 @@ def sections(text, name):
     return apply(text, edits)
 
 
+def phrases():
+    """The files of Siri's phrases, one for each language: iOS 16 does not read them from a catalog,
+    which the target leaves out. Each phrase of a set is its own entry, under its English words."""
+    catalog = ROOT / "Kettu/Resources/AppShortcuts.xcstrings"
+    files = {}
+    for entry in json.loads(catalog.read_text())["strings"].values():
+        sets = {language: found["stringSet"]["values"] for language, found in entry["localizations"].items()}
+        for language, values in sets.items():
+            if len(values) != len(sets["en"]):
+                sys.exit(f"{catalog.name}: {sets['en'][0]}: not as many phrases in {language}")
+            lines = files.setdefault(language, ["// Made from AppShortcuts.xcstrings by tools/ios16/port.py.\n"])
+            for key, value in zip(sets["en"], values):
+                lines.append(f"{json.dumps(key, ensure_ascii=False)} = {json.dumps(value, ensure_ascii=False)};\n")
+    return {catalog.parent / f"{language}.lproj/AppShortcuts.strings": "".join(lines) for language, lines in files.items()}
+
+
 def main():
     check = "--check" in sys.argv
     changed = 0
+    for path, text in phrases().items():
+        if not path.exists() or path.read_text() != text:
+            changed += 1
+            if check:
+                print(f"{path.relative_to(ROOT)}: not made")
+            else:
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(text)
     for folder in FOLDERS:
         for path in sorted((ROOT / folder).rglob("*.swift")):
             name = str(path.relative_to(ROOT))

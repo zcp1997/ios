@@ -84,6 +84,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Resources/AppShortcuts.xcstrings,
 			);
 			target = A00000000000000000000007 /* Kettu */;
 		};

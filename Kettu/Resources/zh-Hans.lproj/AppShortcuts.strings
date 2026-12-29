@@ -1,0 +1,17 @@
+// Made from AppShortcuts.xcstrings by tools/ios16/port.py.
+"Message ${bot} in ${applicationName}" = "用${applicationName}给${bot}发消息";
+"Ask ${bot} in ${applicationName}" = "用${applicationName}问${bot}";
+"Message a Bot in ${applicationName}" = "用${applicationName}给 Bot 发消息";
+"New session in ${applicationName}" = "在${applicationName}新建会话";
+"Start a new session in ${applicationName}" = "用${applicationName}开一个新会话";
+"New ${applicationName} session in ${project}" = "用${applicationName}在${project}新建会话";
+"What needs me in ${applicationName}" = "${applicationName}里什么在等我";
+"Check requests in ${applicationName}" = "查看${applicationName}的请求";
+"Show waiting requests in ${applicationName}" = "显示${applicationName}里等待的请求";
+"How is ${project} going in ${applicationName}" = "${applicationName}里${project}进展如何";
+"How is my project going in ${applicationName}" = "我的项目在${applicationName}里进展如何";
+"Plan limits in ${applicationName}" = "${applicationName}的套餐额度";
+"Check plan limits in ${applicationName}" = "查看${applicationName}的套餐额度";
+"Show plan limits in ${applicationName}" = "显示${applicationName}的套餐额度";
+"Pair a computer in ${applicationName}" = "用${applicationName}配对电脑";
+"Scan a pairing code in ${applicationName}" = "用${applicationName}扫描配对码";
