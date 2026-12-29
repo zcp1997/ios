@@ -112,7 +112,7 @@ struct BotProjectsPage: View {
         BotAccessSwitch(level: level) { change(grant.withLevel($0)) }.disabled(!online)
       }
     }
-    .swipeActions(edge: .trailing) {
+    .formSwipeActions(edge: .trailing) {
       Button("Remove", role: .destructive) { remove(grant) }.disabled(!online)
     }
     .contextMenu {
@@ -146,7 +146,7 @@ struct BotProjectsPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       Button("Revoke") { remove(grant) }.buttonStyle(.secondary(.small)).disabled(!online)
     }
-    .swipeActions(edge: .trailing) {
+    .formSwipeActions(edge: .trailing) {
       Button("Revoke", role: .destructive) { remove(grant) }.disabled(!online)
     }
   }
@@ -717,7 +717,7 @@ struct BotServersPage: View {
           .row(String(localized: "Remove"), icon: .trash, danger: true, disabled: !online) { remove(grant) },
         ]
       }
-      .swipeActions(edge: .trailing) {
+      .formSwipeActions(edge: .trailing) {
         Button("Remove", role: .destructive) { remove(grant) }.disabled(!online)
       }
     }

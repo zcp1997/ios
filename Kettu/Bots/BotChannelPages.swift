@@ -326,7 +326,7 @@ struct BotChannelPage: View {
           Spacer(minLength: 8)
           Button("Remove") { remove(group) }.buttonStyle(.secondary(.small)).disabled(!online)
         }
-        .swipeActions(edge: .trailing) {
+        .formSwipeActions(edge: .trailing) {
           Button("Remove", role: .destructive) { remove(group) }.disabled(!online)
         }
       } }
@@ -467,7 +467,7 @@ struct BotChannelPage: View {
     Section {
       ForEach(binding.scope ?? [], id: \.self) { scope in WithPerceptionTracking {
         Text(verbatim: scope).font(Typography.mono(14, relativeTo: .callout))
-          .swipeActions(edge: .trailing) {
+          .formSwipeActions(edge: .trailing) {
             Button("Remove", role: .destructive) {
               bind(BotChannelBindingPatch(scope: (binding.scope ?? []).filter { $0 != scope }))
             }

@@ -244,7 +244,7 @@ struct PluginConsentSheet: View {
         EmptyView()
       }
       .marketRowInsets(tight: true)
-      .listRowSeparator(.hidden, edges: .bottom)
+      .containerValue(\.formUndivided, true)
       Label {
         Text("Read and checked. Nothing of it has run.")
       } icon: {
@@ -441,7 +441,7 @@ struct PluginUpdateSheet: View {
         EmptyView()
       }
       .marketRowInsets(tight: true)
-      .listRowSeparator(.hidden, edges: .bottom)
+      .containerValue(\.formUndivided, true)
       Label {
         Text("It asks for more than the version you have. Nothing changes until you update.")
       } icon: {

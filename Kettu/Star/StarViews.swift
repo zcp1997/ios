@@ -130,7 +130,7 @@ struct StarCard: View {
           Text("Thanks for the star!").fontWeight(.medium).foregroundStyle(StarInk.warm)
         } else {
           Text(
-            "\(Text("If you like Kettu, "))\(Text("give it a star.").fontWeight(.medium).foregroundStyle(StarInk.warm))"
+            "\(Text("If you like Kettu, "))\(Text("give it a star.").fontWeight(.medium).foregroundStyle(Palette.attDot))"
           )
         }
       }

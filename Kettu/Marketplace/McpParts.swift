@@ -219,7 +219,7 @@ private struct WarnGround: ViewModifier {
 
   func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
   @ViewBuilder private func tracked(content: Content) -> some View {
-    if warn { content.listRowBackground(Palette.warningTint) } else { content }
+    if warn { content.formRowFill(Palette.warningTint) } else { content }
   }
 }
 

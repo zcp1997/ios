@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens a Debug build on an iOS 16 simulator, on made-up data, and keeps a picture and the log of
-# each screen. Fails when the app does not stay up.
+# each screen, then of pages that links open in the running app. Fails when the app does not stay up.
 #
 #   tools/ios16/smoke.sh <Kettu.app> <simulator udid> <out folder> <screen>...
 #
@@ -55,6 +55,30 @@ for screen in "$@"; do
     fail=1
   fi
 done
+
+# A page over the home page, another tab and a sheet: each shows only if a view follows the change.
+xcrun simctl launch --terminate-running-process "$udid" $id -localNetworkNoteShown YES -KettuGallery home \
+  > "$out/links.launch" 2>&1
+pid=$(sed -n "s/^$id: \([0-9][0-9]*\)$/\1/p" "$out/links.launch")
+sleep 15
+links=0
+for link in usage inbox pairing; do
+  xcrun simctl openurl "$udid" "kettu://$link" || { fail=1; links=1; }
+  sleep 8
+  xcrun simctl io "$udid" screenshot "$out/link-$link.png" > /dev/null 2>&1 || {
+    echo "error: no picture of $link"
+    fail=1
+    links=1
+  }
+done
+if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then
+  [ $links = 1 ] || echo "ok links"
+else
+  echo "error: the app did not stay up over links"
+  cat "$out/links.launch"
+  fail=1
+fi
+
 xcrun simctl spawn "$udid" log show --last 45m --style compact --predicate \
   'process == "Kettu" AND (messageType == fault OR messageType == error)' > "$out/faults.log" 2>&1
 cp ~/Library/Logs/DiagnosticReports/Kettu* "$out" 2> /dev/null

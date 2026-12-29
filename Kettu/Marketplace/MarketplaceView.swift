@@ -428,6 +428,7 @@ extension View {
       .listRowInsets(EdgeInsets())
       .listRowSeparator(.hidden)
       .containerValue(\.formBare, true)
+      .containerValue(\.formRowInsets, EdgeInsets())
   }
 }
 

@@ -802,7 +802,7 @@ struct BundleSheet: View {
             EmptyView()
           }
           .marketRowInsets(tight: true)
-          .listRowSeparator(.hidden, edges: .bottom)
+          .containerValue(\.formUndivided, true)
           Label {
             Self.twoLines(Text("Downloaded and checked"), checked.font(Typography.facts))
           } icon: {

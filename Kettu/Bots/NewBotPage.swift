@@ -353,7 +353,7 @@ struct NewBotPage: View {
           }
         }
       }
-      .swipeActions(edge: .trailing) {
+      .formSwipeActions(edge: .trailing) {
         Button("Remove", role: .destructive) { grants.removeAll { $0.id == grant.id } }
       }
     }

@@ -117,8 +117,8 @@ jobs:
     name: Open on iOS 16
     env:
       SCREENS: >-
-        demo home home-gaps overview inbox new thread panel requests cards mcp subagents refs system usage bots market
-        routines artifacts flow swarm agents at-limit computers pairing you you-signedout YES welcome
+        home home-gaps overview inbox new thread panel requests cards mcp subagents refs system usage bots market
+        routines artifacts flow swarm agents at-limit computers pairing you you-signedout YES welcome demo
     concurrency:
       group: ios16-smoke-${{ github.ref }}
       cancel-in-progress: false

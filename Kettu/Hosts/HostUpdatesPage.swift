@@ -801,7 +801,7 @@ struct HostUpdatesPage: View {
       }
       ForEach(rows) { row in WithPerceptionTracking {
         programRow(row)
-          .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+          .formSwipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canSkip(row) {
               Button {
                 run { try await queue.skip(row.status.id) }

@@ -29,6 +29,8 @@ nonisolated struct Subview: Identifiable {
     var formPart: FormPartTrait.Part { child[FormPartTrait.self] }
     var formRowInsets: EdgeInsets? { child[FormRowInsetsTrait.self] }
     var formRowFill: Color? { child[FormRowFillTrait.self] }
+    var formUndivided: Bool { child[FormUndividedTrait.self] }
+    var formSwipe: FormSwipe? { child[FormSwipeTrait.self] }
   }
 }
 
@@ -65,6 +67,9 @@ nonisolated struct FormBareTrait: _ViewTraitKey { static let defaultValue = fals
 nonisolated struct FormFootnoteTrait: _ViewTraitKey { static let defaultValue = false }
 nonisolated struct FormRowInsetsTrait: _ViewTraitKey { static var defaultValue: EdgeInsets? { nil } }
 nonisolated struct FormRowFillTrait: _ViewTraitKey { static var defaultValue: Color? { nil } }
+/// A row with no divider under it.
+nonisolated struct FormUndividedTrait: _ViewTraitKey { static let defaultValue = false }
+nonisolated struct FormSwipeTrait: _ViewTraitKey { static var defaultValue: FormSwipe? { nil } }
 /// A form's section as the form takes it apart: which part of it a view is.
 nonisolated struct FormPartTrait: _ViewTraitKey {
   enum Part { case row, header, footer }
@@ -77,10 +82,26 @@ struct ContainerValues {
   var formFootnote: FormFootnoteTrait.Type { FormFootnoteTrait.self }
   var formRowInsets: FormRowInsetsTrait.Type { FormRowInsetsTrait.self }
   var formRowFill: FormRowFillTrait.Type { FormRowFillTrait.self }
+  var formUndivided: FormUndividedTrait.Type { FormUndividedTrait.self }
+  var formSwipe: FormSwipeTrait.Type { FormSwipeTrait.self }
+}
+
+/// The buttons under a form's row.
+struct FormSwipe {
+  let edge: HorizontalEdge
+  let full: Bool
+  let buttons: AnyView
 }
 
 extension View {
   func containerValue<K: _ViewTraitKey>(_ key: KeyPath<ContainerValues, K.Type>, _ value: K.Value) -> some View {
     _trait(K.self, value)
+  }
+
+  /// `swipeActions` for a row of a form, which hands them to the list.
+  func formSwipeActions<Buttons: View>(
+    edge: HorizontalEdge = .trailing, allowsFullSwipe: Bool = true, @ViewBuilder content: () -> Buttons
+  ) -> some View {
+    containerValue(\.formSwipe, FormSwipe(edge: edge, full: allowsFullSwipe, buttons: AnyView(content())))
   }
 }

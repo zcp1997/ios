@@ -59,7 +59,7 @@ struct HostNotificationsPage: View {
           Section {
             ForEach(state.choices.muted, id: \.self) { sessionId in WithPerceptionTracking {
               MutedRow(host: host, sessionId: sessionId)
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                .formSwipeActions(edge: .trailing, allowsFullSwipe: true) {
                   if editable {
                     Button {
                       change { try await notifications.setMuted(false, session: sessionId, on: host) }

@@ -200,30 +200,35 @@ private struct FormCard: View {
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
+      // A row handed over here comes without what it told the list of itself, so it is told again.
       if row.containerValues.formPart != .row {
-        row.environment(\.formOpens, index == 0)
+        row.environment(\.formOpens, index == 0).formPlainRow(EdgeInsets())
       } else if row.containerValues.formFootnote {
         FormFootnote { row }
       } else if row.containerValues.formBare {
-        row
+        row.formPlainRow(
+          row.containerValues.formRowInsets ?? EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
       } else {
         let first = index == 0 || Self.breaks(rows[index - 1])
         let last = index == rows.count - 1 || Self.breaks(rows[index + 1])
+        let divided = !last && !row.containerValues.formUndivided
+        let swipe = row.containerValues.formSwipe
         let pad = density.padding
         let inner = row.containerValues.formRowInsets ?? EdgeInsets(top: pad, leading: 14, bottom: pad, trailing: 14)
-        row
-          .font(density.font)
-          .frame(maxWidth: .infinity, minHeight: density.minHeight - 2 * pad, alignment: .leading)
-          .listRowInsets(
-            EdgeInsets(top: inner.top, leading: 16 + inner.leading, bottom: inner.bottom, trailing: 16 + inner.trailing)
-          )
-          .listRowBackground(
-            FormCardSlice(first: first, last: last, fill: row.containerValues.formRowFill).padding(.horizontal, 16)
-          )
-          .listRowSeparator(first ? .hidden : .visible, edges: .top)
-          .listRowSeparator(last ? .hidden : .visible, edges: .bottom)
-          .listRowSeparatorTint(Palette.line)
-          .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] + inner.trailing }
+        FormRowDivider(trailing: inner.trailing, bottom: inner.bottom) {
+          row
+            .font(density.font)
+            .frame(maxWidth: .infinity, minHeight: density.minHeight - 2 * pad, alignment: .leading)
+          if divided { Rectangle().fill(Palette.line) }
+        }
+        .listRowInsets(
+          EdgeInsets(top: inner.top, leading: 16 + inner.leading, bottom: inner.bottom, trailing: 16 + inner.trailing)
+        )
+        .listRowBackground(
+          FormCardSlice(first: first, last: last, fill: row.containerValues.formRowFill).padding(.horizontal, 16)
+        )
+        .listRowSeparator(.hidden)
+        .swipeActions(edge: swipe?.edge ?? .trailing, allowsFullSwipe: swipe?.full ?? false) { swipe?.buttons }
       }
     } }
   }
@@ -232,6 +237,27 @@ private struct FormCard: View {
 extension FormCard {
   fileprivate static func breaks(_ row: Subview) -> Bool {
     row.containerValues.formBare || row.containerValues.formFootnote || row.containerValues.formPart != .row
+  }
+}
+
+/// A form's row over the divider at its foot, from the row's separator guide to the card's edge.
+/// iOS 16's list takes no trailing guide, and would run its own divider to the edge of the screen.
+nonisolated private struct FormRowDivider: Layout {
+  let trailing: CGFloat
+  let bottom: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews[0].sizeThatFits(proposal)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let size = ProposedViewSize(bounds.size)
+    subviews[0].place(at: bounds.origin, proposal: size)
+    guard subviews.count > 1 else { return }
+    let leading = subviews[0].dimensions(in: size)[explicit: .listRowSeparatorLeading] ?? 0
+    subviews[1].place(
+      at: CGPoint(x: bounds.minX + leading, y: bounds.maxY + bottom), anchor: .bottomLeading,
+      proposal: ProposedViewSize(width: max(0, bounds.width - leading + trailing), height: 0.5))
   }
 }
 

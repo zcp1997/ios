@@ -26,8 +26,8 @@ struct HostProjectsPage: View {
     Form {
       Section {
         SearchField(prompt: Text("Filter projects"), text: $query)
+          .formRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
       }
-      .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
 
       Section {
         if filteredProjects.isEmpty {

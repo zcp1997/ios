@@ -382,7 +382,7 @@ struct BotArchivedChatsDrawer: View {
         .buttonStyle(.secondary(.small))
         .disabled(!online || busy == chat.id)
     }
-    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+    .formSwipeActions(edge: .trailing, allowsFullSwipe: false) {
       if bot?.isExternal != true {
         Button(role: .destructive) {
           deleting = chat
