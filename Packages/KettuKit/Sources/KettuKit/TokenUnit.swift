@@ -61,3 +61,7 @@ public final class TokenUnitStore: Perceptible, @unchecked Sendable {
     }
   }
 }
+
+// The registrar is Observation's own where there is one, and takes only what is `Observable`.
+@available(iOS 17.0, macOS 14.0, *)
+extension TokenUnitStore: Observable {}
