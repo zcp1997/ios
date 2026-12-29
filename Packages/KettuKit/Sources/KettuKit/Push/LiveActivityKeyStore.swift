@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import os
 
 /// Dedicated X25519 key pair used exclusively for sealing and opening Live Activity envelopes.

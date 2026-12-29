@@ -26,7 +26,8 @@ struct RequestCard: View {
   @State private var answered = 0
   @State private var gate = AskGate()
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       card
       if let failure {
@@ -79,7 +80,8 @@ struct OpenCapsule: View {
   var icon: ImageResource = .external
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) { AnswerTitle(title: title, icon: icon) }
       .buttonStyle(AnswerCapsule(tone: .plain))
   }
@@ -132,14 +134,15 @@ struct RequestAsk: View {
     let files: [ToolEntry.FileDiff]
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AskCard(icon: icon, title: title, risk: request.risk, service: request.service) { content }
       .drawer(item: $wholeDiff) { diff in
         VStack(spacing: 0) {
           DrawerBar(title: diff.title)
           ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-              ForEach(diff.files) { file in
+              ForEach(diff.files) { file in WithPerceptionTracking {
                 if diff.files.count > 1 {
                   Text(verbatim: VisibleText.marked(file.name))
                     .font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
@@ -148,10 +151,10 @@ struct RequestAsk: View {
                     .padding(.top, 6)
                     .accessibilityAddTraits(.isHeader)
                 }
-                ForEach(Array(file.segments.enumerated()), id: \.offset) { _, segment in
+                ForEach(Array(file.segments.enumerated()), id: \.offset) { _, segment in WithPerceptionTracking {
                   CompactDiff(segments: [segment], inset: 12)
-                }
-              }
+                } }
+              } }
             }
             .padding(.vertical, 8)
           }
@@ -196,7 +199,7 @@ struct RequestAsk: View {
     case .permission(let tool): permission(tool)
     case .settings(let e):
       AskRows {
-        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
           HStack(spacing: 8) {
             Text(verbatim: item.name).foregroundStyle(Palette.ink2).lineLimit(1)
             Spacer(minLength: 6)
@@ -207,12 +210,12 @@ struct RequestAsk: View {
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text("\(item.name), from \(item.from.text) to \(item.to.text)"))
-        }
+        } }
       }
     case .surface(let e):
       if let upload = e.browserUpload, !upload.files.isEmpty {
         AskRows {
-          ForEach(Array(upload.files.prefix(5).enumerated()), id: \.offset) { _, file in
+          ForEach(Array(upload.files.prefix(5).enumerated()), id: \.offset) { _, file in WithPerceptionTracking {
             HStack(spacing: 8) {
               Text(verbatim: file.name).font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink)
                 .lineLimit(1).truncationMode(.middle)
@@ -220,7 +223,7 @@ struct RequestAsk: View {
               Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))
                 .font(Typography.facts).foregroundStyle(Palette.ink3)
             }
-          }
+          } }
         }
       }
       AskFact(icon: .message, text: e.reason, quiet: true)
@@ -228,22 +231,22 @@ struct RequestAsk: View {
       EmptyView()
     case .projectMcp(let e):
       AskRows {
-        ForEach(Array(e.servers.enumerated()), id: \.offset) { _, server in
+        ForEach(Array(e.servers.enumerated()), id: \.offset) { _, server in WithPerceptionTracking {
           target(server.name, server.target)
-        }
-        ForEach(Array((e.items ?? []).enumerated()), id: \.offset) { _, item in
+        } }
+        ForEach(Array((e.items ?? []).enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
           HStack(spacing: 8) {
             item.kind.label.foregroundStyle(Palette.ink2).lineLimit(1).layoutPriority(1)
             Spacer(minLength: 6)
             Text(verbatim: item.target).font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
               .lineLimit(1).truncationMode(.middle)
           }
-        }
+        } }
       }
     case .mcpChange(let e):
       AskRows {
         if let server = e.server { target(server.title, server.target) }
-        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
           HStack(spacing: 8) {
             Text(verbatim: item.title).fontWeight(.medium).foregroundStyle(Palette.ink).lineLimit(1)
             Spacer(minLength: 6)
@@ -251,12 +254,12 @@ struct RequestAsk: View {
             Image(icon: .arrowRight).font(Typography.icon(13)).foregroundStyle(Palette.ink3)
             Text(item.to ? "On" : "Off").fontWeight(.medium).foregroundStyle(Palette.ink)
           }
-        }
+        } }
       }
     case .extensionChange(let e):
       AskRows {
         if let install = e.install { target(install.title, install.sourceLabel) }
-        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(e.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
           HStack(spacing: 8) {
             Text(verbatim: item.title).fontWeight(.medium).foregroundStyle(Palette.ink).lineLimit(1)
             Spacer(minLength: 6)
@@ -264,7 +267,7 @@ struct RequestAsk: View {
             Image(icon: .arrowRight).font(Typography.icon(13)).foregroundStyle(Palette.ink3)
             item.to.text.fontWeight(.medium).foregroundStyle(Palette.ink).lineLimit(1)
           }
-        }
+        } }
       }
     case .botChange(let e):
       if !e.bot.description.isEmpty { AskFact(icon: .bot, text: Text(verbatim: e.bot.description), lines: 3) }
@@ -295,7 +298,7 @@ struct RequestAsk: View {
     case .routineChange(let e): routine(e)
     case .projectHooks(let e):
       AskRows {
-        ForEach(Array(e.hooks.enumerated()), id: \.offset) { _, hook in target(hook.event, hook.target) }
+        ForEach(Array(e.hooks.enumerated()), id: \.offset) { _, hook in WithPerceptionTracking { target(hook.event, hook.target) } }
       }
     case .memory(let e):
       if let body = e.draft?.body, !body.isEmpty {
@@ -442,7 +445,7 @@ struct RequestAsk: View {
         $0, homeDir: home, isDirectoryHint: e.hasDirectory && e.paths.count == 1 ? true : nil)
     }
     VStack(alignment: .leading, spacing: 6) {
-      ForEach(Array(shown.enumerated()), id: \.offset) { _, info in FileAccessPathRow(info: info) }
+      ForEach(Array(shown.enumerated()), id: \.offset) { _, info in WithPerceptionTracking { FileAccessPathRow(info: info) } }
       if e.paths.count > 3 {
         Text("and \(e.paths.count - 3) more").font(Typography.facts).foregroundStyle(Palette.ink3)
       }
@@ -465,7 +468,7 @@ struct RequestAsk: View {
 /// words, and Skip beside Answer, Next on all but the last of several.
 private struct CardQuestion: View {
   let tool: ToolEntry
-  @Bindable var draft: QuestionDraft
+  @Perception.Bindable var draft: QuestionDraft
   let answerer: RequestAnswerer
   @Binding var answered: Int
   @FocusState private var focused: Bool
@@ -475,7 +478,8 @@ private struct CardQuestion: View {
     draft.questions.indices.contains(draft.current) ? draft.questions[draft.current] : nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let question {
         AskCard(icon: .chatQuestion, title: Text(verbatim: question.question)) {
@@ -530,7 +534,7 @@ private struct CardQuestion: View {
 
   private func options(_ question: PendingQuestion) -> some View {
     VStack(spacing: 6) {
-      ForEach(Array(question.options.enumerated()), id: \.offset) { offset, choice in
+      ForEach(Array(question.options.enumerated()), id: \.offset) { offset, choice in WithPerceptionTracking {
         let selected = draft.choices[draft.current, default: []].contains(offset)
         let (label, recommended) = QuestionDraft.split(choice.label)
         Button {
@@ -563,7 +567,7 @@ private struct CardQuestion: View {
         }
         .buttonStyle(OptionStyle(selected: selected, compact: true))
         .accessibilityAddTraits(selected ? .isSelected : [])
-      }
+      } }
       if question.allowsText {
         let typed = draft.texts[draft.current] ?? ""
         Button {
@@ -610,19 +614,20 @@ private struct CardPlan: View {
   let open: () -> Void
   @Binding var answered: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let steps = PlanSteps.of(tool.permission?.plan?.markdown ?? "")
     VStack(spacing: 0) {
       AskCard(icon: .plan, title: title(steps.count)) {
         if !steps.isEmpty {
           AskRows {
-            ForEach(Array(steps.prefix(3).enumerated()), id: \.offset) { index, step in
+            ForEach(Array(steps.prefix(3).enumerated()), id: \.offset) { index, step in WithPerceptionTracking {
               HStack(spacing: 9) {
                 Text(verbatim: "\(index + 1)").foregroundStyle(Palette.ink3).monospacedDigit().frame(width: 14)
                 Text(step).foregroundStyle(Palette.ink).lineLimit(1)
                 Spacer(minLength: 0)
               }
-            }
+            } }
           }
           if steps.count > 3 {
             Text("\(steps.count - 3) more").font(Typography.facts).foregroundStyle(Palette.ink3)
@@ -666,7 +671,8 @@ private struct CardDecision: View {
   private var selectedId: String { drafts.decisionOption(for: entry) }
   private var selectedOption: DecisionOption? { ordered.first { $0.id == selectedId } ?? ordered.first }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       AskCard(
         icon: .layers, title: Text(verbatim: entry.title.isEmpty ? String(localized: "Decision") : entry.title)
@@ -678,7 +684,7 @@ private struct CardDecision: View {
       if entry.hasVisualPreviews {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 8) {
-            ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in
+            ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in WithPerceptionTracking {
               let isOn = option.id == selectedId
               let letter = entry.optionLetter(for: option.id)
               let fallback = entry.fallbackImage(for: option, at: idx)
@@ -707,12 +713,12 @@ private struct CardDecision: View {
                 }
               }
               .buttonStyle(.plain)
-            }
+            } }
           }
         }
       } else {
         VStack(spacing: 6) {
-          ForEach(ordered) { option in
+          ForEach(ordered) { option in WithPerceptionTracking {
             let isOn = option.id == selectedId
             Button {
               drafts.decisionSelection[entry.id] = option.id
@@ -753,7 +759,7 @@ private struct CardDecision: View {
               )
             }
             .buttonStyle(.plain)
-          }
+          } }
         }
       }
       AnswerRow {

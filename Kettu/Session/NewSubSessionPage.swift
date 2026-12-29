@@ -39,7 +39,8 @@ struct NewSubSessionPage: View {
   private var mode: ConfigOption? { options.first { $0.category == .mode } }
   private var connected: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let all = host.subSessionList(of: parentId)
     let under = all.filter { $0.origin != .subagent }
     let subagents = all.count - under.count
@@ -62,9 +63,9 @@ struct NewSubSessionPage: View {
           SectionTitle(text: Text("Already under it"), count: under.count) {
             if subagents > 0 { Text("and ^[\(subagents) sub-agent](inflect: true)") }
           }
-          ForEach(under) { summary in
+          ForEach(under) { summary in WithPerceptionTracking {
             SubSessionRow(host: host, summary: summary, detail: details[summary.id], kind: kind(summary), result: false)
-          }
+          } }
         }
       }
       .padding(.bottom, 24)

@@ -105,7 +105,8 @@ struct MarketplaceView: View {
     self.tab = tab
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = hostId.map { id in app.hosts.filter { $0.id == id } } ?? app.hosts
     let online = hosts.filter(\.state.isConnected)
     let lead = online.first { $0.id == leadId } ?? online.first ?? hosts.first
@@ -127,7 +128,7 @@ struct MarketplaceView: View {
 private struct MarketplacePage: View {
   let hosts: [HostModel]
   /// The computer whose catalog and search are shown.
-  @Bindable var model: MarketplaceModel
+  @Perception.Bindable var model: MarketplaceModel
   let tab: MarketTab
   @Environment(AppModel.self) private var app
   @State private var open: MarketOpen?
@@ -143,9 +144,10 @@ private struct MarketplacePage: View {
   private var fleet: MarketFleet { MarketFleet(hosts) }
   private var online: [MarketplaceModel] { fleet.models.filter { $0.host.state.isConnected } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let library = WorkflowLibrary.of(host)
-    ScrollViewReader { reader in
+    ScrollViewReader { reader in WithPerceptionTracking {
       Form {
         Section { MarketTop(model: model, library: library) }.id("market-top")
         if online.isEmpty {
@@ -158,7 +160,7 @@ private struct MarketplacePage: View {
             .padding(.top, 14)
           }
         } else {
-          ForEach(online, id: \.host.id) { MarketFinishingBanners(model: $0) }
+          ForEach(online, id: \.host.id) { WithPerceptionTracking(content: MarketFinishingBanners(model: $0) ) }
           switch model.space {
           case .discover: MarketDiscoverBody(model: model, library: library, open: $open)
           case .installed: InstalledShelf(models: online, query: model.query, open: $open)
@@ -182,7 +184,7 @@ private struct MarketplacePage: View {
           reader.scrollTo(anchor, anchor: .top)
         }
       #endif
-    }
+    } }
     .deskForm()
     .contentMargins(.top, -4, for: .scrollContent)
     .kettuSafeAreaBar(edge: .top) {
@@ -202,8 +204,8 @@ private struct MarketplacePage: View {
           .accessibilityLabel("Add")
       }
     }
-    .navigationDestination(isPresented: $showingYou) { MarketYouPage(model: model) }
-    .navigationDestination(isPresented: $showingThemes) { MarketThemesPage(model: model) }
+    .navigationDestination(isPresented: $showingYou) { WithPerceptionTracking { MarketYouPage(model: model) } }
+    .navigationDestination(isPresented: $showingThemes) { WithPerceptionTracking { MarketThemesPage(model: model) } }
     .modifier(MarketSheetPresenter(open: $open))
     .marketToasts(quiet: open != nil)
     .animation(.snappy, value: online.flatMap(\.finishingOnComputer))
@@ -242,8 +244,8 @@ private struct MarketplacePage: View {
       }
     }
     #if DEBUG
-      .navigationDestination(item: $launchServer) { McpServerPage(model: model, serverId: $0) }
-      .navigationDestination(item: $launchItem) { MarketItemPage(model: model, item: $0) }
+      .navigationDestination(item: $launchServer) { WithPerceptionTracking(content: McpServerPage(model: model, serverId: $0) ) }
+      .navigationDestination(item: $launchItem) { WithPerceptionTracking(content: MarketItemPage(model: model, item: $0) ) }
       .task(id: host.state.isConnected) { await handleDebugLaunch() }
     #endif
   }
@@ -291,9 +293,9 @@ private struct MarketplacePage: View {
         try? await Task.sleep(for: .seconds(1))
         if let name = McpLaunch.server {
           launchServer = model.kept?.mcp.first { $0.name == name || $0.title == name }?.id
-        } else if let next = McpLaunch.sheet(in: model) {
+        } else if let next = McpLaunch.sheet(in: model) { WithPerceptionTracking {
           open = MarketOpen(model: model, sheet: next)
-        }
+        } }
         return
       }
       try? await Task.sleep(for: .milliseconds(400))
@@ -331,8 +333,9 @@ private struct MarketplacePage: View {
 private struct MarketFinishingBanners: View {
   let model: MarketplaceModel
 
-  var body: some View {
-    ForEach(model.finishingOnComputer, id: \.self) { id in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(model.finishingOnComputer, id: \.self) { id in WithPerceptionTracking {
       Section {
         Banner(tone: .warn, icon: .alert) {
           Text(
@@ -341,7 +344,7 @@ private struct MarketFinishingBanners: View {
         }
         .formBareRow()
       }
-    }
+    } }
   }
 }
 
@@ -351,7 +354,8 @@ private struct MarketSpaceBar: View {
   /// How many installed things wait for the user.
   let waiting: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Segmented(
       selection: $space, options: MarketSpace.allCases, glass: true, badge: { $0 == .installed ? waiting : 0 }
     ) {
@@ -366,10 +370,11 @@ private struct MarketSpaceBar: View {
 
 /// The search field, and the kinds to narrow Discover to.
 private struct MarketTop: View {
-  @Bindable var model: MarketplaceModel
+  @Perception.Bindable var model: MarketplaceModel
   let library: WorkflowLibrary
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 10) {
       SearchField(
         prompt: model.space == .discover ? Text("Search the Marketplace") : Text("Search what’s installed"),
@@ -387,15 +392,16 @@ private struct MarketTop: View {
 
 /// The kinds, with how many of each match while searching.
 private struct MarketKindBar: View {
-  @Bindable var model: MarketplaceModel
+  @Perception.Bindable var model: MarketplaceModel
   let library: WorkflowLibrary
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let searching = !model.query.trimmingCharacters(in: .whitespaces).isEmpty
     let counts = searching ? DiscoverCatalog.searchCounts(model: model, library: library) : [:]
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        ForEach(DiscoverFilter.allCases, id: \.self) { filter in
+        ForEach(DiscoverFilter.allCases, id: \.self) { filter in WithPerceptionTracking {
           let count = counts[filter] ?? 0
           let empty = searching && filter != .all && count == 0
           FilterChip(
@@ -406,7 +412,7 @@ private struct MarketKindBar: View {
           }
           .disabled(empty)
           .opacity(empty ? 0.42 : 1)
-        }
+        } }
       }
       .padding(.horizontal, 16)
     }
@@ -431,7 +437,8 @@ struct MarketItemRow: View {
   let item: MarketItem
   @Binding var open: MarketOpen?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RowLink {
       MarketItemPage(model: model, item: item)
     } label: {
@@ -475,7 +482,8 @@ struct MarketThingAction: View {
   @Binding var open: MarketOpen?
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let models = app.hosts.map(MarketplaceModel.of)
     if models.contains(where: thing.installed) {
       MarketInstalledLabel()

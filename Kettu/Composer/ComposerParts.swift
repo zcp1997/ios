@@ -12,7 +12,8 @@ struct LimitGauge: View {
     displayMode ?? storedDisplayMode
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let full = window.limit.barName
     let short = window.limit.lengthName
     let presentation = ComposerLimitGaugePresentation(window: window, mode: resolvedDisplayMode)
@@ -78,7 +79,8 @@ struct TrayConnectionBadge: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       ConnectionMark(signal: signal, size: 7)
       Text(verbatim: signal.name)
@@ -102,7 +104,8 @@ struct ComposerTab<Content: View>: View {
   @ViewBuilder var content: Content
   private let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) { content }
       .font(.system(size: 13))
       .padding(.leading, 12)
@@ -121,7 +124,8 @@ struct ShimmerText: View {
   let text: Text
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.foregroundStyle(Palette.ultra)
       .overlay {
         if !reduceMotion {
@@ -153,9 +157,12 @@ private final class ShimmerLightView: UIView {
     band.endPoint = CGPoint(x: 1, y: 0.5)
     layer.addSublayer(band)
     paint()
-    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ShimmerLightView, _: UITraitCollection) in
-      view.paint()
-    }
+  }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+    paint()
   }
 
   required init?(coder: NSCoder) { nil }
@@ -208,7 +215,8 @@ struct SegmentPicker: View {
   let selected: String?
   let pick: (String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Segmented(
       selection: Binding(get: { selected ?? "" }, set: { pick($0) }), options: choices.map(\.value), small: true
     ) { value in
@@ -294,7 +302,8 @@ struct ModelChipLabel: View {
     return Text("Model, \(details.joined(separator: ", "))")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       AgentMark(agentId, size: 16).opacity(online ? 1 : 0.45)
       if let role { Text("\(Text(verbatim: role).fontWeight(.medium).foregroundStyle(Palette.ink)) \u{00B7}") }
@@ -365,7 +374,8 @@ private struct SpeedBadge: View {
   let speed: ActiveSpeed
   var compact = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fg = speed.isUltrafast ? Palette.warning : Palette.control
     let bg = speed.isUltrafast ? Palette.warning.opacity(0.14) : Palette.control.opacity(0.12)
     Group {

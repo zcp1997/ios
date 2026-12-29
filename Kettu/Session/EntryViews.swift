@@ -13,7 +13,8 @@ struct ConversationItemView: View, Equatable {
     lhs.item == rhs.item && lhs.model === rhs.model && lhs.latest == rhs.latest
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let request = dockedAsks[item.id] {
       DockedAskLine(request: request, model: model) { drawn }
     } else {
@@ -256,7 +257,8 @@ struct UserMessage: View {
   @State private var full = false
   @ScaledMetric(relativeTo: .callout) private var size: CGFloat = 16
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let attachments = entry.content.attachments
     let text = entry.content.plainText
     let genUiNotice = (attachments.isEmpty && !carries) ? GenUiActionNotice.parse(text) : nil
@@ -375,7 +377,7 @@ struct UserMessage: View {
   }
 
   @ViewBuilder private var menu: some View {
-    Section {
+    SwiftUI.Section {
       if canEdit {
         Button {
           model.requestEditFrom(entry.id)
@@ -432,7 +434,7 @@ struct UserMessage: View {
     return HStack(spacing: 0) {
       Spacer(minLength: 0)
       VStack(alignment: .leading, spacing: 8) {
-        ForEach(Array(entry.content.enumerated()), id: \.offset) { index, content in
+        ForEach(Array(entry.content.enumerated()), id: \.offset) { index, content in WithPerceptionTracking {
           switch content {
           case .text(let raw):
             let text = index == firstTextIndex ? BotContextPreamble.strip(from: raw) : raw
@@ -454,7 +456,7 @@ struct UserMessage: View {
           case .ref(let ref):
             CarriedRef(ref: ref, entryId: entry.id, index: index, model: model, pictureHeight: 220)
           }
-        }
+        } }
       }
       .padding(.horizontal, 14)
       .padding(.vertical, 9)
@@ -561,7 +563,8 @@ struct SubagentInstructions: View {
   let entry: UserEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let parentAgentId = model.parentAgentId
     QuotedMessage(
       entry: entry, model: model, wide: true,
@@ -576,7 +579,8 @@ private struct FullMessage: View {
   /// The project its sessions' own are told apart from.
   var sessionProject: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Your message"))
       let (shown, sent) = SentSessions.read(text, in: sessionProject)
@@ -622,7 +626,8 @@ struct AgentMessage: View {
     self.model = model
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       MarkdownText(
         markdown: markdown, projectPath: model.folder,
@@ -635,9 +640,9 @@ struct AgentMessage: View {
         sessionModel: model)
       if !attachments.isEmpty {
         VStack(alignment: .leading, spacing: 10) {
-          ForEach(Array(attachments.enumerated()), id: \.offset) { index, ref in
+          ForEach(Array(attachments.enumerated()), id: \.offset) { index, ref in WithPerceptionTracking {
             CarriedRef(ref: ref, entryId: entryId, index: index, model: model)
-          }
+          } }
         }
         .padding(.top, 2)
       }
@@ -650,7 +655,8 @@ struct BlockMedia: View {
   let references: [MediaReference]
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let audio = references.filter { FilePath.mediaKind($0.path) == .audio }
     VStack(alignment: .leading, spacing: 0) {
       NamedMedia(references: references, model: model, topPadding: 10)
@@ -669,7 +675,8 @@ private struct RoutineSentLine: View {
 
   private static var names: [String: String] = [:]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // A stack rather than a group, which would give the task to its content: nothing until named.
     VStack(spacing: 0) {
       if let name {
@@ -721,7 +728,8 @@ struct TurnFooter: View {
     return model.host.agents.first { $0.id == agentId }?.capabilities?.forkAtMessage != false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       HStack(spacing: 0) {
         Button {
@@ -776,7 +784,8 @@ struct SubagentCard: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = host.summary(entry.sessionId)
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     Button {
@@ -902,7 +911,8 @@ struct NoticeCard: View {
   /// A failure, drawn on the red card; a warning or information is a quiet box.
   private var failure: Bool { entry.severity == .error || entry.cause != nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if failure {
       VStack(alignment: .leading, spacing: 0) {
         // One line says why, with what to do about it next to it, or under it where both do not fit.
@@ -1019,7 +1029,8 @@ struct EmptyReplyNotice: View {
     (model.status == .ready || model.status == .closed) && model.session?.heldOutside != true
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !model.overtakenEndIds.contains(endId) {
       HStack(alignment: .top, spacing: 10) {
         Image(icon: .info).font(Typography.icon(16))
@@ -1085,7 +1096,8 @@ struct TurnEndLine: View {
     return model.origin == .user && model.status?.isRunning == false && model.host.state.isConnected
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let (icon, text) = words {
       let editUserId = entry.stopReason == .cancelled ? model.canEditCancelledTurn(turnEndId: entry.id) : nil
       HStack(spacing: 8) {
@@ -1149,13 +1161,14 @@ struct GitLine: View {
     ["branch", "commit", "push", "pull_request"].contains(entry.event)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry.event {
     case "branch":
       QuietLine(icon: .branch, text: Text("Switched to \(Self.mono(entry.branch ?? ""))"))
     case "commit":
       VStack(alignment: .leading, spacing: 2) {
-        ForEach(entry.commits ?? [], id: \.oid) { commit in
+        ForEach(entry.commits ?? [], id: \.oid) { commit in WithPerceptionTracking {
           HStack(spacing: 7) {
             Image(icon: .commit).font(Typography.icon(14)).accessibilityHidden(true)
             Text("Committed").fixedSize()
@@ -1180,7 +1193,7 @@ struct GitLine: View {
           .threadFont(13.5, relativeTo: .footnote)
           .foregroundStyle(Palette.threadMuted)
           .frame(minHeight: 24)
-        }
+        } }
         if let more = entry.more, more > 0 {
           Text("and \(more) more commits")
             .threadFont(13.5, relativeTo: .footnote)
@@ -1217,7 +1230,8 @@ private struct PullRequestRow: View {
   @Environment(\.openPullRequest) private var openPullRequest
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let reference = GitHubReference(link: url)
     let found = reference.flatMap { references?.found[$0.url] }
     let look = reference.map { ReferenceLook($0, found: found, session: nil) }
@@ -1260,7 +1274,8 @@ struct QuietLine: View {
   let icon: ImageResource
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       Image(icon: icon).font(Typography.icon(14)).accessibilityHidden(true)
       text.lineLimit(2)
@@ -1287,7 +1302,8 @@ struct TakeoverLine: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let details = entry.atLimit {
       atLimitBody(details)
     } else {
@@ -1492,14 +1508,14 @@ struct TakeoverLine: View {
           "skipped", Text(LocalizedStringResource("atLimit.takeover.skipped", defaultValue: "Skipped")),
           AnyView(
             VStack(alignment: .leading, spacing: 5) {
-              ForEach(Array(details.skipped.enumerated()), id: \.offset) { _, item in
+              ForEach(Array(details.skipped.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                   AgentMark(item.agentId, size: 15)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2.5 }
                     .accessibilityHidden(true)
                   Text(verbatim: skippedItemText(item, at: details.at))
                 }
-              }
+              } }
             })
         ))
     }
@@ -1535,12 +1551,12 @@ struct TakeoverLine: View {
     }
 
     return VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
         if index > 0 {
           Rectangle().fill(Palette.line).frame(height: 0.5)
         }
         detailRow(label: row.label) { row.content }
-      }
+      } }
 
       if showCarried, let carried {
         given(carried)
@@ -1675,11 +1691,11 @@ struct TakeoverLine: View {
         if turns.isEmpty {
           Text(verbatim: carried)
         } else {
-          ForEach(Array(turns.enumerated()), id: \.offset) { _, turn in
+          ForEach(Array(turns.enumerated()), id: \.offset) { _, turn in WithPerceptionTracking {
             Text(
               "\(Text(verbatim: turn.speaker ?? String(localized: "You")).fontWeight(.medium).foregroundStyle(Palette.threadInk))  \(Text(verbatim: turn.text))"
             )
-          }
+          } }
         }
       }
       .threadFont(13.5, relativeTo: .footnote)
@@ -1790,7 +1806,8 @@ struct CompactionMarker: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = !entry.summary.isEmpty && entry.status == "completed"
     Button {
       showing = true
@@ -1820,7 +1837,8 @@ struct CompactionMarker: View {
 private struct CompactionSummary: View {
   let summary: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(title: Text("Summary"))
       DrawerScroll {
@@ -1852,7 +1870,8 @@ struct ThreadArtifactCard: View {
   private var live: Bool { standing == .live }
   private var isWriting: Bool { live && artifact?.editing.contains(model.id) == true }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     Group {
       if live {
@@ -2145,7 +2164,8 @@ struct ThreadArtifactCard: View {
 struct UnsupportedCard: View {
   let computer: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 11) {
       Image(icon: .unavailable).font(Typography.icon(16)).foregroundStyle(Palette.threadFaint)
         .padding(.top, 1)
@@ -2178,8 +2198,9 @@ struct RunStatusLine: View {
   let run: RunActivity
   let host: HostModel
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
       HStack(spacing: 8) {
         let tokens = tokens
         if session.status == .awaitingPermission {
@@ -2195,7 +2216,7 @@ struct RunStatusLine: View {
       .threadFont(14, relativeTo: .subheadline)
       .foregroundStyle(Palette.threadMuted)
       .frame(minHeight: 24)
-    }
+    } }
     .accessibilityElement(children: .combine)
   }
 
@@ -2409,7 +2430,8 @@ struct AnsweredStep: View {
     return false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let preview = (!open && tool.isActive) ? toolOutputTailPreview(from: tool.content, maxLines: 2) : []
     VStack(alignment: .leading, spacing: 4) {
       AnsweredLine(
@@ -2421,12 +2443,12 @@ struct AnsweredStep: View {
         } label: {
           VStack(alignment: .leading, spacing: 3) {
             if let started = model.toolTimes.start(of: tool.id) {
-              TimelineView(.periodic(from: .now, by: 1)) { context in
+              TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
                 Text(verbatim: StepTime.text(context.date.timeIntervalSince(started).rounded(.down)))
                   .threadFont(12, relativeTo: .caption)
                   .monospacedDigit()
                   .foregroundStyle(Palette.control)
-              }
+              } }
             }
             if !preview.isEmpty {
               ToolOutputTailPreview(lines: preview)

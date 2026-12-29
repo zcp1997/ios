@@ -60,7 +60,8 @@ struct BotWorkMark: View {
   var size: CGFloat = 20
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let found = app.resolveBot(for: ref, fallbackHost: host) {
       BotAvatarView(
         avatar: found.bot.avatar, size: size, host: found.host, botId: found.bot.id, fallbackName: found.bot.name,
@@ -81,7 +82,8 @@ struct HomeBotWorkRow: View {
   let toggle: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let host = row.host, let ref = row.botRef {
       Button(action: toggle) {
         HStack(spacing: 9) {
@@ -130,10 +132,11 @@ private struct BotWorkMenu: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let live = host.state.isConnected
     if let ref = row.botRef, let found = app.resolveBot(for: ref, fallbackHost: host) {
-      Section {
+      SwiftUI.Section {
         Button {
           app.open(BotRef(hostId: found.host.id, botId: found.bot.id))
         } label: {
@@ -141,7 +144,7 @@ private struct BotWorkMenu: View {
         }
       }
     }
-    Section {
+    SwiftUI.Section {
       Button {
         for summary in row.unread { host.markUnread(summary.id, false) }
       } label: {
@@ -161,7 +164,7 @@ private struct BotWorkMenu: View {
     // A computer that does not say where a session shows cannot move it either.
     let shown = row.nodes.compactMap(\.session).filter { $0.bot?.visibility == .project }.map(\.id)
     if !shown.isEmpty {
-      Section {
+      SwiftUI.Section {
         Button {
           app.keepWithBot(shown, on: host)
         } label: {

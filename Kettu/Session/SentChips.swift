@@ -3,9 +3,11 @@ import SwiftUI
 
 /// A run of a sent message drawn on a raised white chip, as the composer draws it: a mention, an
 /// address or a pull request or issue.
+@available(iOS 18.0, *)
 struct ChipRun: TextAttribute {}
 
 /// Draws a raised white box behind each stretch of `ChipRun` text, then the text over it.
+@available(iOS 18.0, *)
 struct ChipRenderer: TextRenderer {
   func draw(layout: Text.Layout, in context: inout GraphicsContext) {
     for line in layout {
@@ -57,7 +59,7 @@ enum SentChips {
   /// A session the message references, its parts together on one chip.
   static func session(_ parts: [Text]) -> Text {
     let pad = Text(verbatim: "\u{202F}")
-    return (BalancedReduce.reduce([pad] + parts + [pad]) { Text("\($0)\($1)") } ?? pad).customAttribute(ChipRun())
+    return marked(BalancedReduce.reduce([pad] + parts + [pad]) { Text("\($0)\($1)") } ?? pad)
   }
 
   private static func plain(_ piece: AttributedString, _ whole: String, _ range: Range<String.Index>) -> Text {
@@ -107,7 +109,12 @@ enum SentChips {
       ]
     }
     let combined = BalancedReduce.reduce([pad] + inner + [pad]) { Text("\($0)\($1)") } ?? Text(verbatim: "")
-    return combined.customAttribute(ChipRun())
+    return marked(combined)
+  }
+
+  /// iOS 16 draws no box behind part of a text, so a chip there is its icon and colors alone.
+  private static func marked(_ text: Text) -> Text {
+    if #available(iOS 18.0, *) { text.customAttribute(ChipRun()) } else { text }
   }
 
   /// A chip's words kept on one line after its icon: its hyphens, spaces, slashes and colons no

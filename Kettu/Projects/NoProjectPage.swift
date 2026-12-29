@@ -6,7 +6,8 @@ import SwiftUI
 struct NoProjectPage: View {
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ProjectPage(host: host, path: nil)
   }
 }

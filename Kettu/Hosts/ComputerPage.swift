@@ -8,7 +8,8 @@ struct HostView: View {
   @Environment(AppModel.self) private var app
   @State private var asking: ComputerAsk?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if host.belongsElsewhere(signedIn: app.account.account?.profile.id) {
       HostOtherAccountView(host: host)
     } else {
@@ -44,7 +45,8 @@ struct ComputerStatusRows: View {
   let host: HostModel
   @Binding var asking: ComputerAsk?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if host.wasRemoved {
       ComputerRemovedCard(host: host)
     } else if host.isAway {
@@ -71,7 +73,8 @@ private struct ComputerStatusCard: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button {
         app.open(.network)
@@ -175,7 +178,8 @@ extension HostModel {
 struct ComputerMeters: View {
   let load: HostLoad?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // In a narrow list the names go over the figures, all three of them together.
     ViewThatFits(in: .horizontal) {
       meters(stacked: false)
@@ -246,11 +250,12 @@ private struct ComputerQuickButtons: View {
     let open: () -> Void
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = items
     let across = type.isAccessibilitySize ? 2 : items.count > 4 ? 3 : items.count
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: across), spacing: 8) {
-      ForEach(items) { item in
+      ForEach(items) { item in WithPerceptionTracking {
         Button(action: item.open) {
           VStack(spacing: 5) {
             Image(icon: item.icon).font(Typography.icon(21))
@@ -262,7 +267,7 @@ private struct ComputerQuickButtons: View {
           .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressScale(scale: 0.96))
-      }
+      } }
     }
     .disabled(!host.state.isConnected)
     .opacity(host.state.isConnected ? 1 : 0.42)
@@ -295,7 +300,8 @@ private struct ComputerQuickButtons: View {
 private struct ComputerAwayCard: View {
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
         ConnectionMark(signal: host.signal, size: 7)
@@ -336,7 +342,8 @@ private struct ComputerRemovedCard: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let model = UIDevice.current.model
     VStack(alignment: .leading, spacing: 0) {
       Text("\(host.displayName) removed this \(model)")
@@ -393,7 +400,8 @@ struct ComputerSections: View {
   private var admin: HostAdminModel { host.admin }
   private var model: String { UIDevice.current.model }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if host.wasRemoved {
         EmptyView()
@@ -462,7 +470,7 @@ struct ComputerSections: View {
   @ViewBuilder private var agents: some View {
     let list = host.setUpAgents
     Section {
-      ForEach(list.prefix(3)) { ComputerAgentRow(host: host, agent: $0) }
+      ForEach(list.prefix(3)) { WithPerceptionTracking(content: ComputerAgentRow(host: host, agent: $0) ) }
         .disabled(!host.isMine)
       if host.isMine {
         row("All agents", .layers, to: .manage(host.id, .agents)) { count(list.count) }
@@ -622,7 +630,8 @@ private struct ComputerAgentRow: View {
   @Environment(AppModel.self) private var app
   @AppStorage(PlanLimitDisplayMode.storageKey) private var displayMode = PlanLimitDisplayMode.used
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let signIn = host.requiresOfficialSignIn(agent)
     let route = AppRoute.manage(host.id, .agent(agent.id))
     RouteRow(route: route, chevron: !signIn) { row(signIn: signIn) }
@@ -662,14 +671,14 @@ private struct ComputerAgentRow: View {
   }
 
   private var usage: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { context in
+    TimelineView(.periodic(from: .now, by: 60)) { context in WithPerceptionTracking {
       if let window = host.planLimits(of: agent).tightest(now: context.date.timeIntervalSince1970 * 1000) {
         ComputerLimitFigure(window: window, mode: displayMode)
       } else if let balance = agent.balances?.first ?? agent.balance {
         Text(balance.amount, format: .currency(code: balance.currency))
           .font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink2).monospacedDigit()
       }
-    }
+    } }
   }
 }
 
@@ -678,7 +687,8 @@ struct ComputerLimitFigure: View {
   let window: CardWindow
   let mode: PlanLimitDisplayMode
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       LimitBar(share: window.shownShare(in: mode), level: window.level, height: 5).frame(width: 40)
       Text(verbatim: window.formattedPercent(in: mode))

@@ -54,7 +54,8 @@ struct DecisionPreviewView: View {
     option.preview?.inlineHTML ?? loadedHTML
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Palette.subtle
       if let image {
@@ -177,7 +178,8 @@ struct DecisionThreadCard: View {
     model.requestDrafts.decisionOption(for: entry)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack(spacing: 8) {
         AgentMark(model.agentId ?? model.summary?.agentId ?? "", size: 18)
@@ -208,7 +210,7 @@ struct DecisionThreadCard: View {
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
-          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in
+          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in WithPerceptionTracking {
             let selected = option.id == selectedOptionId
             let letter = entry.optionLetter(for: option.id)
             let fallback = entry.fallbackImage(for: option, at: idx)
@@ -247,7 +249,7 @@ struct DecisionThreadCard: View {
               }
             }
             .buttonStyle(.plain)
-          }
+          } }
         }
       }
 
@@ -271,9 +273,9 @@ struct DecisionThreadCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCard()
     .waitingCard(true)
-    .sheet(isPresented: $comparing) {
+    .sheet(isPresented: $comparing) { WithPerceptionTracking {
       DecisionCompareSheet(entry: entry, model: model)
-    }
+    } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Decision request"))
   }
@@ -284,7 +286,8 @@ private struct DecisionInlineActions: View {
   let entry: DecisionEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let ordered = entry.orderedOptions
     let selectedId = model.requestDrafts.decisionOption(for: entry)
     let selectedOption = ordered.first { $0.id == selectedId } ?? ordered.first
@@ -337,7 +340,8 @@ struct DecisionDock: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock(waiting: true) {
       DockHead(icon: .shapes) {
         Text("Pick an option")
@@ -375,7 +379,7 @@ struct DecisionDock: View {
     } content: {
       DockScroll {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in
+          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in WithPerceptionTracking {
             DecisionOptionRow(
               option: option,
               letter: entry.optionLetter(for: option.id),
@@ -386,7 +390,7 @@ struct DecisionDock: View {
             ) {
               model.requestDrafts.decisionSelection[entry.id] = option.id
             }
-          }
+          } }
 
           TextField("Anything else? (optional) It goes with your choice…", text: noteBinding, axis: .vertical)
             .lineLimit(1...3)
@@ -451,9 +455,9 @@ struct DecisionDock: View {
     }
     .disabled(!model.host.state.isConnected)
     .sensoryFeedback(.success, trigger: answered)
-    .sheet(isPresented: $comparing) {
+    .sheet(isPresented: $comparing) { WithPerceptionTracking {
       DecisionCompareSheet(entry: entry, model: model)
-    }
+    } }
   }
 
   private func submit(kind: DecisionAnswerKind, optionId: String?) {
@@ -480,7 +484,8 @@ private struct DecisionOptionRow: View {
     return option.label
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: select) {
       HStack(alignment: .top, spacing: 10) {
         ChoiceMark(multi: false, on: selected)
@@ -608,7 +613,8 @@ struct DecisionCompareSheet: View {
     return option.label
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       // Sheet header
       HStack(spacing: 10) {
@@ -643,7 +649,7 @@ struct DecisionCompareSheet: View {
 
         if ordered.count >= 2, let leftOption, let rightOption {
           Menu {
-            ForEach(allPairs, id: \.id) { pair in
+            ForEach(allPairs, id: \.id) { pair in WithPerceptionTracking {
               Button {
                 leftId = pair.left.id
                 rightId = pair.right.id
@@ -655,7 +661,7 @@ struct DecisionCompareSheet: View {
                   Text(verbatim: text)
                 }
               }
-            }
+            } }
           } label: {
             HStack(spacing: 4) {
               Text(verbatim: pairLabel(leftOption))
@@ -684,7 +690,7 @@ struct DecisionCompareSheet: View {
       // Option list below stage
       ScrollView {
         VStack(spacing: 6) {
-          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in
+          ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, option in WithPerceptionTracking {
             DecisionOptionRow(
               option: option,
               letter: entry.optionLetter(for: option.id),
@@ -696,7 +702,7 @@ struct DecisionCompareSheet: View {
               model.requestDrafts.decisionSelection[entry.id] = option.id
               if option.id != leftId { rightId = option.id }
             }
-          }
+          } }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -770,7 +776,7 @@ struct DecisionCompareSheet: View {
     if let leftOption, let rightOption {
       switch mode {
       case .swipe:
-        GeometryReader { geo in
+        GeometryReader { geo in WithPerceptionTracking {
           let w = max(1, geo.size.width)
           let h = max(1, geo.size.height)
           let splitX = w * splitRatio
@@ -828,7 +834,7 @@ struct DecisionCompareSheet: View {
               splitRatio = min(0.92, max(0.08, value.location.x / w))
             }
           )
-        }
+        } }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Palette.line, lineWidth: 0.5))
 
@@ -974,8 +980,9 @@ struct DecisionDoneLine: View {
     return name
   }
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
       let canUndo = entry.canUndo(nowMs: model.host.clock.hostMs(context.date))
       DoneLine(
         mark: mark,
@@ -994,6 +1001,6 @@ struct DecisionDoneLine: View {
           .disabled(!model.host.state.isConnected)
         }
       }
-    }
+    } }
   }
 }

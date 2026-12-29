@@ -8,7 +8,8 @@ struct MarketSheetView: View {
   /// Asks for a sheet to follow this one once it closes.
   var follow: (MarketSheet) -> Void = { _ in }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch sheet {
     case .terminalDrift(let row): McpTerminalDriftSheet(model: model, row: row)
     case .terminalRestore(let row): McpTerminalRestoreSheet(model: model, row: row)
@@ -67,7 +68,8 @@ struct AgentLine<Trailing: View>: View {
   let note: String
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       Bubble(size: 32) { AgentMark(agent.id, size: 19) }
       VStack(alignment: .leading, spacing: 1) {
@@ -96,7 +98,8 @@ struct SheetButton: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       if busy { DotMatrix(phase: .chase, size: 16, tint: Palette.primaryInk) } else { title }
     }
@@ -110,7 +113,8 @@ struct SheetField: View {
   let prompt: String
   @Binding var text: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     TextField(prompt, text: $text)
       .font(Typography.mono(14))
       .textInputAutocapitalization(.never)
@@ -123,9 +127,10 @@ struct SheetField: View {
 struct CodeTiles: View {
   let code: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
-      ForEach(Array(code.enumerated()), id: \.offset) { _, char in
+      ForEach(Array(code.enumerated()), id: \.offset) { _, char in WithPerceptionTracking {
         if char == "-" {
           Text(verbatim: "–").font(Typography.mono(24)).foregroundStyle(.tertiary).frame(width: 10)
         } else {
@@ -134,7 +139,7 @@ struct CodeTiles: View {
             .frame(width: 34, height: 46)
             .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
-      }
+      } }
     }
     .frame(maxWidth: .infinity)
     .padding(.top, 6)
@@ -151,7 +156,8 @@ private struct KeysSheet: View {
   @State private var values: [String: String] = [:]
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let typed = values.mapValues { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.value.isEmpty }
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
@@ -161,13 +167,13 @@ private struct KeysSheet: View {
             "Sent to \(model.host.displayName) over the encrypted channel and kept in its keychain. Leave a field empty to keep what is there."
         ))
       MarketSheetCard {
-        ForEach(server.spec.inputs, id: \.name) { input in
+        ForEach(server.spec.inputs, id: \.name) { input in WithPerceptionTracking {
           MarketField(
             input: input, value: Binding(get: { values[input.name] ?? "" }, set: { values[input.name] = $0 }),
             kept: (model.keys[server.id] ?? []).contains(input.name)
           )
           .padding(.vertical, 8)
-        }
+        } }
       }
       SheetButton(title: Text("Save"), busy: model.busy.contains(server.id)) {
         Task { if await model.changeKeys(server, values: typed) { putAway() } }
@@ -197,7 +203,8 @@ private struct AgentsSheet: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let skills = if case .skill = kind { true } else { false }
     VStack(alignment: .leading, spacing: 0) {
       switch kind {
@@ -211,7 +218,7 @@ private struct AgentsSheet: View {
           note: String(localized: "Handed to these agents at the start of each session."))
       }
       MarketSheetCard {
-        ForEach(model.agents, id: \.id) { agent in
+        ForEach(model.agents, id: \.id) { agent in WithPerceptionTracking {
           let takes = !skills || MarketplaceModel.takesSkills(agent.id)
           AgentLine(agent: agent, note: note(agent, takes: takes, skill: skills)) {
             if takes {
@@ -225,7 +232,7 @@ private struct AgentsSheet: View {
             }
           }
           .opacity(takes ? 1 : 0.5)
-        }
+        } }
       }
     }
   }
@@ -274,7 +281,8 @@ private struct AddSkillSheet: View {
     URL(string: url.trimmingCharacters(in: .whitespaces)).map { $0.host() == "github.com" } ?? false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "Add a skill from GitHub"),
@@ -309,7 +317,8 @@ private struct AddWorkflowSheet: View {
 
   private var link: String { url.trimmingCharacters(in: .whitespaces) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "Add a workflow someone shared"),
@@ -368,7 +377,8 @@ private struct AddWorkflowSheet: View {
 private struct McpSheetGround: ViewModifier {
   let on: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if on { content.kettuSheet(desk: true) } else { content }
   }
 }

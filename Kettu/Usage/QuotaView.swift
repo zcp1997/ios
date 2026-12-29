@@ -17,7 +17,8 @@ struct QuotaView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(PlanLimitDisplayMode.storageKey) private var displayMode = PlanLimitDisplayMode.used
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if board.empty {
         nothing
@@ -96,13 +97,13 @@ struct QuotaView: View {
 
   private var accounts: some View {
     QuotaColumns {
-      ForEach(board.cards) { card in
+      ForEach(board.cards) { card in WithPerceptionTracking {
         QuotaCardView(
           card: card, now: board.now, displayMode: displayMode, place: place(card), custom: sort == .custom,
           opened: $opened, open: { open(card) }, retry: { retry(card) }, spend: { spend(card) }
         )
         .modifier(QuotaReorder(id: card.id, ids: board.cards.map(\.id), on: sort == .custom, move: reorder))
-      }
+      } }
     }
     .coordinateSpace(.named(QuotaReorder.space))
   }
@@ -123,12 +124,12 @@ struct QuotaView: View {
         .accessibilityAddTraits(.isHeader)
         .padding(.horizontal, 2).padding(.top, 22).padding(.bottom, 10)
       QuotaColumns {
-        ForEach(board.sources) { source in
+        ForEach(board.sources) { source in WithPerceptionTracking {
           QuotaSourceView(source: source, now: board.now, displayMode: displayMode, opened: $opened)
-        }
-        ForEach(board.money) { card in
+        } }
+        ForEach(board.money) { card in WithPerceptionTracking {
           QuotaMoneyView(card: card) { app.open(.manage(card.card.hostId, .agent(card.card.agentId))) }
-        }
+        } }
       }
     }
   }
@@ -255,7 +256,8 @@ private struct QuotaReorder: ViewModifier {
   @State private var way = CGSize.zero
   @Environment(\.quotaFrames) private var frames
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .shadow(color: .black.opacity(held ? 0.16 : 0), radius: 17, y: 12)
       .scaleEffect(held ? 1.015 : 1)
@@ -384,7 +386,8 @@ extension EnvironmentValues {
 private struct QuotaGround: ViewModifier {
   @Environment(\.colorScheme) private var scheme
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     content
       .padding(.horizontal, 14).padding(.bottom, 6)
@@ -403,7 +406,8 @@ private struct QuotaHead<Mark: View>: View {
   @ViewBuilder var mark: Mark
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       if !typeSize.isAccessibilitySize {
         row(placed: true)
@@ -457,7 +461,8 @@ private struct QuotaCardView: View {
 
   private var failed: Bool { card.card.state == .failed }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: open) {
         QuotaHead(name: card.name, tier: card.card.tier, trail: place, icon: custom ? .drag : .chevronRight) {
@@ -486,21 +491,21 @@ private struct QuotaCardView: View {
 
   private var windows: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(card.groups.enumerated()), id: \.offset) { index, group in
+      ForEach(Array(card.groups.enumerated()), id: \.offset) { index, group in WithPerceptionTracking {
         if headed {
           Text(verbatim: Self.name(group.kind)).font(Typography.scaled(13, .medium, relativeTo: .footnote))
             .tracking(-0.13).foregroundStyle(Palette.ink3)
             .accessibilityAddTraits(.isHeader)
             .padding(.top, index == 0 ? -2 : 6)
         }
-        ForEach(group.windows) { window in
+        ForEach(group.windows) { window in WithPerceptionTracking {
           QuotaWindowRow(
             window: window, scope: headed ? Self.name(group.kind) : nil, now: now, displayMode: displayMode,
             open: binding(window)
           )
           .opacity(failed ? 0.42 : 1)
-        }
-      }
+        } }
+      } }
     }
     .padding(.top, headed ? 0 : -5)
   }
@@ -579,7 +584,8 @@ private struct QuotaLine<Trail: View>: View {
   @ViewBuilder var trail: Trail
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let layout =
       typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
@@ -612,7 +618,8 @@ private struct QuotaButton: View {
     self.action = action
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(title, action: action).buttonStyle(.secondary(.small, pill: true)).fixedSize()
   }
 }
@@ -634,7 +641,8 @@ struct QuotaWindowRow: View {
   private var idle: Bool { window.tone == .idle }
   private var share: Int { displayMode.shownPercent(usedPercent: window.percent, reached: window.reached) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       guard !idle else { return }
       withAnimation(still ? nil : .snappy(duration: 0.25)) { open.toggle() }
@@ -830,8 +838,9 @@ private struct QuotaBar: View {
   let left: Bool
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let width = GeometrySafety.nonNegativeFinite(proxy.size.width)
       let percent = window.reached ? 100 : window.percent
       let share = CGFloat(left ? 100 - percent : percent) / 100
@@ -854,7 +863,7 @@ private struct QuotaBar: View {
             .offset(x: min(width - 2, max(0, width * time - 1)))
         }
       }
-    }
+    } }
     .frame(height: 6)
     .accessibilityHidden(true)
   }
@@ -862,9 +871,10 @@ private struct QuotaBar: View {
 
 /// The rows of a card whose first reading is under way.
 private struct QuotaPulses: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach([90, 60], id: \.self) { width in
+      ForEach([90, 60], id: \.self) { width in WithPerceptionTracking {
         HStack {
           UsagePulse(width: 44)
           Spacer(minLength: 0)
@@ -872,7 +882,7 @@ private struct QuotaPulses: View {
         }
         .padding(.top, 10)
         UsagePulse(height: 6, radius: 3).padding(.top, 9).padding(.bottom, 16)
-      }
+      } }
     }
     .accessibilityElement()
     .accessibilityLabel(Text("Reading…"))
@@ -881,7 +891,8 @@ private struct QuotaPulses: View {
 
 /// Plan quota before any computer said which agents it has.
 struct QuotaWaiting: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 9) {
         UsagePulse(width: 22, height: 22, radius: 11)
@@ -906,7 +917,8 @@ private struct QuotaSourceView: View {
 
   private var card: ExternalQuotas.Card { source.card }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let groups = card.limits.quotaGroups(now: now)
     let headed = groups.count > 1 || groups.first.map { $0.kind != .plan } ?? false
     VStack(alignment: .leading, spacing: 0) {
@@ -921,28 +933,28 @@ private struct QuotaSourceView: View {
       .buttonStyle(.plain)
       .disabled(source.route == nil)
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in WithPerceptionTracking {
           if headed {
             Text(verbatim: QuotaCardView.name(group.kind))
               .font(Typography.scaled(13, .medium, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
               .padding(.top, index == 0 ? -2 : 6)
           }
-          ForEach(group.windows) { window in
+          ForEach(group.windows) { window in WithPerceptionTracking {
             QuotaWindowRow(
               window: window, scope: headed ? QuotaCardView.name(group.kind) : nil, now: now,
               displayMode: displayMode, open: binding(window))
-          }
-        }
+          } }
+        } }
       }
       .padding(.top, headed || groups.isEmpty ? 0 : -5)
       .opacity(card.state == "ready" ? 1 : 0.42)
-      ForEach(Array(card.balances.enumerated()), id: \.offset) { index, balance in
+      ForEach(Array(card.balances.enumerated()), id: \.offset) { index, balance in WithPerceptionTracking {
         QuotaLine(
           title: Text("\(UsageFormat.balance(balance.amount, balance.currency)) left"),
           note: balance.label.isEmpty ? Text("Prepaid balance") : Text(verbatim: balance.label),
           bare: groups.isEmpty && index == 0
         ) { EmptyView() }
-      }
+      } }
       if card.state == "error" {
         QuotaLine(
           title: Text("Couldn’t read plan usage").foregroundStyle(Palette.usageBad),
@@ -995,18 +1007,19 @@ private struct QuotaMoneyView: View {
   let card: QuotaCard
   let open: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: open) {
         QuotaHead(name: card.name, trail: String(localized: "Manage")) { AgentMark(card.card.agentId, size: 21) }
       }
       .buttonStyle(.plain)
-      ForEach(Array(card.card.balances.enumerated()), id: \.offset) { index, balance in
+      ForEach(Array(card.card.balances.enumerated()), id: \.offset) { index, balance in WithPerceptionTracking {
         QuotaLine(
           title: Text("\(UsageFormat.balance(balance.amount, balance.currency)) left"),
           note: balance.label.isEmpty ? Text("Prepaid balance") : Text(verbatim: balance.label), bare: index == 0
         ) { EmptyView() }
-      }
+      } }
     }
     .modifier(QuotaGround())
   }

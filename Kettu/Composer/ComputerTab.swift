@@ -12,7 +12,8 @@ struct ComputerTab: View {
 
   private static let foxTop = Color(hex: 0xFF7A3D)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let held = computer.heldByYou
     let agent = model.host.harnessName(agentId)
     let app = Text(verbatim: computer.app ?? "").fontWeight(.semibold)

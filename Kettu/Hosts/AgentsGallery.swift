@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// A computer's agents, model providers, SSH servers, roles, memory and permissions on fixtures that
   /// answer to what is changed on them, for states a test host cannot make. A Debug build launched with

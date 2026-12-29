@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// The Bots on made-up data: `-KettuGallery bots` is three computers with a Bot in each state a
   /// Bot can be in, `-KettuGallery bots-empty` none. The whole-app demo takes its Bots from here.

@@ -2,7 +2,6 @@ import AVFoundation
 import CoreMedia
 import CoreVideo
 import KettuKit
-import Synchronization
 import VideoToolbox
 
 /// Decodes one device's frames with VideoToolbox off the main thread and shows each at once in

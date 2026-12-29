@@ -19,7 +19,8 @@ struct McpToolsTab: View {
   @State private var query = ""
   @State private var filter: ToolFilter = .all
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let changes { banner(changes) }
     if let tools = insight?.tools {
       // A held tool counts as neither on nor off: agents get it once the change is accepted.
@@ -47,7 +48,7 @@ struct McpToolsTab: View {
         if shown.isEmpty {
           Text("No tools match.").foregroundStyle(Palette.ink3)
         }
-        ForEach(shown) { tool in row(tool) }
+        ForEach(shown) { tool in WithPerceptionTracking { row(tool) } }
       }
     } else {
       Section {
@@ -132,9 +133,9 @@ struct McpToolsTab: View {
             if let change = tool.change {
               McpTag(text: change == "added" ? Text("New") : Text("Changed"), tone: change == "added" ? .blue : .warn)
             }
-            ForEach(tool.tags, id: \.self) { tag in
+            ForEach(tool.tags, id: \.self) { tag in WithPerceptionTracking {
               McpToolTag(tag: tag)
-            }
+            } }
           }
           .padding(.top, 3)
         }
@@ -194,7 +195,8 @@ struct McpCallsTab: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       VStack(spacing: 8) {
         SearchField(prompt: Text("Search by tool"), text: $query, desk: true)
@@ -235,13 +237,13 @@ struct McpCallsTab: View {
           Text(failed ? "No failed calls in this time." : "No calls in this time.").foregroundStyle(Palette.ink3)
         }
       }
-      ForEach(days(calls), id: \.day) { group in
+      ForEach(days(calls), id: \.day) { group in WithPerceptionTracking {
         Section {
-          ForEach(Array(group.calls.enumerated()), id: \.offset) { _, call in row(call) }
+          ForEach(Array(group.calls.enumerated()), id: \.offset) { _, call in WithPerceptionTracking { row(call) } }
         } header: {
           Text(verbatim: group.title)
         }
-      }
+      } }
     } else {
       Section { FormLoadingRow() }
     }
@@ -418,7 +420,8 @@ struct McpLogsTab: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let logs {
         if let log = logs.first(where: { $0.instance == chosen }) ?? logs.last {
@@ -511,11 +514,12 @@ private struct McpLogBox: View {
     pattern: #"\b(error|fatal|exception|panic|traceback)\b"#, options: .caseInsensitive)
   private static let time = try! NSRegularExpression(pattern: #"^\d{1,2}:\d{2}:\d{2}(\.\d+)?(?= )"#)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let lines = TextLines.split(text).suffix(400)
     ScrollView(.horizontal, showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
           let kind = kind(line)
           words(line, kind: kind).fixedSize()
             .padding(.horizontal, 12)
@@ -523,7 +527,7 @@ private struct McpLogBox: View {
             .frame(minHeight: 18.6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(ground(kind))
-        }
+        } }
       }
       // At least the box's width, so a tinted line runs to its edge.
       .frame(minWidth: width, alignment: .leading)
@@ -590,7 +594,8 @@ struct McpSettingsTab: View {
   private var host: HostModel { model.host }
   private var initial: String { server.spec.commandLine }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let remote = server.spec.isRemote
     Section {
       if remote {
@@ -646,7 +651,7 @@ struct McpSettingsTab: View {
     if !entries.isEmpty {
       let kept = model.keys[server.id] ?? []
       Section {
-        ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+        ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in WithPerceptionTracking {
           let name = entry["name"]?.stringValue ?? ""
           HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -678,7 +683,7 @@ struct McpSettingsTab: View {
               Button("Change…") { sheet = .keys(server) }.buttonStyle(.secondary(.small))
             }
           }
-        }
+        } }
       } header: {
         Text(server.spec.isRemote ? "HTTP headers" : "Environment variables")
       }
@@ -714,7 +719,7 @@ struct McpSettingsTab: View {
     let byAgent = server.runMode == "agent"
     if !server.spec.isRemote {
       Section {
-        ForEach(McpRun.modes, id: \.self) { mode in
+        ForEach(McpRun.modes, id: \.self) { mode in WithPerceptionTracking {
           RadioRow(
             title: Text(verbatim: McpRunWords.title(mode)),
             note: Text(verbatim: McpRunWords.line(mode)).foregroundStyle(
@@ -723,7 +728,7 @@ struct McpSettingsTab: View {
           ) {
             change { $0.mode = mode }
           }
-        }
+        } }
       } header: {
         Text("How it runs")
       }
@@ -731,18 +736,18 @@ struct McpSettingsTab: View {
     Section {
       if !server.spec.isRemote {
         Picker(selection: Binding(get: { server.idleMinutes }, set: { value in change { $0.idleMinutes = value } })) {
-          ForEach(Self.choices(Self.idleChoices, server.idleMinutes), id: \.self) {
+          ForEach(Self.choices(Self.idleChoices, server.idleMinutes), id: \.self) { WithPerceptionTracking(content:
             Text(verbatim: McpRunWords.minutes($0)).tag($0)
-          }
+          ) }
         } label: {
           Text("Stop when idle for")
         }
         .disabled(byAgent)
       }
       Picker(selection: Binding(get: { server.startSeconds }, set: { value in change { $0.startSeconds = value } })) {
-        ForEach(Self.choices(Self.startChoices, server.startSeconds), id: \.self) {
+        ForEach(Self.choices(Self.startChoices, server.startSeconds), id: \.self) { WithPerceptionTracking(content:
           Text(verbatim: McpRunWords.seconds($0)).tag($0)
-        }
+        ) }
       } label: {
         Text("Wait for it to start")
       }

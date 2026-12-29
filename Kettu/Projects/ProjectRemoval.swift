@@ -77,7 +77,8 @@ private struct RemoveProjectConfirmation: ViewModifier {
     )
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: asking) { _, now in
         guard now else {

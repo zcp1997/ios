@@ -15,7 +15,8 @@ private struct ShowsBotChat: ViewModifier {
   @Environment(\.tabletWorkbench) private var tabletWorkbench
   @State private var inFront = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onAppear {
         inFront = true
@@ -255,7 +256,8 @@ struct BotChatView: View {
     !dockWaitingWorkItems.isEmpty && !messageInstead
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let bot {
         let headerCtx = makeHeaderContext(bot: bot)
@@ -1516,7 +1518,8 @@ private struct FirstDraftKeeper: ViewModifier {
   let attachments: DraftAttachments?
   let keep: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: text) { keep() }
       .onChange(of: attachments?.saved.items) { keep() }
@@ -1548,7 +1551,8 @@ private struct StarterCard: View {
   let text: String
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     Button(action: action) {
       HStack(spacing: 11) {
@@ -1624,7 +1628,8 @@ struct BotWorkApprovalDock: View {
     items.indices.contains(currentIndex) ? items[currentIndex] : items.first
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let item = current {
       let ask = item.approvalSessionId.flatMap {
         asks.ask(item.homeHost, $0, entryId: item.approvalEntryId)

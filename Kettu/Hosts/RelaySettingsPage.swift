@@ -28,7 +28,8 @@ struct RelaySettingsPage: View {
     var on = true
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings, let status = admin.remote {
         Section {
@@ -43,7 +44,7 @@ struct RelaySettingsPage: View {
         }
         Section {
           let rows = rows(settings, status)
-          ForEach(rows) { line($0) }
+          ForEach(rows) { WithPerceptionTracking(content: line($0) ) }
           if rows.isEmpty { Text("No relay").foregroundStyle(Palette.ink3) }
         } footer: {
           FormFootnoteMark {
@@ -73,9 +74,9 @@ struct RelaySettingsPage: View {
         }
       }
     }
-    .sheet(item: $ownForm) { form in
+    .sheet(item: $ownForm) { form in WithPerceptionTracking {
       NavigationStack { OwnRelayPage(host: host, form: form) }
-    }
+    } }
     .confirmation($confirm)
     .failureAlert($failure)
   }
@@ -237,7 +238,7 @@ struct RelaySettingsPage: View {
     let chosen = settings.remote.relayRegions
     if !list.isEmpty {
       Section {
-        ForEach(list) { region in
+        ForEach(list) { region in WithPerceptionTracking {
           let on = chosen?.contains(region.id) ?? region.connected
           Button {
             choose(region.id, chosen: chosen, on: on)
@@ -258,7 +259,7 @@ struct RelaySettingsPage: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(on ? .isSelected : [])
-        }
+        } }
         if host.isMine {
           Toggle(
             isOn: Binding(

@@ -1,6 +1,6 @@
 import Foundation
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// Outcome tone for completed rows on the Done tab.
@@ -80,7 +80,7 @@ struct InboxSentReply: Equatable, Hashable, Identifiable, Sendable {
 
 /// Multi-host reactive store for non-blocking `agentInbox` messages, sender grouping, mute/remove
 /// actions, and local reply state.
-@Observable
+@Perceptible
 @MainActor
 final class AgentInboxStore {
   private(set) var state = AgentInboxReducerState()
@@ -92,10 +92,10 @@ final class AgentInboxStore {
   private(set) var sentReplies: [String: [InboxSentReply]] = [:]
 
   /// Owning app model used to resolve archived sessions and workflow tasks for Inbox visibility.
-  @ObservationIgnored weak var app: AppModel?
+  @PerceptionIgnored weak var app: AppModel?
 
   /// Hosts currently syncing `agentInbox.list`, avoiding redundant duplicate calls.
-  @ObservationIgnored private var loadingHosts: Set<String> = []
+  @PerceptionIgnored private var loadingHosts: Set<String> = []
 
   private func isSessionArchived(hostId: String, sessionId: String) -> Bool {
     app?.host(hostId)?.isArchived(sessionId) ?? false

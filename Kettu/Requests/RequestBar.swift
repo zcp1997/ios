@@ -18,15 +18,16 @@ struct RequestBarLabel: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var type
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       HStack(spacing: -7) {
-        ForEach(faces) { item in
+        ForEach(faces) { item in WithPerceptionTracking {
           NeedMark(item: item, bot: item.bot(in: app), size: 17, bare: true)
             .frame(width: 25, height: 25)
             .background(Palette.card, in: Circle())
             .overlay(Circle().strokeBorder(Palette.line, lineWidth: 0.5))
-        }
+        } }
       }
       VStack(alignment: .leading, spacing: 0) {
         Text("\(items.count) need you")
@@ -88,7 +89,8 @@ extension AppModel {
 struct RequestBarButton: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = app.requests.standing(in: app)
     let shape = Capsule()
     Button {
@@ -110,7 +112,8 @@ private struct RequestBarInset: ViewModifier {
   let on: Bool
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let showOverviewBar = on && app.section == .inbox
     let showRequests = on && app.barShows
     content
@@ -143,7 +146,8 @@ private struct RequestBarAccessory: ViewModifier {
   let on: Bool
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if #available(iOS 26.1, *) {
       // Because `NavigationStack` wraps `TabView`, pushed screens already cover the tab bar and
       // its accessory. Keeping the accessory enabled lets it slide back with the Tab Dock from
@@ -163,7 +167,8 @@ private struct AccessoryRequestBar: View {
   @Environment(AppModel.self) private var app
   @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let inline = placement == .inline
     if app.section == .inbox {
       OverviewBottomAccessory(inline: inline)

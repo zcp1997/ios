@@ -6,7 +6,8 @@ import SwiftUI
 private struct OpenButton: View {
   let intent: OpenKettuFromSnippetIntent
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(intent: intent) {
       CardButtonLabel("Open in Kettu", role: .open)
     }
@@ -37,7 +38,8 @@ struct BotSnippetView: View {
       destination: "bot", hostId: place.first ?? "", itemId: place.count == 2 ? place[1] : "")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
         FaceView(key: key, mood: answer == nil ? .working : .done, size: 66)
@@ -69,7 +71,8 @@ struct BotSnippetView: View {
 struct ProjectSnippetView: View {
   let project: ProjectCard
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
         CardFolder(size: 24, repo: project.isRepo == true)
@@ -78,7 +81,7 @@ struct ProjectSnippetView: View {
       if project.rows.isEmpty {
         Text("No sessions yet").font(.system(size: 15)).foregroundStyle(Palette.ink3)
       }
-      ForEach(project.rows.prefix(4)) { SnippetRow(row: $0, namesProject: false) }
+      ForEach(project.rows.prefix(4)) { WithPerceptionTracking(content: SnippetRow(row: $0, namesProject: false) ) }
       OpenButton(
         intent: OpenKettuFromSnippetIntent(destination: "project", hostId: project.hostId, itemId: project.path))
     }
@@ -90,7 +93,8 @@ struct ProjectSnippetView: View {
 struct NeedsSnippetView: View {
   let snapshot: SessionsSnapshot
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let waiting = Array(snapshot.rows.filter(\.waits).prefix(4))
     VStack(alignment: .leading, spacing: 8) {
       Group {
@@ -106,7 +110,7 @@ struct NeedsSnippetView: View {
             .foregroundStyle(Palette.ink2)
         }
       }
-      ForEach(waiting) { SnippetRow(row: $0) }
+      ForEach(waiting) { WithPerceptionTracking(content: SnippetRow(row: $0) ) }
       if let first = waiting.first {
         OpenButton(intent: first.openIntent)
       } else {
@@ -122,7 +126,8 @@ private struct SnippetRow: View {
   /// Leaves the project out where the snippet's title already says it.
   var namesProject = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(intent: row.openIntent) {
       HStack(spacing: 10) {
         RowLead(row: row, size: 21).frame(width: 24)
@@ -162,7 +167,8 @@ struct PlanLimitsSnippetView: View {
     Array(snapshot.leading(nil, now: now).prefix(3))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .firstTextBaseline) {
         Text("Plan limits")
@@ -192,9 +198,9 @@ struct PlanLimitsSnippetView: View {
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
       } else {
         VStack(spacing: 7) {
-          ForEach(accounts, id: \.key) { account in
+          ForEach(accounts, id: \.key) { account in WithPerceptionTracking {
             SiriLimitRow(account: account, now: now)
-          }
+          } }
         }
       }
 
@@ -209,7 +215,8 @@ private struct SiriLimitRow: View {
   let account: UsageSnapshot.Account
   let now: Date
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let nowMs = now.timeIntervalSince1970 * 1000
     let tight = account.allLimits.tightest(now: nowMs)
     let percent = tight.map { $0.reached ? 100 : min(100, max(0, $0.percent)) } ?? 0
@@ -259,7 +266,7 @@ private struct SiriLimitRow: View {
           .foregroundStyle(textColor)
       }
 
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         ZStack(alignment: .leading) {
           Capsule().fill(Palette.ringTrack)
           if percent > 0 {
@@ -268,7 +275,7 @@ private struct SiriLimitRow: View {
               .frame(width: max(5, geo.size.width * Double(percent) / 100))
           }
         }
-      }
+      } }
       .frame(height: 5)
 
       if let tight {

@@ -25,12 +25,13 @@ struct ScheduleEditor: View {
 
   static let everyChoices = [5, 10, 15, 30, 60, 120, 180, 240, 360, 480, 720]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Segmented(selection: kindBinding, options: Kind.allCases) { Text($0.name) }
         .accessibilityLabel("Kind")
       fields
-      TimelineView(.periodic(from: .now, by: 60)) { context in
+      TimelineView(.periodic(from: .now, by: 60)) { context in WithPerceptionTracking {
         let now = context.date.timeIntervalSince1970 * 1000
         let runs = schedule.problem(now: now) == nil ? schedule.nextRuns(after: now, count: 3) : []
         if runs.isEmpty {
@@ -43,7 +44,7 @@ struct ScheduleEditor: View {
           .padding(.horizontal, 2)
           .overlay(alignment: .top) { SchedHairline() }
         }
-      }
+      } }
     }
   }
 
@@ -183,7 +184,7 @@ struct ScheduleEditor: View {
     let calendar = Calendar.current
     let order = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 }
     return HStack(spacing: 0) {
-      ForEach(Array(order.enumerated()), id: \.element) { index, day in
+      ForEach(Array(order.enumerated()), id: \.element) { index, day in WithPerceptionTracking {
         if index > 0 { Spacer(minLength: 4) }
         let on = days.contains(day)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -206,7 +207,7 @@ struct ScheduleEditor: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(calendar.standaloneWeekdaySymbols[day]))
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
   }
 
@@ -244,7 +245,8 @@ private struct SchedRow<Control: View>: View {
   let title: Text
   @ViewBuilder var control: Control
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       Image(icon: icon)
         .font(Typography.icon(19))
@@ -262,7 +264,8 @@ private struct SchedRow<Control: View>: View {
 
 /// The hairline between the rows of the schedule's card, across its width.
 private struct SchedHairline: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Rectangle().fill(Palette.line).frame(height: 0.5).padding(.horizontal, 2)
   }
 }
@@ -275,7 +278,8 @@ struct NextRunsRow: View {
   let runs: [Double]
   let now: Date
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       Image(icon: icon)
         .font(Typography.icon(19))
@@ -288,9 +292,9 @@ struct NextRunsRow: View {
         .foregroundStyle(Palette.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
       VStack(alignment: .trailing, spacing: 6) {
-        ForEach(runs, id: \.self) { at in
+        ForEach(runs, id: \.self) { at in WithPerceptionTracking {
           Text(verbatim: RoutineFormat.preview(at, now: now))
-        }
+        } }
       }
       .font(Typography.scaled(15, relativeTo: .subheadline))
       .foregroundStyle(Palette.ink2)
@@ -312,14 +316,15 @@ struct ScheduleNote: View {
   /// What follows the time zone, such as what happens to a run missed while the computer sleeps.
   var more: String?
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 60)) { context in WithPerceptionTracking {
       if let problem = schedule.problem(now: context.date.timeIntervalSince1970 * 1000) {
         Text(RoutineFormat.problem(problem)).foregroundStyle(Palette.danger)
       } else {
         let zone = hostName.map { String(localized: "In \($0)’s time zone.") } ?? String(localized: "In local time.")
         Text(verbatim: [zone, more].compactMap(\.self).joined(separator: " "))
       }
-    }
+    } }
   }
 }

@@ -20,7 +20,8 @@ private struct RaisedShape<S: InsettableShape>: View {
   let fill: Color
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let dark = scheme == .dark
     let base = shape.fill(fill)
       .shadow(color: .black.opacity(dark ? 0.3 : 0.05), radius: 1, y: 1)

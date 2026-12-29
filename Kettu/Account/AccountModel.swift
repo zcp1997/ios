@@ -1,8 +1,7 @@
 import AuthenticationServices
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
-import Synchronization
 import os
 
 /// The signed-in account's id, which every connection's hello names, readable off the main thread.
@@ -114,7 +113,7 @@ final class SharedAccountRuntime {
 /// (with why, after a sign-in that did not finish or one the service ended), signing in, or signed
 /// in with the account's name, email, avatar, plan and what it uses. The actions run the website's
 /// sign-in in the system's web sign-in, read the account again, and sign out.
-@Observable
+@Perceptible
 final class AccountModel {
   private(set) var status: AccountStatus
 
@@ -191,10 +190,10 @@ final class AccountModel {
   /// The account's id for each hello, from the sign-in kept on this device until the account is read.
   let signedInId: SignedInAccountId
 
-  @ObservationIgnored let services: CloudServices
-  @ObservationIgnored private let core: KettuAccount
-  @ObservationIgnored private var signing: Task<AccountStatus, Never>?
-  @ObservationIgnored private var watching: Task<Void, Never>?
+  @PerceptionIgnored let services: CloudServices
+  @PerceptionIgnored private let core: KettuAccount
+  @PerceptionIgnored private var signing: Task<AccountStatus, Never>?
+  @PerceptionIgnored private var watching: Task<Void, Never>?
 
   init(services: CloudServices = .current) {
     self.services = services
@@ -304,7 +303,7 @@ final class AccountModel {
   #if DEBUG
     /// A gallery's account and the apps signed in to it, in place of the service's; nothing is
     /// asked of the service while it shows.
-    @ObservationIgnored private var gallery: [AccountClient]?
+    @PerceptionIgnored private var gallery: [AccountClient]?
 
     func showGallery(_ account: SignedInAccount?, clients: [AccountClient]) {
       gallery = clients

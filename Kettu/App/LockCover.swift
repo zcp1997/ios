@@ -200,7 +200,8 @@ private final class SceneCover {
 private struct LockedPage: View {
   let lock: AppLock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AppLockedView(lock: lock)
       .environment(\.locale, ShownLanguage.locale)
       .kettuProtectedSurface()
@@ -211,7 +212,8 @@ private struct LockedPage: View {
 
 /// Centered app icon shown over the multitasking blur in App Switcher when App Lock is enabled.
 private struct RecentsIconBadge: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AppIconChoice.current.preview
       .resizable()
       .frame(width: 72, height: 72)

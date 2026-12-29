@@ -47,7 +47,8 @@ struct PullRequestSheet: View {
     case ghMissing, ghSignedOut, other(String)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let pr = pr ?? known {
         PullRequestCard(pr: pr, avatar: pr.author.flatMap { avatars[$0.login] })
@@ -215,7 +216,8 @@ struct PullRequestCard: View {
   /// Checks shown before the rest are counted.
   private static let shownChecks = 6
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         pill
@@ -241,9 +243,9 @@ struct PullRequestCard: View {
         .truncationMode(.middle)
       if !pr.checks.runs.isEmpty || blocker != nil {
         VStack(alignment: .leading, spacing: 5) {
-          ForEach(Array(pr.checks.runs.prefix(Self.shownChecks).enumerated()), id: \.offset) { _, run in
+          ForEach(Array(pr.checks.runs.prefix(Self.shownChecks).enumerated()), id: \.offset) { _, run in WithPerceptionTracking {
             CheckRow(run: run)
-          }
+          } }
           if pr.checks.runs.count > Self.shownChecks {
             Text("\(pr.checks.runs.count - Self.shownChecks) more checks")
               .font(.system(size: 13.5))
@@ -343,7 +345,8 @@ struct IssueCard: View {
   /// Labels shown before the rest are counted.
   private static let shownLabels = 3
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         pill
@@ -382,7 +385,7 @@ struct IssueCard: View {
       }
       if !issue.labels.isEmpty {
         HStack(spacing: 6) {
-          ForEach(issue.labels.prefix(Self.shownLabels), id: \.name) { label in
+          ForEach(issue.labels.prefix(Self.shownLabels), id: \.name) { label in WithPerceptionTracking {
             let color = Color(hex: UInt32(label.color, radix: 16) ?? 0x8B949E)
             HStack(spacing: 5) {
               Circle().fill(color).frame(width: 7, height: 7)
@@ -393,7 +396,7 @@ struct IssueCard: View {
             .padding(.horizontal, 10)
             .frame(height: 26)
             .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 0.5))
-          }
+          } }
           if issue.labelCount > Self.shownLabels {
             Text(verbatim: "+\(issue.labelCount - Self.shownLabels)").font(.system(size: 13)).foregroundStyle(
               Palette.ink3)
@@ -452,7 +455,8 @@ private struct AuthorLine: View {
   let author: PullRequest.Author
   let avatar: URL?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       AccountAvatar(name: author.login, url: avatar, size: 24)
       Text(verbatim: name).font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.ink).lineLimit(1)
@@ -472,7 +476,8 @@ private struct AuthorLine: View {
 private struct CheckRow: View {
   let run: PullRequest.CheckRun
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       mark.frame(width: 15, height: 15)
       Text(run.name).lineLimit(1).foregroundStyle(Palette.ink2)

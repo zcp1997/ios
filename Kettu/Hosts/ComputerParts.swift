@@ -16,7 +16,8 @@ struct PageHero<Mark: View, Trail: View>: View {
   @ViewBuilder var mark: Mark
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 14) {
       MarkTile(size: .xlarge, white: true) { mark.opacity(dim ? 0.45 : 1) }
         .agentDot(dot, size: 16)
@@ -24,7 +25,7 @@ struct PageHero<Mark: View, Trail: View>: View {
         HStack(spacing: 8) {
           title.font(Typography.scaled(22, .semibold, relativeTo: .title2)).foregroundStyle(Palette.ink).lineLimit(1)
             .minimumScaleFactor(0.8)
-          ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in KindTag(tag) }
+          ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in WithPerceptionTracking { KindTag(tag) } }
         }
         if let line {
           line.font(Typography.scaled(14.5, relativeTo: .subheadline)).foregroundStyle(Palette.ink2).lineLimit(1)
@@ -62,7 +63,8 @@ struct LinkHeader<Before: View>: View {
   let action: () -> Void
   @ViewBuilder var before: Before
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if let count { CountedHeader(title: title, count: count) } else { title }
       Spacer(minLength: 8)
@@ -95,7 +97,8 @@ struct UsageColumns: View {
   @ScaledMetric(relativeTo: .footnote) private var name: CGFloat = 24
   @ScaledMetric(relativeTo: .footnote) private var percent: CGFloat = 32
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Text(verbatim: window.limit.barName)
         .foregroundStyle(Palette.ink3)
@@ -123,7 +126,8 @@ struct AgentListRow: View {
   let host: HostModel
   let agent: AgentStatus
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let off = agent.isOff
     let needsSignIn = host.requiresOfficialSignIn(agent)
     let officialDisabled = host.isOfficialDisabled(for: agent.id)
@@ -137,7 +141,7 @@ struct AgentListRow: View {
             .font(Typography.scaled(16, .medium, relativeTo: .callout))
             .foregroundStyle(off ? Palette.faint : Palette.ink)
             .lineLimit(1)
-          ForEach(Array(agent.tags.enumerated()), id: \.offset) { _, tag in KindTag(Text(tag)) }
+          ForEach(Array(agent.tags.enumerated()), id: \.offset) { _, tag in WithPerceptionTracking { KindTag(Text(tag)) } }
           if !off && !needsSignIn && !officialDisabled {
             Spacer(minLength: 8)
             trail
@@ -187,7 +191,7 @@ struct AgentListRow: View {
   }
 
   private var trail: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { context in
+    TimelineView(.periodic(from: .now, by: 60)) { context in WithPerceptionTracking {
       if let window = host.planLimits(of: agent).tightest(now: context.date.timeIntervalSince1970 * 1000) {
         UsageColumns(window: window)
       } else if let balance = agent.balances?.first ?? agent.balance {
@@ -195,7 +199,7 @@ struct AgentListRow: View {
           .font(Typography.scaled(13, .medium, relativeTo: .footnote))
           .foregroundStyle(Palette.ink2)
       }
-    }
+    } }
   }
 }
 

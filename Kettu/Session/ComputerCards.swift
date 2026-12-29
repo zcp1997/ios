@@ -7,7 +7,8 @@ struct HostRequestCard: View {
   let entry: HostRequestEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry.subject {
     case .app(let name): AccessRequestCard(entry: entry, model: model, kind: .app(name))
     case .site(let origin): AccessRequestCard(entry: entry, model: model, kind: .site(origin))
@@ -30,7 +31,8 @@ private struct AccessRequestCard: View {
   @State private var answered = 0
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 7) {
         RequestHeading(agentId: model.agentId ?? "", text: heading)
@@ -112,7 +114,8 @@ private struct ComputerSetupCard: View {
   let model: SessionModel
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 12) {
         AskHeading(
@@ -122,9 +125,9 @@ private struct ComputerSetupCard: View {
           ))
         if !entry.steps.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(entry.steps.enumerated()), id: \.offset) { index, step in
+            ForEach(Array(entry.steps.enumerated()), id: \.offset) { index, step in WithPerceptionTracking {
               row(step, index: index)
-            }
+            } }
           }
           .padding(.leading, 29)
         }
@@ -188,7 +191,8 @@ struct HostRequestLine: View {
   let entry: HostRequestEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(mark, title, subject: subject, device: model.otherDevice(entry.device))
   }
 

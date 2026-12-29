@@ -10,7 +10,8 @@ struct ExternalFace: View {
   /// Nothing can be sent to the account now.
   var away = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Muse's mark is wide and low, so it needs more room to look as large.
     AgentMark(provider, size: size * (provider == .muse ? 0.7 : 0.62))
       .dynamicTypeSize(.large)
@@ -28,7 +29,8 @@ struct ExternalTile: View {
   var color: ExternalColor?
   let size: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size * 0.265, style: .continuous)
     ExternalFace(provider: provider, color: color, size: size)
       .clipShape(shape)
@@ -58,9 +60,10 @@ struct ExternalSwatches: View {
   /// Another tap on the picked one takes the color off.
   var optional = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 11) {
-      ForEach(ExternalColor.allCases, id: \.self) { one in
+      ForEach(ExternalColor.allCases, id: \.self) { one in WithPerceptionTracking {
         let on = one == color
         Button {
           color = on && optional ? nil : one
@@ -74,7 +77,7 @@ struct ExternalSwatches: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(one.name))
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
   }
 }

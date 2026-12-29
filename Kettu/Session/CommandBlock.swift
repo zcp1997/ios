@@ -54,7 +54,7 @@ enum ShellBlock {
 }
 
 /// The session's runs of reply blocks: which terminal each block went to, by its command.
-@Observable
+@Perceptible
 final class ReplyRuns {
   struct Run: Equatable {
     let terminalId: String
@@ -65,13 +65,13 @@ final class ReplyRuns {
 
   unowned let model: SessionModel
   /// Opens the session's terminal page on a terminal.
-  @ObservationIgnored var openTerminal: (String) -> Void = { _ in }
+  @PerceptionIgnored var openTerminal: (String) -> Void = { _ in }
   private(set) var runs: [String: Run] = [:]
   private(set) var starting: Set<String> = []
   private(set) var problems: [String: String] = [:]
-  @ObservationIgnored private var sawBusy: Set<String> = []
-  @ObservationIgnored private var seen: Set<String> = []
-  @ObservationIgnored private var watching = false
+  @PerceptionIgnored private var sawBusy: Set<String> = []
+  @PerceptionIgnored private var seen: Set<String> = []
+  @PerceptionIgnored private var watching = false
 
   init(model: SessionModel) {
     self.model = model
@@ -118,7 +118,7 @@ final class ReplyRuns {
   /// A run ends when its command leaves the terminal's foreground, it exits or it closes; watched
   /// here rather than by the block, which may be off screen.
   private func watch() {
-    withObservationTracking {
+    withPerceptionTracking {
       for run in runs.values where run.endedAt == nil {
         let info = terminals?.terminals(in: nil).first { $0.id == run.terminalId }
         _ = (info?.busy, info?.exitCode)
@@ -176,7 +176,8 @@ struct CodeFrame: View {
   var incomplete = false
   @Environment(\.replyRuns) private var runs
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let runs, let language = fence.language, fence.title == nil,
       ShellBlock.isCommand(language, onWindows: runs.onWindows)
     {
@@ -200,7 +201,8 @@ private struct CommandBlockView: View {
   @AppStorage(TextSizeChoice.codeKey) private var codeTextSize = TextSizeChoice.followsInterface
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let block = BlockCommand(code, language: language)
     let command = block.run ?? ""
     let lines = BlockCommand.lines(code, language: language)
@@ -210,14 +212,14 @@ private struct CommandBlockView: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 10) {
         VStack(alignment: .leading, spacing: 3) {
-          ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+          ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
             // A wrapped line goes on under the command, not under its `$`.
             HStack(alignment: .firstTextBaseline, spacing: 9) {
               if line.isPrompted { Text(verbatim: "$").foregroundStyle(.quaternary) }
               Text(verbatim: line.text)
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
-          }
+          } }
         }
         .font(Typography.codeMono(13.5, relativeTo: .footnote, traits: TextSizeChoice.effectiveTraits(codeTextSize)))
         .foregroundStyle(Palette.ink)
@@ -275,7 +277,7 @@ private struct CommandBlockView: View {
       }
       Rectangle().fill(Palette.primaryInk.opacity(0.25)).frame(width: 0.5, height: 16)
       Menu {
-        Section {
+        SwiftUI.Section {
           Button {
             Task { await runs.start(command, notify: true) }
           } label: {
@@ -289,7 +291,7 @@ private struct CommandBlockView: View {
             Text("In a new terminal, without telling \(agent)")
           }
         }
-        Section {
+        SwiftUI.Section {
           Button {
             Task { await runs.put(command) }
           } label: {
@@ -323,7 +325,8 @@ private struct RunState: View {
   let command: String
   let run: ReplyRuns.Run
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let info = runs.terminals?.terminals(in: nil).first { $0.id == run.terminalId }
     let name = info.map { runs.terminals?.name($0) ?? $0.title } ?? ""
     let phase: Phase =
@@ -341,12 +344,12 @@ private struct RunState: View {
           .lineLimit(1)
         case .running:
           ProgressView().controlSize(.mini)
-          TimelineView(.periodic(from: run.startedAt, by: 1)) { context in
+          TimelineView(.periodic(from: run.startedAt, by: 1)) { context in WithPerceptionTracking {
             Text(
               "\(Text("Running").fontWeight(.semibold)) \(Text(verbatim: Elapsed.text(context.date.timeIntervalSince(run.startedAt))).foregroundStyle(.secondary).monospacedDigit()) \(Text(verbatim: "·").foregroundStyle(.tertiary)) \(Text(verbatim: name).foregroundStyle(.secondary))"
             )
             .lineLimit(1)
-          }
+          } }
         case .ended:
           if let code = info?.exitCode {
             Image(icon: .terminal).font(Typography.icon(13)).foregroundStyle(.secondary)
@@ -415,7 +418,8 @@ struct RunNoticeChip: View {
   let host: HostModel
   @Environment(\.replyRuns) private var runs
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let lines = command.split(separator: "\n", omittingEmptySubsequences: false)
     let terminals = TerminalsModel.of(host)
     let alive = terminals?.terminals(in: nil).contains { $0.id == terminalId } == true

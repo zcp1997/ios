@@ -163,7 +163,8 @@ enum MarketTileArt {
 struct MarketRowMark: View {
   let art: MarketTileArt
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if case .glyph(let icon) = art {
       Image(icon: icon).font(Typography.icon(20)).foregroundStyle(Palette.iconInk).frame(width: 32)
         .accessibilityHidden(true)
@@ -179,15 +180,16 @@ struct MarketTile: View {
   var size = MarketTileSize.row
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
     Group {
       switch art {
       case .mark(let mark):
         ZStack {
-          ForEach(Array(mark.parts.enumerated()), id: \.offset) { _, part in
+          ForEach(Array(mark.parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
             VectorShape(path: part.path, viewBox: mark.viewBox).fill(part.fill ?? mark.ink ?? Color.primary)
-          }
+          } }
         }
         .frame(width: size.glyph * mark.scale, height: size.glyph * mark.scale)
         .frame(width: size.side, height: size.side)
@@ -241,7 +243,8 @@ private struct RemoteMarketTileImage: View {
   let size: MarketTileSize
   @State private var loaded: UIImage?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
     let resolved = loaded ?? MarketRemoteIconStore.shared.cached(for: url)
     Group {
@@ -269,7 +272,8 @@ private struct RemoteMarketTileImage: View {
 struct KettuPublisherMark: View {
   @ScaledMetric(relativeTo: .footnote) private var side: CGFloat = 15
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(.appIconPreviewKettu).resizable()
       .frame(width: side, height: side)
       .clipShape(RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
@@ -282,7 +286,8 @@ struct MarketKind: View {
   let text: String
   var icon: ImageResource?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     KindTag(Text(verbatim: text), icon: icon)
   }
 
@@ -314,7 +319,8 @@ struct MarketKind: View {
 struct MarketVerified: View {
   var size: CGFloat = 15
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .badgeCheck).font(Typography.icon(size)).foregroundStyle(Palette.control)
       .accessibilityLabel(Text("Official"))
   }
@@ -334,12 +340,13 @@ struct MarketFacts: View {
   var kettu = false
   let parts: [Text]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Where the row is too narrow, the last facts go before the publisher is cut.
     ViewThatFits(in: .horizontal) {
-      ForEach(Array(stride(from: parts.count, through: 1, by: -1)), id: \.self) { count in
+      ForEach(Array(stride(from: parts.count, through: 1, by: -1)), id: \.self) { count in WithPerceptionTracking {
         line(Array(parts.prefix(count))).fixedSize(horizontal: true, vertical: false)
-      }
+      } }
       line(Array(parts.prefix(1)))
     }
     .font(Typography.scaled(12.5, relativeTo: .caption))
@@ -351,10 +358,10 @@ struct MarketFacts: View {
     HStack(spacing: 5) {
       if let kind { kind }
       if kettu { KettuPublisherMark() }
-      ForEach(Array(shown.enumerated()), id: \.offset) { index, part in
+      ForEach(Array(shown.enumerated()), id: \.offset) { index, part in WithPerceptionTracking {
         if index > 0 { Text(verbatim: "·").foregroundStyle(Palette.faint) }
         part.lineLimit(1)
-      }
+      } }
     }
   }
 }
@@ -379,7 +386,8 @@ struct MarketRow<Facts: View, Trailing: View>: View {
   @ViewBuilder var facts: Facts
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: tight ? .center : .top, spacing: 12) {
       tile
       VStack(alignment: .leading, spacing: 0) {
@@ -387,7 +395,7 @@ struct MarketRow<Facts: View, Trailing: View>: View {
           Text(verbatim: title).font(Typography.scaled(15.5, .medium, relativeTo: .callout))
             .foregroundStyle(Palette.ink).lineLimit(1)
           if verified { MarketVerified() }
-          ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in tag }
+          ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in WithPerceptionTracking { tag } }
         }
         facts.padding(.top, 2.5)
         if let description, !description.isEmpty {
@@ -429,7 +437,8 @@ struct MarketCountHeader: View {
   var more = false
   var trailing: AnyView?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       title
       if let count {
@@ -456,18 +465,19 @@ struct MarketFold: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 10) {
         HStack(spacing: 3) {
-          ForEach(Array(tiles.prefix(3).enumerated()), id: \.offset) { _, art in
+          ForEach(Array(tiles.prefix(3).enumerated()), id: \.offset) { _, art in WithPerceptionTracking {
             MarketTile(art: art, size: .tiny)
-          }
+          } }
         }
         ViewThatFits(in: .horizontal) {
-          ForEach(Array(texts.enumerated()), id: \.offset) { index, text in
+          ForEach(Array(texts.enumerated()), id: \.offset) { index, text in WithPerceptionTracking {
             text.lineLimit(1).fixedSize(horizontal: index < texts.count - 1, vertical: false)
-          }
+          } }
         }
         .font(Typography.scaled(14.5, relativeTo: .subheadline))
         .foregroundStyle(Palette.ink2)
@@ -512,7 +522,8 @@ struct MarketFold: View {
 struct MarketCheckbox: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
     shape.fill(on ? Palette.control : .clear)
       .overlay {
@@ -530,7 +541,8 @@ struct MarketCheckbox: View {
 struct MarketNote: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(Typography.scaled(13.5, relativeTo: .footnote))
       .foregroundStyle(Palette.ink3)
@@ -545,7 +557,8 @@ struct MarketNote: View {
 struct MarketCheck: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: on ? .checkCircle : .circle)
       .font(Typography.icon(22))
       .foregroundStyle(on ? Palette.control : Palette.faint)
@@ -558,7 +571,8 @@ struct MarketPillButton: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       if busy { DotMatrix(phase: .chase, size: 14, tint: Palette.primaryInk).frame(minWidth: 34) } else { Text(title) }
     }
@@ -570,7 +584,8 @@ struct MarketPillButton: View {
 
 /// What ends the row of something that is installed.
 struct MarketInstalledLabel: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text("Installed").font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.ink3).fixedSize()
   }
 }
@@ -583,7 +598,8 @@ struct MarketBlueCapsuleButton: View {
   var disabled = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       if busy {
         DotMatrix(phase: .chase, size: 16, tint: Palette.primaryInk)
@@ -607,7 +623,8 @@ struct MarketGrayCapsuleButton: View {
   var disabled = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 7) {
         if let icon { Image(icon: icon).font(Typography.icon(16)) }
@@ -632,7 +649,8 @@ struct MarketDiscoverRow<Trailing: View>: View {
   var kindLabel: String?
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .center, spacing: 12) {
       MarketTile(art: art, size: .discover)
       VStack(alignment: .leading, spacing: 2) {
@@ -677,7 +695,8 @@ struct MarketGroupHeader<Trailing: View>: View {
   var count: Int?
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       title
       if let count {
@@ -694,7 +713,8 @@ struct MarketToastView: View {
   let toast: MarketToast
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let title = toast.title {
         glassToast(title: title)
@@ -770,7 +790,8 @@ struct MarketSheetHead: View {
   let title: String
   var note: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerBar(title: Text(title)).padding(.horizontal, -20)
       if let note {
@@ -787,13 +808,14 @@ struct MarketSheetHead: View {
 struct MarketSheetCard<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
           row.padding(.horizontal, 14)
-        }
+        } }
       }
     }
     .hairlineCard(radius: 14)
@@ -811,7 +833,8 @@ extension View {
 struct MarketBar<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) { content }
       .padding(8)
       .frame(minHeight: 56)
@@ -825,7 +848,8 @@ struct MarketBar<Content: View>: View {
 struct MarketBarMore: View {
   let items: () -> [PopItem]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: items) {
       Image(icon: .more).font(Typography.icon(20)).foregroundStyle(Palette.ink)
         .frame(width: 40, height: 40)

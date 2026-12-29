@@ -22,7 +22,8 @@ struct BotDeleteDrawer: View {
     host.requests(forBot: bot.id).count { $0.sessionId != nil }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Delete Bot"))
       Form {
@@ -140,9 +141,9 @@ struct BotDeleteDrawer: View {
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
       }
-      .sheet(item: $shareItem) { item in
+      .sheet(item: $shareItem) { item in WithPerceptionTracking {
         ActivityShareSheet(url: item.url)
-      }
+      } }
       .failureAlert($failure)
     }
     .toggleStyle(.soft)

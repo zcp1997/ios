@@ -45,7 +45,8 @@ struct AgentPage: View {
     accounts.first { $0.id == picked } ?? accounts.first { $0.id == agentId } ?? accounts.first
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let agent {
         page(agent)
@@ -246,7 +247,7 @@ struct AgentPage: View {
     let inUse = host.accountInUse(accounts)
     let several = accounts.count > 1
     return Section {
-      ForEach(accounts) { account in
+      ForEach(accounts) { account in WithPerceptionTracking {
         accountRow(account, inUse: account.id == inUse?.id, several: several)
           .contextMenu { accountMenu(account) }
         if account.id == agent.id {
@@ -255,7 +256,7 @@ struct AgentPage: View {
             AtLimitSummaryRow(host: host, agent: account)
           }
         }
-      }
+      } }
     } header: {
       SetHead(title: several ? Text("Accounts") : Text("Account"), count: several ? accounts.count : nil) {
         if ["claude-code", "codex", "deepseek"].contains(harness), let first = accounts.first {
@@ -768,16 +769,17 @@ private struct AgentLimits: View {
   let agent: AgentStatus
   @AppStorage(PlanLimitDisplayMode.storageKey) private var mode = PlanLimitDisplayMode.used
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let now = Date.now.timeIntervalSince1970 * 1000
     if !agent.isOff {
-      ForEach(host.planLimits(of: agent).cardWindows(now: now), id: \.limit.window) { window in
+      ForEach(host.planLimits(of: agent).cardWindows(now: now), id: \.limit.window) { window in WithPerceptionTracking {
         // Drawn again each minute, for the reset time and the pace.
-        TimelineView(.everyMinute) { context in
+        TimelineView(.everyMinute) { context in WithPerceptionTracking {
           row(window, now: context.date.timeIntervalSince1970 * 1000)
-        }
+        } }
         .formRowInsets(EdgeInsets(top: 11, leading: 14, bottom: 13, trailing: 14))
-      }
+      } }
     }
   }
 
@@ -931,7 +933,8 @@ struct AutoCompactPage: View {
 
   private var name: String { agent.harnessName ?? agent.name }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings {
         let models = settings.models ?? []
@@ -945,11 +948,11 @@ struct AutoCompactPage: View {
         }
         if !models.isEmpty {
           Section {
-            ForEach(own, id: \.model) { model in
+            ForEach(own, id: \.model) { model in WithPerceptionTracking {
               row(
                 CompactTarget(model: model.model, name: model.name ?? model.model, value: model.value),
                 other: model.other, settings)
-            }
+            } }
             let unset = models.filter { $0.value == nil && $0.other == nil }
             if !unset.isEmpty {
               PopButton {
@@ -1017,7 +1020,8 @@ private struct CompactValueDrawer: View {
   private var typed: Int? { CompactText.parse(text, unit: settings.unit) }
   private var valid: Bool { typed.map(settings.takes) ?? false }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text(verbatim: target.name))
       SetFieldCard {
@@ -1064,7 +1068,8 @@ private struct AntigravityCompactDrawer: View {
     typed.map(HostSettings.Harness.AutoCompactThreshold.range.contains) ?? false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Auto-compact at"))
       SetFieldCard {
@@ -1106,10 +1111,11 @@ struct OwnModelsPage: View {
   private var all: [String: [String]] { host.admin.settings?.workflow?.customModels ?? [:] }
   private var own: [String] { all[agent.id] ?? [] }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
-        ForEach(own, id: \.self) { id in
+        ForEach(own, id: \.self) { id in WithPerceptionTracking {
           SetRow(Text(verbatim: id), lead: .icon(.tag), mono: true) {
             Button {
               save(own.filter { $0 != id })
@@ -1122,7 +1128,7 @@ struct OwnModelsPage: View {
             .padding(.trailing, -10)
             .accessibilityLabel(Text("Remove \(id)"))
           }
-        }
+        } }
         Button {
           adding = true
         } label: {
@@ -1172,7 +1178,8 @@ private struct AgentProxyDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Proxy for \(agent.name)"))
       SetFieldCard {

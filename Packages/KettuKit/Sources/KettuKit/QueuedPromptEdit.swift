@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 
 /// A note on a quoted passage of a reply, held in the composer until the next message is sent.
 public struct PassageComment: Identifiable, Hashable, Sendable {
@@ -521,15 +521,15 @@ public enum QueueEditOutcome: Equatable, Sendable {
 /// - Validates non-text refs and attachment capacity before calling `sessions.unqueue`, so
 ///   unrestorable items are never dropped from the host queue.
 /// - Serializes concurrent Edit taps so a single item cannot be unqueued or restored twice.
-@Observable
+@Perceptible
 @MainActor
 public final class QueueEditCoordinator {
   /// Queue item ID currently awaiting `sessions.unqueue`, or `nil` when idle.
   public private(set) var inFlightItemId: String?
 
-  @ObservationIgnored private var localSnapshots: [String: LocalQueuedPromptSnapshot] = [:]
-  @ObservationIgnored private var snapshotOrder: [String] = []
-  @ObservationIgnored private var seenQueuedIds: Set<String> = []
+  @PerceptionIgnored private var localSnapshots: [String: LocalQueuedPromptSnapshot] = [:]
+  @PerceptionIgnored private var snapshotOrder: [String] = []
+  @PerceptionIgnored private var seenQueuedIds: Set<String> = []
   private static let maxTrackedSnapshots = 64
 
   public init() {}

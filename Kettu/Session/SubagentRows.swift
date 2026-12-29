@@ -55,7 +55,8 @@ struct SubagentStateMark: View {
   /// Whether the mark is a drawing rather than a symbol, which has a baseline of its own.
   private var drawn: Bool { state == .running || state == .waiting }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch state {
       case .running: DotMatrix(phase: .chase, size: size, live: live)
@@ -79,7 +80,8 @@ struct SubagentMark: View {
   let agentId: String
   var size: CGFloat = 18
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AgentMark(agentId, size: size)
       .agentDot(host.agents.first { $0.id == agentId }.flatMap(host.agentColor), size: max(7, size * 0.34))
   }
@@ -97,7 +99,8 @@ struct SubagentLine: View {
   var quiet = Palette.ink3
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 2) {
@@ -109,13 +112,13 @@ struct SubagentLine: View {
         // Alone, the last thing left is cut rather than gone.
         let least = model == nil && note == nil ? min(1, facts.count) : 0
         ViewThatFits(in: .horizontal) {
-          ForEach((least...facts.count).reversed(), id: \.self) { count in
+          ForEach((least...facts.count).reversed(), id: \.self) { count in WithPerceptionTracking {
             HStack(spacing: 0) {
               name
               if model != nil, count > 0 || note != nil { Text(verbatim: " \u{00B7} ") }
               rest(count).layoutPriority(model == nil ? 0 : 1)
             }
-          }
+          } }
         }
         .lineLimit(1)
       }
@@ -189,9 +192,10 @@ struct SubagentClock<Content: View>: View {
   let facts: SubagentFacts
   @ViewBuilder let content: (Date) -> Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if facts.state.isLive {
-      TimelineView(.periodic(from: facts.began, by: 1)) { context in content(context.date) }
+      TimelineView(.periodic(from: facts.began, by: 1)) { context in WithPerceptionTracking { content(context.date) } }
     } else {
       content(.now)
     }
@@ -207,7 +211,8 @@ struct SubagentRow: View {
   var markWidth: CGFloat = 20
   var title = Typography.scaled(15, .medium, relativeTo: .subheadline)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SubagentClock(facts: facts) { now in
       HStack(spacing: 11) {
         SubagentMark(host: facts.host, agentId: facts.summary.agentId, size: markSize).frame(width: markWidth)
@@ -232,7 +237,8 @@ struct SubagentTitle: View {
 
   init(_ title: String) { self.title = title }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: title)
       .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
       .multilineTextAlignment(.leading)

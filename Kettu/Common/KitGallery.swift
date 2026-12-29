@@ -12,7 +12,8 @@
     @State private var chip = 0
     @State private var search = ""
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           Text(verbatim: "DESIGN LANGUAGE")
@@ -60,7 +61,7 @@
         heading("Colors")
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4), spacing: 12)
         {
-          ForEach(swatches, id: \.0) { name, color in
+          ForEach(swatches, id: \.0) { name, color in WithPerceptionTracking {
             VStack(alignment: .leading, spacing: 4) {
               RoundedRectangle(cornerRadius: 10, style: .continuous).fill(color)
                 .overlay(
@@ -69,7 +70,7 @@
                 .frame(height: 40)
               Text(verbatim: name).font(Typography.pill).foregroundStyle(Palette.ink3).lineLimit(1)
             }
-          }
+          } }
         }
       }
     }
@@ -101,19 +102,19 @@
           .branch, .pr, .sideChat, .flowchart, .shield, .speed,
         ]
         HStack(spacing: 0) {
-          ForEach(Array(first.enumerated()), id: \.offset) { _, icon in
+          ForEach(Array(first.enumerated()), id: \.offset) { _, icon in WithPerceptionTracking {
             Image(icon: icon).font(Typography.icon(18)).foregroundStyle(Palette.iconInk).frame(maxWidth: .infinity)
-          }
+          } }
         }
         .padding(.vertical, 12)
         .kitCard(padding: nil)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 14) {
-          ForEach(KitGalleryIcons.all, id: \.0) { name, icon in
+          ForEach(KitGalleryIcons.all, id: \.0) { name, icon in WithPerceptionTracking {
             VStack(spacing: 4) {
               Image(icon: icon).font(Typography.icon(22)).foregroundStyle(Palette.ink)
               Text(verbatim: name).font(.system(size: 9)).foregroundStyle(Palette.ink3).lineLimit(1)
             }
-          }
+          } }
         }
         .padding(.top, 16)
         HStack(spacing: 12) {
@@ -144,7 +145,7 @@
       VStack(alignment: .leading, spacing: 0) {
         heading("Agent marks")
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 14) {
-          ForEach(MarkArt.harnesses, id: \.self) { harness in
+          ForEach(MarkArt.harnesses, id: \.self) { harness in WithPerceptionTracking {
             VStack(spacing: 5) {
               HStack(spacing: 6) {
                 AgentMark(harness, size: 22)
@@ -152,7 +153,7 @@
               }
               Text(verbatim: harness).font(.system(size: 9)).foregroundStyle(Palette.ink3).lineLimit(1)
             }
-          }
+          } }
         }
         .padding(.vertical, 14)
         .kitCard(padding: nil)
@@ -302,9 +303,9 @@
         .kitCard(padding: nil)
         Segmented(selection: $segment, options: [0, 1, 2]) { Text(verbatim: ["Low", "Medium", "High"][$0]) }
         HStack(spacing: 8) {
-          ForEach(0..<3) { index in
+          ForEach(0..<3) { index in WithPerceptionTracking {
             FilterChip(title: Text(verbatim: ["All", "Documents", "Slides"][index]), on: chip == index) { chip = index }
-          }
+          } }
         }
         HStack(spacing: 8) {
           Tile(icon: .terminal)

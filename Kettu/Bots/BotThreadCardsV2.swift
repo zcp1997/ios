@@ -21,9 +21,10 @@ struct BotReceiptCard: View {
   @Environment(AppModel.self) private var app
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotJobsCard(title: Text("Handed out \(entry.jobs.count)")) {
-      ForEach(Array(entry.jobs.enumerated()), id: \.offset) { index, job in
+      ForEach(Array(entry.jobs.enumerated()), id: \.offset) { index, job in WithPerceptionTracking {
         if index > 0 { Rectangle().fill(Palette.lineSubtle).frame(height: 1) }
         Button {
           open(job)
@@ -33,7 +34,7 @@ struct BotReceiptCard: View {
             agentId: job.agentId, place: place(job), written: job.status)
         }
         .buttonStyle(.plain)
-      }
+      } }
     }
   }
 
@@ -77,7 +78,8 @@ struct BotDeliveryCard: View {
     entry.targetHostId.flatMap { app.host($0) } ?? (entry.targetHostId == nil ? model.host : nil)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let delivery = liveDelivery
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
@@ -140,7 +142,8 @@ struct BotNoticeCard: View {
   @Environment(AppModel.self) private var app
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let live = model.host.botRequest(entry.requestId)
     let status = live?.status ?? entry.job.status
     let badge = BotV2Labels.requestStatusLabel(status)
@@ -242,7 +245,8 @@ struct BotEventLine: View {
   let entry: BotEventEntry
   let clock: HostClock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       .quiet(entry.event == .paused ? .pause : .play),
       entry.event == .paused
@@ -264,7 +268,8 @@ private struct BotAskCard<Answers: View>: View {
   @ViewBuilder let answers: Answers
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .top, spacing: 10) {
@@ -301,7 +306,8 @@ struct BotHandoffMark: View {
   let host: HostModel
   let size: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot = host.bot(handoff.botId) {
       BotAvatarView(
         avatar: bot.avatar, size: size, host: host, botId: bot.id, fallbackName: bot.name, ground: Palette.card,
@@ -321,7 +327,8 @@ struct BotHandoffWords: View {
 
   private static let long = 900
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let words = VisibleText.marked(handoff.text)
     let cut = !whole && words.count > Self.long
     VStack(alignment: .leading, spacing: 10) {
@@ -362,7 +369,8 @@ private struct BotHandoffAskCard: View {
   @State private var busy = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .top, spacing: 10) {
@@ -429,7 +437,8 @@ struct BotTargetAccessCard: View {
   let entry: BotTargetAccessEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let handoff = entry.handoff {
       BotHandoffAskCard(entry: entry, handoff: handoff, model: model)
     } else {
@@ -473,7 +482,8 @@ private struct BotPlaceAccessCard: View {
     return Text(verbatim: "\(entry.hostName) · \(BotDisplay.compactPath(path))")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotAskCard(
       icon: entry.registerProjectOnly ? .folderAdd : entry.requestedProjectPath == nil ? .computer : .folder,
       title: title, place: place, reason: entry.reason
@@ -556,7 +566,8 @@ private struct BotPlaceAccessCard: View {
 struct BotTargetAccessLine: View {
   let entry: BotTargetAccessEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let handoff = entry.handoff { handed(handoff) } else { place }
   }
 
@@ -619,7 +630,8 @@ struct BotSshAccessCard: View {
     _chosenLevel = State(initialValue: entry.level)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let server = entry.alias.isEmpty ? entry.endpoint : entry.alias
     BotAskCard(
       icon: .server, title: Text("Let it use SSH on \(server)?"),
@@ -660,7 +672,8 @@ struct BotSshAccessCard: View {
 struct BotSshAccessLine: View {
   let entry: BotSshAccessEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let server = entry.alias.isEmpty ? entry.endpoint : entry.alias
     switch entry.outcome {
     case .allowed(let permanent, let level):
@@ -688,7 +701,8 @@ struct BotChannelReplyCard: View {
   @State private var busy = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 7) {
         Image(icon: .reply).font(Typography.icon(15)).foregroundStyle(Palette.att)
@@ -777,7 +791,8 @@ private struct BotReplyEditor: View {
   let send: (String) -> Void
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Edit reply")) {
         Button("Send") {
@@ -802,7 +817,8 @@ private struct BotReplyEditor: View {
 struct BotChannelReplyLine: View {
   let entry: BotChannelReplyEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let whereName = entry.chatTitle ?? entry.channelTitle
     let text: String =
       switch entry.state {
@@ -864,7 +880,8 @@ struct BotWorkRequestCard: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if entry.waits, let perm = entry.permission, usesNativeCompoundCard(perm) {
       let tool = entry.syntheticToolEntry
       VStack(alignment: .leading, spacing: 6) {
@@ -972,7 +989,7 @@ struct BotWorkRequestCard: View {
           VStack(spacing: 8) {
             if !standardOptions.isEmpty {
               HStack(spacing: 8) {
-                ForEach(standardOptions.prefix(3)) { option in
+                ForEach(standardOptions.prefix(3)) { option in WithPerceptionTracking {
                   Button {
                     answer(perm, option, subject)
                   } label: {
@@ -980,7 +997,7 @@ struct BotWorkRequestCard: View {
                   }
                   .buttonStyle(.secondary(.regular, fill: true))
                   .disabled(!model.host.state.isConnected)
-                }
+                } }
               }
             }
             if let botMcpOption {
@@ -1108,7 +1125,8 @@ struct BotWorkPermissionEntryView: View {
 
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let context = BotWorkApprovalContext.resolve(model: model, app: app)
     switch context.route {
     case .direct:
@@ -1172,7 +1190,8 @@ struct BotWorkReadOnlyPermissionCard: View {
     forceFallbackBanner || workRequest?.status == .waitingUser || workRequest?.status == .approvalTimeout
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 9) {
       HStack(spacing: 8) {
         if escalated {
@@ -1277,7 +1296,8 @@ struct BotWorkReadOnlyBar: View {
     session.status == .running || session.status == .starting || session.status == .awaitingPermission
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .top, spacing: 8) {

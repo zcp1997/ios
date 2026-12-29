@@ -47,7 +47,8 @@ struct ExternalComposerControls: View {
   let choosePhotos: @MainActor () -> Void
   let takePhoto: @MainActor () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if provider.abilities.images {
       PopButton(items: {
         [
@@ -84,7 +85,8 @@ struct ExternalComposerControls: View {
 struct ComposerRefusal: View {
   let words: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: words)
       .font(Typography.facts)
       .foregroundStyle(Palette.danger)

@@ -17,7 +17,8 @@ private struct McpPickRow: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       if !add {
         Button {
@@ -44,7 +45,7 @@ private struct McpPickRow: View {
         }
         if row.differentKeys.isEmpty {
           VStack(alignment: .leading, spacing: 3) {
-            ForEach(row.sources) { source in sourceLine(source) }
+            ForEach(row.sources) { source in WithPerceptionTracking { sourceLine(source) } }
           }
         }
         if row.differentKeys.isEmpty, row.sources.contains(where: { !$0.keys.isEmpty }), !add {
@@ -110,7 +111,7 @@ private struct McpPickRow: View {
   /// Whose values it takes (`.pickbox`), a file Kettu has already or the other copy took disabled.
   private var pickbox: some View {
     VStack(spacing: 0) {
-      ForEach(Array(row.sources.enumerated()), id: \.element.id) { index, source in
+      ForEach(Array(row.sources.enumerated()), id: \.element.id) { index, source in WithPerceptionTracking {
         if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 40) }
         let blocked = McpImportPlan.blocked(source, for: pick, among: picks)
         let on = pick.sourceId == source.id
@@ -152,7 +153,7 @@ private struct McpPickRow: View {
         .opacity(blocked ? 0.45 : 1)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-      }
+      } }
     }
     .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
   }
@@ -163,7 +164,8 @@ struct McpSourceMark: View {
   let source: McpDiscoverySource
   var size: CGFloat = 13
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let agentId = source.agentId {
       AgentMark(agentId, size: size)
     } else if source.app == "Claude Desktop" {
@@ -183,7 +185,8 @@ struct McpAgentsMenu: View {
   /// Only a chevron, where the row already says who gets it.
   var bare = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton {
       model.agents.map { agent in
         let on = agents.includes(agent.id)
@@ -249,7 +252,8 @@ struct McpImportSheet: View {
     return given.map { id in all.filter { $0.id == id } } ?? all
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let keptNames = model.kept?.mcp.map(\.name) ?? []
     let choices = McpImportPlan.choices(picks, add: false, keptNames: keptNames)
     let selected = picks.filter(\.checked).count
@@ -259,13 +263,13 @@ struct McpImportSheet: View {
       Form {
         if !picks.isEmpty {
           Section {
-            ForEach($picks) { $pick in
-              if let row = rows.first(where: { $0.id == pick.rowId }) {
+            ForEach($picks) { pick in WithPerceptionTracking {
+              if let row = rows.first(where: { $0.id == pick.wrappedValue.rowId }) {
                 McpPickRow(
-                  model: model, row: row, pick: $pick, picks: picks, add: false,
-                  addCopy: copyAction(row, pick))
+                  model: model, row: row, pick: pick, picks: picks, add: false,
+                  addCopy: copyAction(row, pick.wrappedValue))
               }
-            }
+            } }
           } header: {
             HStack {
               CountedHeader(title: Text("Not in Kettu yet"), count: picks.count)
@@ -324,7 +328,7 @@ struct McpImportSheet: View {
     let rows = (library.discovery?.servers ?? []).filter { !$0.existing.isEmpty && !picks.map(\.rowId).contains($0.id) }
     if !rows.isEmpty {
       Section {
-        ForEach(rows) { row in
+        ForEach(rows) { row in WithPerceptionTracking {
           HStack(spacing: 11) {
             McpTiles.found(name: row.name, spec: row.spec, size: .small)
             VStack(alignment: .leading, spacing: 1) {
@@ -340,7 +344,7 @@ struct McpImportSheet: View {
               }
             }
           }
-        }
+        } }
       } header: {
         CountedHeader(title: Text("Already in Kettu"), count: rows.count)
       }
@@ -351,7 +355,7 @@ struct McpImportSheet: View {
     let errors = library.discovery?.errors ?? []
     if !errors.isEmpty {
       Section {
-        ForEach(Array(errors.enumerated()), id: \.offset) { _, error in
+        ForEach(Array(errors.enumerated()), id: \.offset) { _, error in WithPerceptionTracking {
           let owner = McpWords.owner(agentId: error.source.agentId, app: error.source.app, host: model.host)
           McpLine(
             icon: .alertCircle,
@@ -360,7 +364,7 @@ struct McpImportSheet: View {
           ) {
             McpCopyPath(path: error.source.path) { model.show($0) }
           }
-        }
+        } }
       } header: {
         CountedHeader(title: Text("Couldn’t read"), count: errors.count)
       }
@@ -413,7 +417,8 @@ struct McpAddSheet: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let keptNames = model.kept?.mcp.map(\.name) ?? []
     let choices = text == read && !bad ? McpImportPlan.choices(picks, add: true, keptNames: keptNames) : nil
     NavigationStack {
@@ -440,11 +445,11 @@ struct McpAddSheet: View {
             }
           }
         }
-        ForEach($picks) { $pick in
-          if let row = rows.first(where: { $0.id == pick.rowId }) {
-            willAdd(row, pick: $pick)
+        ForEach($picks) { pick in WithPerceptionTracking {
+          if let row = rows.first(where: { $0.id == pick.wrappedValue.rowId }) {
+            willAdd(row, pick: pick)
           }
-        }
+        } }
         if failed {
           Section {
             Text("Could not save the selected servers. Review their sources and names, then try again.")
@@ -533,7 +538,7 @@ struct McpAddSheet: View {
       if !values.isEmpty {
         field(Text(remote ? "HTTP headers" : "Environment variables")) {
           VStack(alignment: .leading, spacing: 2) {
-            ForEach(values, id: \.self) { name in
+            ForEach(values, id: \.self) { name in WithPerceptionTracking {
               HStack {
                 Text(verbatim: name).font(Typography.mono(14, relativeTo: .subheadline, weight: .medium))
                   .kerning(-0.28).lineLimit(1)
@@ -541,7 +546,7 @@ struct McpAddSheet: View {
                 Text(verbatim: "•••••• · keychain").font(Typography.mono(12.5, relativeTo: .caption))
                   .foregroundStyle(Palette.ink3)
               }
-            }
+            } }
           }
         }
       }

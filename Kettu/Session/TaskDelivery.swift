@@ -11,7 +11,8 @@ struct TaskDeliveryBlock: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       head
@@ -97,7 +98,8 @@ private struct TaskDeliveryWritten: View {
   private var host: HostModel { model.host }
   private var agent: String { host.agentName(written.agentId) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("\(agent) wrote this workflow for this task, and it worked:")
         .threadFont(14, relativeTo: .callout)

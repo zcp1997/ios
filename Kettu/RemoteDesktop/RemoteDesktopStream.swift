@@ -1,6 +1,6 @@
 import AVFoundation
 import KettuKit
-import Observation
+import Perception
 import UIKit
 
 /// Quick keyboard macros offered in the Remote Desktop floating toolbar.
@@ -25,7 +25,7 @@ enum RemoteDesktopMacro: String, CaseIterable, Identifiable {
 ///   key, and text edges fire-and-forget with zero drop.
 /// - Negotiates `localCursor` and tracks E2E RTT (`session.ping`/`pong`) and `session.stats` for
 ///   the Diagnostics HUD.
-@Observable
+@Perceptible
 final class RemoteDesktopStream {
   struct RestrictionInfo: Equatable {
     let officialRelayRestricted: Bool
@@ -69,7 +69,7 @@ final class RemoteDesktopStream {
   ]
 
   let host: HostModel
-  @ObservationIgnored let decoder = DeviceDecoder()
+  @PerceptionIgnored let decoder = DeviceDecoder()
 
   private(set) var phase: Phase = .connecting
   private(set) var routeKind: RemoteDesktopRouteKind?
@@ -105,45 +105,45 @@ final class RemoteDesktopStream {
   /// Read-only touch lock toggled from the toolbar (separate from another device holding control).
   private(set) var touchLocked = false
 
-  @ObservationIgnored private let client: RemoteDesktopClient
-  @ObservationIgnored private var binarySession: RemoteDesktopBinarySession?
-  @ObservationIgnored private var binaryTask: Task<Void, Never>?
-  @ObservationIgnored private var usingLegacyRpc = false
-  @ObservationIgnored private var messagesTask: Task<Void, Never>?
-  @ObservationIgnored private var openTask: Task<Void, Never>?
-  @ObservationIgnored private var ackTask: Task<Void, Never>?
-  @ObservationIgnored private var inputTask: Task<Void, Never>?
-  @ObservationIgnored private var binaryInputFlushTask: Task<Void, Never>?
-  @ObservationIgnored private var cursorReconcileTask: Task<Void, Never>?
-  @ObservationIgnored private var displaySwitchTask: Task<Void, Never>?
-  @ObservationIgnored private var pingTask: Task<Void, Never>?
-  @ObservationIgnored private var p2pReconnectTask: Task<Void, Never>?
-  @ObservationIgnored private var firstFrameWatchdogTask: Task<Void, Never>?
-  @ObservationIgnored private var briefNoticeTask: Task<Void, Never>?
-  @ObservationIgnored private var openBuffer = RemoteDesktopOpenEventBuffer()
-  @ObservationIgnored private var gate = RemoteDesktopFrameGate()
-  @ObservationIgnored private var acks = RemoteDesktopAcks()
-  @ObservationIgnored private var ackScheduler = RemoteDesktopReceiveAckScheduler()
-  @ObservationIgnored private var inputs = RemoteDesktopInputQueue()
-  @ObservationIgnored private var clipboard = RemoteDesktopClipboardShare()
-  @ObservationIgnored private var sharesClipboard = false
-  @ObservationIgnored private var started = false
-  @ObservationIgnored private var sceneActive = true
-  @ObservationIgnored private var pausedByScene = false
-  @ObservationIgnored private var resumingConnection = false
-  @ObservationIgnored private var generation = 0
-  @ObservationIgnored private var displayGeneration = 0
-  @ObservationIgnored private var p2pReconnectAttempt = 0
-  @ObservationIgnored private var nextPingId = 1
-  @ObservationIgnored private var pendingJpegDecodes = 0
-  @ObservationIgnored private var latestJpegSeq = 0
-  @ObservationIgnored private var lastRecovery: ContinuousClock.Instant?
-  @ObservationIgnored private var leftButtonHeld = false
+  @PerceptionIgnored private let client: RemoteDesktopClient
+  @PerceptionIgnored private var binarySession: RemoteDesktopBinarySession?
+  @PerceptionIgnored private var binaryTask: Task<Void, Never>?
+  @PerceptionIgnored private var usingLegacyRpc = false
+  @PerceptionIgnored private var messagesTask: Task<Void, Never>?
+  @PerceptionIgnored private var openTask: Task<Void, Never>?
+  @PerceptionIgnored private var ackTask: Task<Void, Never>?
+  @PerceptionIgnored private var inputTask: Task<Void, Never>?
+  @PerceptionIgnored private var binaryInputFlushTask: Task<Void, Never>?
+  @PerceptionIgnored private var cursorReconcileTask: Task<Void, Never>?
+  @PerceptionIgnored private var displaySwitchTask: Task<Void, Never>?
+  @PerceptionIgnored private var pingTask: Task<Void, Never>?
+  @PerceptionIgnored private var p2pReconnectTask: Task<Void, Never>?
+  @PerceptionIgnored private var firstFrameWatchdogTask: Task<Void, Never>?
+  @PerceptionIgnored private var briefNoticeTask: Task<Void, Never>?
+  @PerceptionIgnored private var openBuffer = RemoteDesktopOpenEventBuffer()
+  @PerceptionIgnored private var gate = RemoteDesktopFrameGate()
+  @PerceptionIgnored private var acks = RemoteDesktopAcks()
+  @PerceptionIgnored private var ackScheduler = RemoteDesktopReceiveAckScheduler()
+  @PerceptionIgnored private var inputs = RemoteDesktopInputQueue()
+  @PerceptionIgnored private var clipboard = RemoteDesktopClipboardShare()
+  @PerceptionIgnored private var sharesClipboard = false
+  @PerceptionIgnored private var started = false
+  @PerceptionIgnored private var sceneActive = true
+  @PerceptionIgnored private var pausedByScene = false
+  @PerceptionIgnored private var resumingConnection = false
+  @PerceptionIgnored private var generation = 0
+  @PerceptionIgnored private var displayGeneration = 0
+  @PerceptionIgnored private var p2pReconnectAttempt = 0
+  @PerceptionIgnored private var nextPingId = 1
+  @PerceptionIgnored private var pendingJpegDecodes = 0
+  @PerceptionIgnored private var latestJpegSeq = 0
+  @PerceptionIgnored private var lastRecovery: ContinuousClock.Instant?
+  @PerceptionIgnored private var leftButtonHeld = false
   /// Synchronizes the virtual trackpad cursor with authoritative host `cursor.state` events.
-  @ObservationIgnored private var cursorSync = RemoteDesktopTrackpadCursorSync()
-  @ObservationIgnored private var recentFrameTimes: [ContinuousClock.Instant] = []
-  @ObservationIgnored private var recentByteSamples: [(ContinuousClock.Instant, Int)] = []
-  @ObservationIgnored private var recentIdrTimes: [ContinuousClock.Instant] = []
+  @PerceptionIgnored private var cursorSync = RemoteDesktopTrackpadCursorSync()
+  @PerceptionIgnored private var recentFrameTimes: [ContinuousClock.Instant] = []
+  @PerceptionIgnored private var recentByteSamples: [(ContinuousClock.Instant, Int)] = []
+  @PerceptionIgnored private var recentIdrTimes: [ContinuousClock.Instant] = []
 
   init(host: HostModel) {
     self.host = host

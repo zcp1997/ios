@@ -4,16 +4,19 @@ import UIKit
 
 /// Custom trait bumped whenever the active iOS color theme changes so UIKit and SwiftUI resolve
 /// every dynamic `Palette` color again without restarting the app.
+@available(iOS 17.0, *)
 nonisolated struct KettuThemeGenerationTrait: UITraitDefinition {
   static let defaultValue = 0
 }
 
 /// Custom trait marking trust and security surfaces (pairing, sign-in, destructive recovery)
 /// so they always render with the built-in Kettu palette following color mode only.
+@available(iOS 17.0, *)
 nonisolated struct KettuProtectedSurfaceTrait: UITraitDefinition {
   static let defaultValue = false
 }
 
+@available(iOS 17.0, *)
 private struct KettuProtectedSurfaceKey: UITraitBridgedEnvironmentKey {
   static let defaultValue = false
 
@@ -28,15 +31,53 @@ private struct KettuProtectedSurfaceKey: UITraitBridgedEnvironmentKey {
 
 extension EnvironmentValues {
   var kettuProtectedSurface: Bool {
-    get { self[KettuProtectedSurfaceKey.self] }
-    set { self[KettuProtectedSurfaceKey.self] = newValue }
+    get {
+      if #available(iOS 17.0, *) { self[KettuProtectedSurfaceKey.self] } else { self[PlainProtectedSurfaceKey.self] }
+    }
+    set {
+      if #available(iOS 17.0, *) {
+        self[KettuProtectedSurfaceKey.self] = newValue
+      } else {
+        self[PlainProtectedSurfaceKey.self] = newValue
+      }
+    }
+  }
+}
+
+/// iOS 16 has no traits of an app's own, so there the mark reaches SwiftUI alone.
+private struct PlainProtectedSurfaceKey: EnvironmentKey {
+  static let defaultValue = false
+}
+
+/// Puts the theme aside while a protected surface is on screen on iOS 16, whose colors cannot tell
+/// which surface asks for them.
+private struct ProtectedSurfaceStage: ViewModifier {
+  let active: Bool
+  @State private var held = false
+
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    content
+      .onAppear { hold(active) }
+      .onDisappear { hold(false) }
+      .onChange(of: active, perform: { hold($0) })
+  }
+
+  private func hold(_ now: Bool) {
+    guard now != held else { return }
+    held = now
+    PaletteThemeOverrides.shared.putAside(now)
   }
 }
 
 extension View {
   /// Marks a trust or security surface so theme colors, radii, and backgrounds are bypassed.
-  func kettuProtectedSurface(_ active: Bool = true) -> some View {
-    environment(\.kettuProtectedSurface, active)
+  @ViewBuilder func kettuProtectedSurface(_ active: Bool = true) -> some View {
+    if #available(iOS 17.0, *) {
+      environment(\.kettuProtectedSurface, active)
+    } else {
+      environment(\.kettuProtectedSurface, active).modifier(ProtectedSurfaceStage(active: active))
+    }
   }
 }
 
@@ -101,6 +142,32 @@ nonisolated final class PaletteThemeOverrides: @unchecked Sendable {
   private var dark: [String: RGBA] = [:]
   private var lightRadii: Radii = .builtIn
   private var darkRadii: Radii = .builtIn
+  /// How many protected surfaces are on screen, counted on iOS 16 alone.
+  private var protectedSurfaces = 0
+
+  /// Told on the main actor when the theme was put aside for a protected surface or came back.
+  static let putAsideChanged = Notification.Name("sh.kettu.ios.theme.putAside")
+
+  @MainActor func putAside(_ now: Bool) {
+    lock.lock()
+    let before = protectedSurfaces > 0
+    protectedSurfaces = max(0, protectedSurfaces + (now ? 1 : -1))
+    let changed = before != (protectedSurfaces > 0)
+    lock.unlock()
+    if changed { NotificationCenter.default.post(name: Self.putAsideChanged, object: nil) }
+  }
+
+  /// Whether what these traits are for keeps Kettu's own colors. Reading the theme's trait has
+  /// iOS 17 resolve the color again when the theme changes.
+  func isProtected(_ traits: UITraitCollection) -> Bool {
+    if #available(iOS 17.0, *) {
+      _ = traits[KettuThemeGenerationTrait.self]
+      return traits[KettuProtectedSurfaceTrait.self]
+    }
+    lock.lock()
+    defer { lock.unlock() }
+    return protectedSurfaces > 0
+  }
 
   private init() {
     if let data = UserDefaults.standard.data(forKey: Self.storageKey),
@@ -468,9 +535,8 @@ nonisolated extension Color {
   fileprivate init(tokens: [String], light: UInt32, _ lightOpacity: Double, dark: UInt32, _ darkOpacity: Double) {
     self.init(
       uiColor: UIColor { @Sendable traits in
-        _ = traits[KettuThemeGenerationTrait.self]
         let isDark = traits.userInterfaceStyle == .dark
-        if !traits[KettuProtectedSurfaceTrait.self],
+        if !PaletteThemeOverrides.shared.isProtected(traits),
           let override = PaletteThemeOverrides.shared.override(for: tokens, dark: isDark)
         {
           return override.uiColor
@@ -495,9 +561,8 @@ nonisolated extension Color {
   ) {
     self.init(
       uiColor: UIColor { @Sendable traits in
-        _ = traits[KettuThemeGenerationTrait.self]
         let isDark = traits.userInterfaceStyle == .dark
-        if !traits[KettuProtectedSurfaceTrait.self],
+        if !PaletteThemeOverrides.shared.isProtected(traits),
           let override = PaletteThemeOverrides.shared.override(for: tokens, dark: isDark)
         {
           return override.withAlpha(isDark ? darkAlpha : lightAlpha)

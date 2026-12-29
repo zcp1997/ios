@@ -64,7 +64,8 @@ struct PluginPanelView: View {
     plugin?.state == .needsSetup
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if needsSetup, let plugin {
         needsSetupView(plugin)
@@ -110,7 +111,7 @@ struct PluginPanelView: View {
         }
       }
     }
-    .navigationDestination(item: $pushedTarget) { next in
+    .navigationDestination(item: $pushedTarget) { next in WithPerceptionTracking {
       PluginPanelView(
         host: host,
         pluginId: pluginId,
@@ -118,12 +119,12 @@ struct PluginPanelView: View {
         params: next.params,
         parentTitle: viewTitle
       )
-    }
-    .navigationDestination(isPresented: $openingPluginSettings) {
+    } }
+    .navigationDestination(isPresented: $openingPluginSettings) { WithPerceptionTracking {
       if let plugin {
         PluginDestination(model: MarketplaceModel.of(host), plugin: plugin)
       }
-    }
+    } }
     .alert(
       pendingConfirm?.action.label ?? "",
       isPresented: Binding(get: { pendingConfirm != nil }, set: { if !$0 { pendingConfirm = nil } })
@@ -184,12 +185,12 @@ struct PluginPanelView: View {
             PanelEmpty(icon: .list, title: Text(verbatim: emptyTitle), detail: Text(verbatim: emptyDetail))
           } else {
             LazyVStack(spacing: 0) {
-              ForEach(Array(list.rows.enumerated()), id: \.element.id) { index, row in
+              ForEach(Array(list.rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
                 if index > 0 {
                   Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 48)
                 }
                 pluginRowView(row)
-              }
+              } }
             }
             if list.truncated == true {
               Text("Showing the first \(list.rows.count) items.")
@@ -294,9 +295,9 @@ struct PluginPanelView: View {
           }
           if let badges = row.badges, !badges.isEmpty {
             HStack(spacing: 6) {
-              ForEach(Array(badges.enumerated()), id: \.offset) { _, badge in
+              ForEach(Array(badges.enumerated()), id: \.offset) { _, badge in WithPerceptionTracking {
                 Pill(Text(verbatim: badge.text), tone: PluginViewIconMapper.tone(for: badge.parsedTone))
-              }
+              } }
             }
             .padding(.top, 2)
           }
@@ -323,7 +324,7 @@ struct PluginPanelView: View {
     .disabled(primaryAction == nil || primaryAction?.disabled == true)
     .contextMenu {
       if let actions = row.actions, !actions.isEmpty {
-        ForEach(actions) { action in
+        ForEach(actions) { action in WithPerceptionTracking {
           Button(role: action.destructive == true ? .destructive : nil) {
             trigger(action, rowId: row.id)
           } label: {
@@ -334,7 +335,7 @@ struct PluginPanelView: View {
             }
           }
           .disabled(action.disabled == true)
-        }
+        } }
       }
     }
   }
@@ -368,15 +369,15 @@ struct PluginPanelView: View {
 
         if let badges = detail.badges, !badges.isEmpty {
           MarketFlow(spacing: 6) {
-            ForEach(Array(badges.enumerated()), id: \.offset) { _, badge in
+            ForEach(Array(badges.enumerated()), id: \.offset) { _, badge in WithPerceptionTracking {
               Pill(Text(verbatim: badge.text), tone: PluginViewIconMapper.tone(for: badge.parsedTone))
-            }
+            } }
           }
         }
 
         if let fields = detail.fields, !fields.isEmpty {
           VStack(spacing: 0) {
-            ForEach(Array(fields.enumerated()), id: \.offset) { idx, field in
+            ForEach(Array(fields.enumerated()), id: \.offset) { idx, field in WithPerceptionTracking {
               if idx > 0 {
                 Rectangle().fill(Palette.lineSubtle).frame(height: 0.5)
               }
@@ -396,7 +397,7 @@ struct PluginPanelView: View {
                   .textSelection(.enabled)
               }
               .padding(.vertical, 10)
-            }
+            } }
           }
           .padding(.top, 2)
         }
@@ -421,7 +422,7 @@ struct PluginPanelView: View {
 
   private func detailGlassActionBar(_ actions: [PluginViewAction]) -> some View {
     HStack(spacing: 8) {
-      ForEach(actions.prefix(3)) { action in
+      ForEach(actions.prefix(3)) { action in WithPerceptionTracking {
         Button {
           trigger(action, rowId: nil)
         } label: {
@@ -444,7 +445,7 @@ struct PluginPanelView: View {
           )
         )
         .disabled(action.disabled == true || runningActionId != nil)
-      }
+      } }
     }
     .padding(8)
     .kettuGlass(in: Capsule(), fallback: .surface)
@@ -459,9 +460,9 @@ struct PluginPanelView: View {
   private func formView(_ form: PluginFormContent) -> some View {
     Form {
       Section {
-        ForEach(form.fields) { field in
+        ForEach(form.fields) { field in WithPerceptionTracking {
           formFieldRow(field)
-        }
+        } }
       }
       Section {
         Button {
@@ -514,9 +515,9 @@ struct PluginPanelView: View {
           set: { formValues[key] = .string($0) }
         )
       ) {
-        ForEach(options, id: \.value) { option in
+        ForEach(options, id: \.value) { option in WithPerceptionTracking {
           Text(verbatim: option.label).tag(option.value)
-        }
+        } }
       }
     case .text(let key, let label, let description, let defaultValue, let placeholder, _, _):
       VStack(alignment: .leading, spacing: 4) {
@@ -551,7 +552,7 @@ struct PluginPanelView: View {
             .padding(.top, 12)
         }
         VStack(spacing: 8) {
-          ForEach(actions.actions) { action in
+          ForEach(actions.actions) { action in WithPerceptionTracking {
             Button {
               trigger(action, rowId: nil)
             } label: {
@@ -586,7 +587,7 @@ struct PluginPanelView: View {
             }
             .buttonStyle(.plain)
             .disabled(action.disabled == true || runningActionId != nil)
-          }
+          } }
         }
         .padding(.horizontal, 16)
         pluginFooter.padding(.top, 12)
@@ -597,7 +598,7 @@ struct PluginPanelView: View {
 
   private func actionButtonsRow(_ actions: [PluginViewAction]) -> some View {
     HStack(spacing: 8) {
-      ForEach(actions.prefix(2)) { action in
+      ForEach(actions.prefix(2)) { action in WithPerceptionTracking {
         Button {
           trigger(action, rowId: nil)
         } label: {
@@ -612,7 +613,7 @@ struct PluginPanelView: View {
           )
         )
         .disabled(action.disabled == true || runningActionId != nil)
-      }
+      } }
     }
   }
 

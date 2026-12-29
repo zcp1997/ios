@@ -47,11 +47,12 @@ struct HelpView: View {
   @Environment(\.openURL) private var openURL
   @State private var expandedFaq: Set<Int> = [0]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let phase = app.star.phase(app)
     Form {
       Section {
-        ForEach(Self.faqs) { item in
+        ForEach(Self.faqs) { item in WithPerceptionTracking {
           let isOpen = expandedFaq.contains(item.id)
           Button {
             withAnimation(.snappy(duration: 0.22)) {
@@ -81,7 +82,7 @@ struct HelpView: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-        }
+        } }
       } header: {
         Text("Common questions")
       }
@@ -142,19 +143,20 @@ struct HelpView: View {
 struct WhatsNewView: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
-      ForEach(WhatsNew.releases, id: \.version) { release in
+      ForEach(WhatsNew.releases, id: \.version) { release in WithPerceptionTracking {
         Section {
           VStack(alignment: .leading, spacing: 7) {
-            ForEach(Array(release.notes.enumerated()), id: \.offset) { _, note in
+            ForEach(Array(release.notes.enumerated()), id: \.offset) { _, note in WithPerceptionTracking {
               HStack(alignment: .firstTextBaseline, spacing: 9) {
                 Circle().fill(Palette.faint).frame(width: 4, height: 4).alignmentGuide(.firstTextBaseline) {
                   $0.height + 3
                 }
                 Text(note).fixedSize(horizontal: false, vertical: true)
               }
-            }
+            } }
           }
           .font(Typography.scaled(15, relativeTo: .subheadline))
           .lineSpacing(2)
@@ -171,7 +173,7 @@ struct WhatsNewView: View {
           }
           .fontWeight(.regular)
         }
-      }
+      } }
       Section {
         Link(destination: app.account.changelogURL) {
           SetRow(Text("Every release"), lead: .icon(.list)) {

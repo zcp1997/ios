@@ -133,7 +133,7 @@ enum AudioLoading {
 
 /// The one sound playing in the app, as on the desktop: starting another stops it, and so does
 /// leaving the session. No lock screen controls.
-@Observable
+@Perceptible
 final class AudioPlayback: NSObject, AVAudioPlayerDelegate {
   static let shared = AudioPlayback()
 
@@ -143,8 +143,8 @@ final class AudioPlayback: NSObject, AVAudioPlayerDelegate {
   /// Sounds the phone read but would not play, such as Opus in Ogg on some systems.
   private(set) var unplayable: Set<AudioSource.Origin> = []
   private var rates: [AudioSource.Origin: Float] = [:]
-  @ObservationIgnored private var player: AVAudioPlayer?
-  @ObservationIgnored private var interruptedOrigin: AudioSource.Origin?
+  @PerceptionIgnored private var player: AVAudioPlayer?
+  @PerceptionIgnored private var interruptedOrigin: AudioSource.Origin?
 
   static let speeds: [Float] = [1, 1.25, 1.5, 2, 0.75]
 
@@ -308,7 +308,8 @@ struct AudioClipView: View {
     case trouble(AudioTrouble)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch state {
       case .loading:
@@ -388,7 +389,7 @@ struct AudioClipView: View {
       .buttonStyle(.plain)
       .disabled(audio == nil)
       .accessibilityLabel(playing ? Text("Pause") : Text("Play \(source.name)"))
-      TimelineView(.periodic(from: .now, by: playing ? 0.2 : 3600)) { _ in
+      TimelineView(.periodic(from: .now, by: playing ? 0.2 : 3600)) { _ in WithPerceptionTracking {
         let time = playback.time(origin)
         let share = audio.map { $0.duration > 0 ? (time ?? 0) / $0.duration : 0 } ?? 0
         HStack(spacing: 11) {
@@ -411,7 +412,7 @@ struct AudioClipView: View {
             ProgressView().controlSize(.mini)
           }
         }
-      }
+      } }
       Button {
         playback.nextSpeed(origin)
       } label: {
@@ -458,15 +459,16 @@ private struct Waveform: View {
 
   static func width(_ count: Int) -> CGFloat { CGFloat(count) * (bar + gap) - gap }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let count = AudioLoading.bars
     HStack(alignment: .center, spacing: Self.gap) {
-      ForEach(0..<count, id: \.self) { index in
+      ForEach(0..<count, id: \.self) { index in WithPerceptionTracking {
         let peak = peaks.indices.contains(index) ? CGFloat(peaks[index]) : 0.15
         Capsule()
           .fill(Double(index) / Double(count) < played ? Palette.threadInk : Palette.lineStrong)
           .frame(width: Self.bar, height: 4 + 20 * peak)
-      }
+      } }
     }
     .frame(width: Self.width(count), height: 26)
   }
@@ -477,7 +479,8 @@ struct MediaCaption: View {
   let name: String
   let facts: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       Text(verbatim: name).lineLimit(1).truncationMode(.middle)
       if !facts.isEmpty {
@@ -496,7 +499,8 @@ struct FileCard: View {
   let reason: Text
   let share: URL?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     HStack(spacing: 11) {
       Text(verbatim: String((name as NSString).pathExtension.uppercased().prefix(4)))

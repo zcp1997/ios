@@ -20,7 +20,8 @@ struct DeviceIcon: View {
   let device: PairedDevice
   var size: CGFloat = 18
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if device.kind == "ios" || device.kind == "android" || device.kind == "harmonyos" {
       icon(isTablet ? .tablet : .phone)
     } else if let system {
@@ -64,7 +65,8 @@ struct DevicePage: View {
   private var isThis: Bool { deviceId == app.deviceId }
   private var model: String { UIDevice.current.model }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let device {
         facts(device)
@@ -86,7 +88,7 @@ struct DevicePage: View {
     }
     .confirmation($confirm)
     .failureAlert($failure)
-    .sheet(isPresented: $renaming) {
+    .sheet(isPresented: $renaming) { WithPerceptionTracking {
       NavigationStack {
         NameEditPage(
           title: String(localized: "Name"), initial: device?.name ?? "",
@@ -95,7 +97,7 @@ struct DevicePage: View {
           try await host.client.renameDevice(deviceId, name: name)
         }
       }
-    }
+    } }
     .task(id: deviceId) { activity = (try? await host.client.deviceActivity(deviceId)) ?? activity ?? [] }
   }
 
@@ -129,9 +131,9 @@ struct DevicePage: View {
     Section {
       if let activity {
         if activity.isEmpty { Text("Nothing in the last 30 days.").foregroundStyle(Palette.ink3) }
-        ForEach(Array(activity.prefix(6).enumerated()), id: \.offset) { _, event in
+        ForEach(Array(activity.prefix(6).enumerated()), id: \.offset) { _, event in WithPerceptionTracking {
           ActivityRow(event: event, host: host)
-        }
+        } }
         if activity.count > 6 {
           NavigationLink(value: AppRoute.manage(host.id, .activity(deviceId))) {
             LabeledContent("Everything") { Text(activity.count, format: .number) }
@@ -218,7 +220,8 @@ private struct ActivityRow: View {
   let event: DeviceActivity
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LabeledContent {
       Text(verbatim: ActivityTime.text(event.at))
     } label: {
@@ -268,13 +271,14 @@ struct DeviceActivityPage: View {
   let deviceId: String
   @State private var activity: [DeviceActivity]?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         if let activity {
-          ForEach(Array(activity.enumerated()), id: \.offset) { _, event in
+          ForEach(Array(activity.enumerated()), id: \.offset) { _, event in WithPerceptionTracking {
             ActivityRow(event: event, host: host)
-          }
+          } }
         } else {
           FormLoadingRow()
         }
@@ -307,7 +311,8 @@ struct AddDevicePage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if hostOnly {
         hostOnlySection
@@ -423,7 +428,7 @@ struct AddDevicePage: View {
           .accessibilityHint("Copies the code")
           .padding(.top, 20)
         }
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
           let left = Int(host.clock.secondsLeft(until: expiresAt, at: context.date))
           Text(
             copiedCode
@@ -431,7 +436,7 @@ struct AddDevicePage: View {
               : "Works once, for \(Duration.seconds(left).formatted(.time(pattern: .minuteSecond))) more"
           )
           .monospacedDigit()
-        }
+        } }
         .font(Typography.scaled(13.5, relativeTo: .footnote))
         .foregroundStyle(Palette.ink3)
         .padding(.top, shortCode == nil ? 16 : 4)
@@ -610,7 +615,8 @@ struct QRCodeImage: View {
   private static let context = CIContext()
   private static var cache: [String: UIImage] = [:]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let image = Self.image(text) {
       Image(uiImage: image).interpolation(.none).resizable().scaledToFit().accessibilityLabel("Pairing code")
     }

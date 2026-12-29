@@ -24,7 +24,8 @@ struct AddPanelSheet: View {
 
   private var entries: [PluginPanelEntry] { OpenedPluginPanels.available(on: host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(title: Text("Add a panel"), note: Text("From your plugins on \(host.displayName)"))
       if !plugins.loaded {
@@ -37,10 +38,10 @@ struct AddPanelSheet: View {
           .padding(.vertical, 28)
       } else {
         DrawerCard {
-          ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+          ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in WithPerceptionTracking {
             if index > 0 { DrawerLine(inset: 58) }
             panelRow(entry)
-          }
+          } }
         }
         .padding(.bottom, 16)
       }

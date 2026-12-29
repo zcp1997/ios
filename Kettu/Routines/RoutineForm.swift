@@ -18,7 +18,8 @@ struct RoutineWhereRows: View {
   let setAgent: (String) -> Void
   let setOption: (String, String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     hostRow
     LabeledContent {
       PopButton {
@@ -202,7 +203,8 @@ struct RoutineScopeRows: View {
   let set: (PermissionScope) -> Void
   let setTimeLimit: (Int) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton {
       PermissionScope.Level.allCases.map { level in
         .row(RoutineFormat.levelName(level), icon: Self.icon(level), on: level == scope.level) {

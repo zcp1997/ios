@@ -473,7 +473,8 @@ struct SelectableReplyText: View {
   let onReply: ((String) -> Void)?
   @State private var drawn = DrawnReply()
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ReplyTextBridge(text: text, onReply: onReply, drawn: drawn)
       // A drawn view has no baselines of its own for SwiftUI, which would line a list item's marker
       // up with the text's bottom.
@@ -788,12 +789,15 @@ final class ReplyTextView: UIView {
     addGestureRecognizer(tap)
     isAccessibilityElement = true
     accessibilityTraits = .staticText
-    registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]) {
-      (self: ReplyTextView, _: UITraitCollection) in
-      self.placedText = nil
-      self.redrawsAll = true
-      self.setNeedsLayout()
-    }
+  }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle
+      || previous?.displayScale != traitCollection.displayScale else { return }
+    placedText = nil
+    redrawsAll = true
+    setNeedsLayout()
   }
 
   @available(*, unavailable)

@@ -23,7 +23,8 @@ struct SessionMcpSection: View {
   private var changed: [String] { session.session?.mcpChanged ?? [] }
   private var idle: Bool { !(session.session?.status.isRunning ?? false) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // A stack, not a Group: an empty Group has no view to run the tasks below, so nothing would
     // ever read the servers of a session whose library has not changed.
     VStack(spacing: 0) {
@@ -42,14 +43,14 @@ struct SessionMcpSection: View {
             .buttonStyle(.plain))
         ) {
           VStack(spacing: 0) {
-            ForEach(Array((servers ?? []).enumerated()), id: \.element.id) { index, server in
+            ForEach(Array((servers ?? []).enumerated()), id: \.element.id) { index, server in WithPerceptionTracking {
               SessionMcpRow(
                 server: server, computer: host.displayName, signsInHere: flows[server.serverId] == "device",
                 first: index == 0, connected: host.state.isConnected
               ) { action in
                 act(server, action)
               }
-            }
+            } }
           }
           if !changed.isEmpty { useNow }
           if let failure {
@@ -67,9 +68,9 @@ struct SessionMcpSection: View {
     .onChange(of: changed) { Task { await readServers() } }
     // After Use now the agent attaches again at the next message, with the library as it is now.
     .onChange(of: idle) { Task { await readServers() } }
-    .sheet(item: $reviewing) { server in
+    .sheet(item: $reviewing) { server in WithPerceptionTracking {
       McpToolReviewSheet(host: host, serverId: server.serverId, title: server.title, changes: server.changes)
-    }
+    } }
     .drawer(item: $signingIn) { server in
       SessionMcpSignIn(host: host, server: server)
     }
@@ -184,7 +185,8 @@ private struct SessionMcpRow: View {
   let connected: Bool
   let act: (Action) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       HStack(spacing: 10) {
         McpServerTile(server: server)
@@ -318,7 +320,8 @@ private struct SessionMcpRow: View {
 private struct McpServerTile: View {
   let server: SessionMcpServer
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarketTile(art: art, size: .tiny)
       .scaleEffect(22 / MarketTileSize.tiny.side)
       .frame(width: 22, height: 22)
@@ -349,7 +352,8 @@ private struct SessionMcpSignIn: View {
     _model = State(initialValue: MarketplaceModel.of(host))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarketSheetView(model: model, sheet: .connect(nil, server))
       // The Marketplace follows the sign-in's end through the host's events.
       .task { await model.open() }

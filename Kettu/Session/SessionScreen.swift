@@ -4,7 +4,7 @@ import UIKit
 
 /// Where the thread is scrolled to. `SessionScreen`'s own body reads none of it, only the small views
 /// that show it do, so the first move of a finger never draws the whole screen again.
-@Observable
+@Perceptible
 private final class ScrollTracking {
   /// Whether the thread keeps its end in view.
   var following = true
@@ -14,22 +14,22 @@ private final class ScrollTracking {
   var newBelow = false
   /// Content lies under the top bar.
   var underBar = false
-  @ObservationIgnored var dragging = false
+  @PerceptionIgnored var dragging = false
   /// How far the end is below, as last read.
-  @ObservationIgnored var toEnd: CGFloat = 0
-  @ObservationIgnored var phase: ScrollPhase = .idle
+  @PerceptionIgnored var toEnd: CGFloat = 0
+  @PerceptionIgnored var phase: ScrollPhase = .idle
   /// The thread that opened has landed at its end. Its list is laid out from the top first, which
   /// is no one scrolling there: earlier items drawn then held up the push for rows no one sees.
-  @ObservationIgnored var landed = false
+  @PerceptionIgnored var landed = false
 
   /// When the host's earlier page could not be read, which is asked for again a little later.
-  @ObservationIgnored var failedAt: ContinuousClock.Instant?
+  @PerceptionIgnored var failedAt: ContinuousClock.Instant?
   /// Earlier items are being put above.
-  @ObservationIgnored var reaching = false
+  @PerceptionIgnored var reaching = false
   /// A jump to an earlier message waits for the page being read, which then comes in at once.
-  @ObservationIgnored var hurried = false
+  @PerceptionIgnored var hurried = false
   /// Counts the sessions shown on this screen, so what was started for one leaves the next alone.
-  @ObservationIgnored var visit = 0
+  @PerceptionIgnored var visit = 0
 
   /// Starts over for another session.
   func reset() {
@@ -424,7 +424,8 @@ struct SessionScreen: View {
     return session.isActivelyRunning ? .running : .ended
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let session = model.session {
         conversation(session)
@@ -2086,7 +2087,8 @@ private struct DeleteFromTitle: ViewModifier {
   let summary: SessionSummary?
   let deleted: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if let summary {
       content.deleteSessionAlert(isPresented: $isPresented, host: host, summary: summary, deleted: deleted)
     } else {
@@ -2198,8 +2200,9 @@ private struct OutlineListLayer: View {
   let pick: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       let containerWidth = GeometrySafety.nonNegativeFinite(geometry.size.width)
       let containerHeight = GeometrySafety.nonNegativeFinite(geometry.size.height)
       let safeAnchorY = GeometrySafety.finite(anchorY)
@@ -2235,7 +2238,7 @@ private struct OutlineListLayer: View {
         }
       }
       .frame(width: containerWidth, height: containerHeight, alignment: .topTrailing)
-    }
+    } }
   }
 }
 
@@ -2253,7 +2256,8 @@ private struct SessionViewportChromeModifier: ViewModifier {
   let showsBadgedBackButton: Bool
   let allowInteractivePop: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .background {
         Palette.app.ignoresSafeArea()
@@ -2310,7 +2314,8 @@ private struct FlashedPill: ViewModifier {
   let topInset: CGFloat
   let reduceMotion: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .overlay(alignment: .top) {
         if let flashed = model.flashed {
@@ -2338,7 +2343,8 @@ private struct FlashedPill: ViewModifier {
 private struct RailTitle: ViewModifier {
   let title: AnyView?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.safeAreaInset(edge: .top, spacing: 0) {
       if let title {
         title
@@ -2370,7 +2376,8 @@ private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
   @Binding var toast: MarketToast?
   let onSessionIdChange: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: model.id) { onSessionIdChange() }
       .onChange(of: externalBackfillKey, initial: true) {
@@ -2424,9 +2431,10 @@ private struct SessionSheetsModifier: ViewModifier {
   @Binding var openedFile: OpenedSessionFile?
   @Binding var openedAttachment: OpenedSessionAttachment?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
-      .sheet(item: $openedFile) { opened in
+      .sheet(item: $openedFile) { opened in WithPerceptionTracking {
         NavigationStack {
           FilePreview(host: model.host, projectPath: opened.projectPath, target: opened.target, change: nil)
             .toolbar {
@@ -2436,16 +2444,16 @@ private struct SessionSheetsModifier: ViewModifier {
             }
         }
         .popHost()
-      }
-      .sheet(item: $openedAttachment) { opened in
+      } }
+      .sheet(item: $openedAttachment) { opened in WithPerceptionTracking {
         switch opened {
         case .blob(let sessionId, let hash, let name, let mimeType):
           SentAttachmentSheet(host: model.host, sessionId: sessionId, hash: hash, name: name, mimeType: mimeType)
         case .hostFile(let path):
           DeliveredFileSheet(host: model.host, path: path)
         }
-      }
-      .sheet(item: Binding(get: { model.reportDraft }, set: { model.reportDraft = $0 })) { draft in
+      } }
+      .sheet(item: Binding(get: { model.reportDraft }, set: { model.reportDraft = $0 })) { draft in WithPerceptionTracking {
         NavigationStack {
           ReportPage(host: model.host, draft: draft)
             .toolbar {
@@ -2455,7 +2463,7 @@ private struct SessionSheetsModifier: ViewModifier {
             }
         }
         .popHost()
-      }
+      } }
   }
 }
 
@@ -2469,7 +2477,8 @@ private struct SessionLinksModifier: ViewModifier {
   let openFileLink: (URL) -> Bool
   let openAttachment: (Attachment) -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .environment(
         \.openPullRequest,
@@ -2724,7 +2733,8 @@ private struct SessionKeyboardShortcutsModifier: ViewModifier {
     return app.isActiveNavigationWindow
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let enabled = SessionEscapePolicy.isShortcutEnabled(
       isActiveScreen: isActiveScreen,
       isDimmed: isDimmed,
@@ -2801,7 +2811,8 @@ private struct SessionTasksModifier: ViewModifier {
   @Binding var entered: Bool
   @Binding var planOpen: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: liveSession, initial: true) { _, live in
         guard let live else { return }
@@ -2887,12 +2898,13 @@ private struct SessionPresentationAndPresenceModifier: ViewModifier {
   let onDeleted: () -> Void
   let onArchived: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
-      .fullScreenCover(item: Binding(get: { model.viewing }, set: { model.viewing = $0 })) { target in
+      .fullScreenCover(item: Binding(get: { model.viewing }, set: { model.viewing = $0 })) { target in WithPerceptionTracking {
         MediaViewer(host: model.host, items: target.items, start: target.index)
           .mediaZoomTransition(target, in: mediaZoom)
-      }
+      } }
       .environment(\.mediaZoom, mediaZoom)
       // Route forked sessions through the single root NavigationStack path instead of registering
       // recursive navigationDestination modifiers inside pushed SessionScreen instances.
@@ -2908,7 +2920,7 @@ private struct SessionPresentationAndPresenceModifier: ViewModifier {
         app.sessionRefChanged(screen, ref: next)
       }
       .modifier(DeleteFromTitle(isPresented: $deleting, host: model.host, summary: summary, deleted: onDeleted))
-      .sheet(item: $archiving) { ask in ArchiveSheet(ask: ask, archived: onArchived) }
+      .sheet(item: $archiving) { ask in WithPerceptionTracking { ArchiveSheet(ask: ask, archived: onArchived) } }
   }
 }
 
@@ -2963,7 +2975,8 @@ private struct SessionConversationOverlaysModifier: ViewModifier {
     !model.finding && !showsConnectionCapsule && hasTaskCrumb && taskCrumbView != nil
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .overlay(alignment: .bottom) {
         JumpLayer(
@@ -3092,7 +3105,8 @@ private struct JumpLayer: View {
   let reduceMotion: Bool
   let jump: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if scroll.farFromEnd {
         Group {
@@ -3117,7 +3131,8 @@ private struct EarlierPageSpinner: View {
   let model: SessionModel
   let scroll: ScrollTracking
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = model.loadingOlder && !scroll.underBar
     Group {
       if shown { ProgressView().allowsHitTesting(false).transition(.opacity) }
@@ -3146,12 +3161,13 @@ private struct ThreadRows: View {
   /// Only the blocks that can be on screen at the end rise, top to bottom, 20 ms apart.
   static let rising = 14
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = model.items
     let last = items.last?.id
     let rises = Dictionary(
       items.suffix(Self.rising).enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { $1 })
-    ForEach(items[min(start, items.count)...]) { item in
+    ForEach(items[min(start, items.count)...]) { item in WithPerceptionTracking {
       // One row whatever the item draws, so the list counts its rows by their items alone and makes
       // only those near the screen. The space around is the content's, so an item that draws nothing
       // takes none.
@@ -3168,7 +3184,7 @@ private struct ThreadRows: View {
       }
       .opensInPlace(in: scroller)
       .listRowInsets(EdgeInsets())
-    }
+    } }
   }
 }
 
@@ -3186,7 +3202,8 @@ private struct SessionListStyleModifier: ViewModifier {
   let hideTopScrollEdgeEffect: Bool
   let listScroller: ThreadListScroller
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
@@ -3232,7 +3249,8 @@ private struct BotHeaderListInsetModifier: ViewModifier {
   let hideTopScrollEdgeEffect: Bool
   let listScroller: ThreadListScroller
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let botInset = botHeader?.insetHeight ?? 0
     content
       .contentMargins(.top, topMargin + botInset, for: .scrollContent)
@@ -3266,7 +3284,8 @@ private struct SessionListScrollModifier: ViewModifier {
 
   @Environment(\.botHeader) private var botHeader
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: botHeader.map(ObjectIdentifier.init), initial: true) {
         listScroller.drag.moved = botHeader.map { header in { header.dragged($0, began: $1) } }
@@ -3383,7 +3402,8 @@ private struct SessionListSyncModifier: ViewModifier {
   let onMarkChange: (EntriesMark, EntriesMark) -> Void
   let onSessionStatusChange: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onChange(of: model.items.dropFirst(firstDrawn).first?.id) {
         // Items came above, or went: the list keeps what is on screen in place.
@@ -3442,7 +3462,8 @@ private struct SessionToolsButton: View {
   let openLast: () -> Void
   @Environment(\.tabletWorkbench) private var tabletWorkbench
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !(tabletWorkbench?.isOpen == true && tabletWorkbench?.isDocked == true) {
       Button(action: open) {
         PanelButtonLabel(dot: panelSummary.hasNew, column: tabletWorkbench != nil)

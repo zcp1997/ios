@@ -136,7 +136,8 @@ struct BotNavSubtitle: View {
   let host: HostModel
   var ground: Color = Palette.desk
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       BotAvatarView(
         avatar: bot.avatar, size: 15, host: host, botId: bot.id, fallbackName: bot.name, ground: ground,
@@ -162,7 +163,8 @@ extension View {
 struct BotLead: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(Typography.scaled(14.5, relativeTo: .subheadline))
       .foregroundStyle(Palette.ink3)
@@ -184,7 +186,8 @@ struct BotRowText: View {
     self.note = note
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 1) {
       title.foregroundStyle(Palette.ink)
       if let note {
@@ -205,7 +208,8 @@ struct BotChoiceRow: View {
   let value: String
   let items: () -> [PopItem]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       if let art {
         art.frame(width: 20, height: 20).padding(.horizontal, 1)
@@ -236,7 +240,8 @@ struct BotAccessSwitch: View {
 
   private var writes: Bool { level != .read }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) {
       half(Text("Read"), on: !writes) { if writes { pick(.read) } }
       // Full access says so in place of Write, so it is never mistaken for less.
@@ -271,7 +276,8 @@ struct BotAccessSwitch: View {
 
 /// A Bot that is no longer there, or whose computer has not said yet.
 struct BotMissing: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ContentUnavailableView(
       "Bot not found", image: .bot,
       description: Text("This Bot was removed or its computer is not available.")
@@ -301,7 +307,8 @@ struct BotCopyButton: View {
   var onCopied: (() -> Void)? = nil
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       if sensitive {
         SensitiveClipboard.copy(text)
@@ -341,7 +348,8 @@ private struct BotVisibilityModifier: ViewModifier {
     ClaimKey(hostIdentity: ObjectIdentifier(host), botId: botId, chatSessionId: chatSessionId)
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onAppear {
         isVisible = true

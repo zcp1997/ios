@@ -139,7 +139,8 @@ private struct BotChatDialogs: ViewModifier {
   @Environment(AppModel.self) private var app
   @State private var title = ""
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .alert(
         "Rename chat", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),

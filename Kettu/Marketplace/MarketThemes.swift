@@ -73,7 +73,8 @@ struct ThemeCardSwatch: View {
   var imageDataURL: String? = nil
   var size: CGFloat = 52
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     Group {
       if let image = PluginIcon.image(from: imageDataURL) {
@@ -165,7 +166,8 @@ struct ThemeDetailPreviewCard: View {
     return !installed.theme.mobileVisibleOptions.isEmpty
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 12) {
       if modes.count > 1 {
         Segmented(selection: $selectedMode, options: KettuThemeMode.allCases) { mode in
@@ -263,12 +265,13 @@ struct ThemeOptionsSection: View {
     themes.resolvedOptionValues(for: installed)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !visibleOptions.isEmpty {
       Section {
-        ForEach(visibleOptions) { option in
+        ForEach(visibleOptions) { option in WithPerceptionTracking {
           optionRow(option)
-        }
+        } }
       } header: {
         HStack {
           Text("Theme options")
@@ -321,7 +324,7 @@ struct ThemeOptionsSection: View {
       }
 
       MarketFlow(spacing: 8) {
-        ForEach(option.choices) { choice in
+        ForEach(option.choices) { choice in WithPerceptionTracking {
           let isSelected = choice.value == selectedValue
           Button {
             guard !isSelected else { return }
@@ -352,7 +355,7 @@ struct ThemeOptionsSection: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(isSelected ? .isSelected : [])
-        }
+        } }
       }
     }
     .padding(.vertical, 4)
@@ -478,7 +481,8 @@ struct ThemeDiscoverRow: View {
   private var summaryText: String { item.shownDescription(locale: WorkflowLocale.code) }
   private var publisher: String { item.official == true ? "Kettu" : "@\(item.handle)" }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RowLink {
       CommunityItemPage(model: model, listingId: item.id, name: title)
     } label: {
@@ -558,9 +562,9 @@ struct ThemeDiscoverRow: View {
     if !visibleParts.isEmpty || summary.css || hasContrastWarning {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 5) {
-          ForEach(Array(visibleParts), id: \.self) { part in
+          ForEach(Array(visibleParts), id: \.self) { part in WithPerceptionTracking {
             ThemeSmallChip(text: ThemePresentation.partLabel(for: part), tone: .neutral)
-          }
+          } }
           if summary.css {
             ThemeSmallChip(text: String(localized: "Custom CSS (desktop)"), tone: .neutral)
           }
@@ -618,7 +622,8 @@ struct ThemeSmallChip: View {
   var icon: ImageResource? = nil
   var tone: Tone = .neutral
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 3) {
       if let icon {
         Image(icon: icon).font(Typography.icon(11, .semibold))
@@ -654,7 +659,8 @@ struct ThemeListingDetailSections: View {
     preview ? nil : themes.installedTheme(forListingId: listing.id)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       ThemeDetailPreviewCard(
         summary: summary,
@@ -680,7 +686,7 @@ struct ThemeListingDetailSections: View {
 
     if !summary.parts.isEmpty {
       Section {
-        ForEach(summary.parts, id: \.self) { part in
+        ForEach(summary.parts, id: \.self) { part in WithPerceptionTracking {
           HStack(spacing: 12) {
             Image(icon: ThemePresentation.partIcon(for: part))
               .font(Typography.icon(17))
@@ -702,7 +708,7 @@ struct ThemeListingDetailSections: View {
             }
           }
           .padding(.vertical, 2)
-        }
+        } }
       } header: {
         Text("Included parts")
       }
@@ -822,7 +828,8 @@ struct InstalledThemesSection: View {
     needle.isEmpty || "kettu".contains(needle) || "built-in".contains(needle)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let broken = themes.brokenActiveTheme {
         brokenThemeBanner(broken)
@@ -847,9 +854,9 @@ struct InstalledThemesSection: View {
           if showBuiltin {
             builtInKettuRow
           }
-          ForEach(filteredInstalled) { item in
+          ForEach(filteredInstalled) { item in WithPerceptionTracking {
             installedThemeRow(item)
-          }
+          } }
         } header: {
           MarketGroupHeader(
             title: Text("Themes"),
@@ -1167,7 +1174,7 @@ struct InstalledThemesSection: View {
 
   private var failedThemesSection: some View {
     Section {
-      ForEach(themes.failed) { entry in
+      ForEach(themes.failed) { entry in WithPerceptionTracking {
         HStack(spacing: 12) {
           Image(icon: .alertCircle)
             .font(Typography.icon(18))
@@ -1196,8 +1203,8 @@ struct InstalledThemesSection: View {
           }
         }
         .padding(.vertical, 2)
-      }
-      ForEach(themes.failedPlugins) { entry in
+      } }
+      ForEach(themes.failedPlugins) { entry in WithPerceptionTracking {
         NavigationLink(value: AppRoute.plugin(hostId: host.id, pluginId: entry.plugin.id)) {
           HStack(spacing: 12) {
             Image(icon: .alertCircle)
@@ -1216,7 +1223,7 @@ struct InstalledThemesSection: View {
           }
         }
         .padding(.vertical, 2)
-      }
+      } }
     } header: {
       Text("Themes with problems")
     }
@@ -1308,7 +1315,8 @@ struct InstalledThemesSection: View {
 struct StandaloneInstalledThemesPage: View {
   @State private var themes = ThemeStore.shared
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let broken = themes.brokenActiveTheme {
         Section {
@@ -1358,7 +1366,7 @@ struct StandaloneInstalledThemesPage: View {
         .padding(.vertical, 2)
         .marketRowInsets(tight: true)
 
-        ForEach(themes.installed) { item in
+        ForEach(themes.installed) { item in WithPerceptionTracking {
           let isActive = themes.selectedId == item.id && themes.brokenActiveTheme == nil
           let options = themes.optionValues(for: item.id)
           HStack(spacing: 12) {
@@ -1392,7 +1400,7 @@ struct StandaloneInstalledThemesPage: View {
           }
           .padding(.vertical, 2)
           .marketRowInsets(tight: true)
-        }
+        } }
       } header: {
         Text("Themes")
       } footer: {
@@ -1435,7 +1443,8 @@ struct InstalledThemeDetailPage: View {
     return MarketThemeSummary(modes: modes.isEmpty ? [.light, .dark] : modes)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         ThemeDetailPreviewCard(summary: syntheticSummary, imageDataURL: nil, installed: current)

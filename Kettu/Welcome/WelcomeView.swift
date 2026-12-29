@@ -49,8 +49,9 @@ struct WelcomeView: View {
   private var step: OnboardingStep { steps.last ?? .welcome }
   private var previous: OnboardingStep? { steps.dropLast().last }
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let stage = onboardingStageHeight(step.stage, in: proxy)
       ZStack(alignment: .top) {
         OnboardingInk.page
@@ -69,7 +70,7 @@ struct WelcomeView: View {
           .transition(stepTransition)
       }
       .ignoresSafeArea(.container)
-    }
+    } }
     .overlay(alignment: .topLeading) {
       if steps.count > 1 {
         StartCornerButton(icon: .back, label: "Back", action: back)
@@ -107,9 +108,9 @@ struct WelcomeView: View {
     } message: { failure in
       Text(failure.notice)
     }
-    .fullScreenCover(item: $pairing) { pairing in
+    .fullScreenCover(item: $pairing) { pairing in WithPerceptionTracking {
       PairingView(app: app, link: pairing.link, onboarding: way ?? .local, close: pairingClosed)
-    }
+    } }
     .onOpenURL { app.openPairing($0) }
     .onChange(of: app.openedPairing?.id, initial: true) {
       // A link opened from another app takes the place of a pairing page already open.
@@ -295,7 +296,8 @@ struct OnboardingRise: ViewModifier {
   let amount: Double
   let up: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .blur(radius: 5 * amount)
       .offset(y: (up ? 10 : -10) * amount)
@@ -307,12 +309,13 @@ struct OnboardingRise: ViewModifier {
 private struct OnboardingLanguageButton: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Menu {
       Picker(selection: Binding(get: { app.language }, set: { app.language = $0 })) {
-        ForEach(AppLanguage.allCases) { choice in
+        ForEach(AppLanguage.allCases) { choice in WithPerceptionTracking {
           choice.title.tag(choice)
-        }
+        } }
       } label: {
         Text("Language")
       }

@@ -9,10 +9,11 @@ struct LimitDial: View {
   let figure: LimitFigure
   var left = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let used = figure.tightest.map { $0.reached ? 100 : $0.percent } ?? 0
     let shown = left ? 100 - used : used
-    GeometryReader { room in
+    GeometryReader { room in WithPerceptionTracking {
       let side = min(room.size.width, room.size.height)
       let line = side * 0.09
       ZStack {
@@ -25,7 +26,7 @@ struct LimitDial: View {
       }
       .frame(width: side, height: side)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
+    } }
     .foregroundStyle(.white)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("\(figure.account.agentName), \(used)% used"))
@@ -44,8 +45,9 @@ struct LimitDial: View {
 struct BotRound: View {
   let bot: BotCard
 
-  var body: some View {
-    GeometryReader { room in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { room in WithPerceptionTracking {
       let side = min(room.size.width, room.size.height)
       FaceView(key: bot.id, mood: bot.mood, size: side * 0.86)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -63,7 +65,7 @@ struct BotRound: View {
               .padding(side * 0.1)
           }
         }
-    }
+    } }
     .environment(\.inks, CardInks(kind: .white))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: bot.name) + Text(verbatim: ", ") + bot.stateText)
@@ -73,7 +75,8 @@ struct BotRound: View {
 struct ProjectRound: View {
   let project: ProjectCard
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 3) {
       CardFolder(size: 28)
       HStack(spacing: 4) {
@@ -100,7 +103,8 @@ struct ProjectRound: View {
 struct NeedRound: View {
   let snapshot: SessionsSnapshot
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let waits = snapshot.needs > 0
     VStack(spacing: 0) {
       if waits || snapshot.running > 0 {
@@ -120,7 +124,8 @@ struct NeedRound: View {
 }
 
 struct NewRound: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .newSession).font(.system(size: 28, weight: .medium)).foregroundStyle(.white)
       .accessibilityLabel(Text("New session"))
   }
@@ -133,7 +138,8 @@ struct LockLines<Lead: View>: View {
   var second: Text?
   @ViewBuilder var lead: Lead
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 6) {
         lead
@@ -155,7 +161,8 @@ struct BotLines: View {
   let bot: BotCard
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LockLines(
       title: title, first: bot.detail(now: now) ?? bot.stateText,
       second: [bot.hostName, bot.since.map { CardTime.ago($0, now: now) }].compactMap(\.self).nonEmpty.map {
@@ -184,7 +191,8 @@ struct ProjectLines: View {
   let project: ProjectCard
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rest = [
       project.working > 0 ? String(localized: "\(project.working) working") : nil,
       project.unread > 0 ? String(localized: "\(project.unread) to read") : nil,
@@ -206,7 +214,8 @@ struct SessionLines: View {
   let snapshot: SessionsSnapshot
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let row = snapshot.rows.first(where: \.waits) ?? snapshot.rows.first {
       let place = [
         row.projectName ?? row.hostName,
@@ -237,7 +246,8 @@ struct LimitLines: View {
   var left = false
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let window = figure.tightest
     let used = window.map { $0.reached ? 100 : $0.percent } ?? 0
     let shown = left ? 100 - used : used
@@ -252,9 +262,9 @@ struct LimitLines: View {
       .frame(height: 19)
       Capsule().fill(.white.opacity(0.28))
         .overlay(alignment: .leading) {
-          GeometryReader { room in
+          GeometryReader { room in WithPerceptionTracking {
             Capsule().fill(.white).frame(width: max(shown > 0 ? 6 : 0, room.size.width * Double(shown) / 100))
-          }
+          } }
         }
         .frame(height: 6)
         .padding(.top, 5)
@@ -274,7 +284,8 @@ struct LimitLines: View {
 struct HiddenLines: View {
   let needs: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LockLines(title: Text("\(needs) need you"), first: Text("Unlock to see them")) {
       Image(icon: .lock).font(.system(size: 15, weight: .semibold))
     }

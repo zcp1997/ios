@@ -63,7 +63,8 @@ struct PlainTextEditor: View {
     PlainTextStylePlanner.wholeWordRanges(of: words, in: text)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let suggestionPreview = PromptSuggestion.previewText(suggestion)
     let suggestionMaxLines = min(PromptSuggestion.maxPreviewLines, lines.upperBound)
     PlainTextView(

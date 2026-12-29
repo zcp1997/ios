@@ -12,23 +12,24 @@ struct SelectSessionsPage: View {
   @State private var archiving: ArchivePickedAsk?
   @State private var archived = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let groups = groups
     let all = groups.flatMap(\.projects).flatMap(\.nodes)
     let picked = all.filter { chosen.contains($0.id) }.compactMap { node in node.session.map { (node.host, $0) } }
     NavigationStack {
       List {
-        ForEach(groups, id: \.host.id) { group in
-          Section {
-            ForEach(group.projects) { project in
+        ForEach(groups, id: \.host.id) { group in WithPerceptionTracking {
+          SwiftUI.Section {
+            ForEach(group.projects) { project in WithPerceptionTracking {
               folder(project)
-              ForEach(project.nodes) { row($0) }
-            }
+              ForEach(project.nodes) { WithPerceptionTracking(content: row($0) ) }
+            } }
           } header: {
             if groups.count > 1 { heading(group.host, first: group.host.id == groups.first?.host.id) }
           }
           .listSectionSeparator(.hidden)
-        }
+        } }
       }
       .environment(\.defaultMinListHeaderHeight, 0)
       .plainList()
@@ -56,12 +57,12 @@ struct SelectSessionsPage: View {
       .tint(Palette.ink)
     }
     .popHost()
-    .sheet(item: $archiving, onDismiss: { if archived { dismiss() } }) { ask in
+    .sheet(item: $archiving, onDismiss: { if archived { dismiss() } }) { ask in WithPerceptionTracking {
       ArchivePickedSheet(ask: ask) { subSessions in
         archive(ask.picked, subSessions: subSessions)
         archived = true
       }
-    }
+    } }
     .alert("Delete \(picked.count) sessions?", isPresented: $deleting) {
       Button("Delete", role: .destructive) {
         for (host, summary) in picked { host.delete(summary.id) }
@@ -273,7 +274,8 @@ private struct ArchivePickedSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var work: [String: RunningWork] = [:]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let selections = ask.selections
     let running = selections.flatMap { item in item.selection.running.map { (item.host, $0) } }
     VStack(alignment: .leading, spacing: 0) {
@@ -289,12 +291,12 @@ private struct ArchivePickedSheet: View {
         .padding(.top, 14)
       ScrollView {
         VStack(spacing: 0) {
-          ForEach(Array(running.enumerated()), id: \.element.1.id) { index, item in
+          ForEach(Array(running.enumerated()), id: \.element.1.id) { index, item in WithPerceptionTracking {
             ArchiveSessionRow(host: item.0, session: item.1, work: work[item.1.id])
               .overlay(alignment: .top) {
                 if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
               }
-          }
+          } }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 2)

@@ -41,7 +41,8 @@ struct Flipbook<Picture: View, Still: View>: View {
   private var side: CGFloat { size + margin * 2 }
   private var pages: Int { min(motion.pages, most) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if motion == .still || reduceMotion || isLuminanceReduced {
       still
     } else {
@@ -53,17 +54,17 @@ struct Flipbook<Picture: View, Still: View>: View {
       ZStack {
         if covers {
           page(0)
-          ForEach(1..<half, id: \.self) { turn(to: $0, from: start) }
+          ForEach(1..<half, id: \.self) { WithPerceptionTracking(content: turn(to: $0, from: start) ) }
           // A mask stays open for one second, half a round. The second half lies over the first as one
           // sheet, and is taken away when the round starts over.
           ZStack {
             page(half)
-            ForEach((half + 1)..<(half * 2), id: \.self) { turn(to: $0, from: start) }
+            ForEach((half + 1)..<(half * 2), id: \.self) { WithPerceptionTracking(content: turn(to: $0, from: start) ) }
           }
           .compositingGroup()
           .mask { beat(half, from: start) }
         } else {
-          ForEach(0..<pages, id: \.self) { alone($0, from: start) }
+          ForEach(0..<pages, id: \.self) { WithPerceptionTracking(content: alone($0, from: start) ) }
         }
       }
       .compositingGroup()
@@ -97,7 +98,8 @@ private struct Beat: View {
   let start: Date
   let side: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(start, style: .timer)
       .font(.custom("KettuBeat-Regular", fixedSize: side))
       // The font knows these digits only.
@@ -116,7 +118,8 @@ struct IslandDots: View {
   let size: CGFloat
   @Environment(\.islandMotion) private var motion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Eight dots stand round the edge, so sixteen pages show every step of going round twice. With
     // fewer it goes round once, or the eye could not follow it.
     let steps = 16
@@ -138,7 +141,8 @@ struct IslandFace: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if mood == .working {
       let shape = faces.face(key)?.shape ?? .tile
       // Read once for all the pages, which the archive then keeps once too.

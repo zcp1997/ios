@@ -22,7 +22,8 @@ struct MarketYouPage: View {
     return model.account?.email ?? String(localized: "Your account")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if !model.accountLoaded {
         if let error = model.accountError {
@@ -65,7 +66,7 @@ struct MarketYouPage: View {
         }
       }
     }
-    .navigationDestination(isPresented: $openPublicProfile) {
+    .navigationDestination(isPresented: $openPublicProfile) { WithPerceptionTracking {
       if let handle = publisherHandle {
         MarketPublicPublisherPage(
           model: model,
@@ -74,7 +75,7 @@ struct MarketYouPage: View {
           verified: false,
           since: model.published?.mine?.publisher?.since)
       }
-    }
+    } }
     .marketSheets(model, $sheet)
     .marketToasts(quiet: sheet != nil)
     .refreshable { await model.loadAccount() }
@@ -280,16 +281,16 @@ struct MarketYouPage: View {
 
     if total > 0 {
       Section {
-        ForEach(reviews, id: \.id) { review in
+        ForEach(reviews, id: \.id) { review in WithPerceptionTracking {
           youReviewRow(
             listing: review.listing,
             version: review.version,
             icon: published.icons?[review.listing.id] ?? review.listing.icon?.url,
             origin: published.origins[review.listing.id])
-        }
-        ForEach(drafts) { draft in
+        } }
+        ForEach(drafts) { draft in WithPerceptionTracking {
           youDraftRow(draft: draft, listing: listings.first { $0.id == draft.listingId })
-        }
+        } }
       } header: {
         MarketGroupHeader(title: Text("Needs you"), count: total) { EmptyView() }
       }
@@ -449,7 +450,7 @@ struct MarketYouPage: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
       } else {
-        ForEach(listings) { listing in
+        ForEach(listings) { listing in WithPerceptionTracking {
           RowLink {
             MineListingPage(model: model, listingId: listing.id)
           } label: {
@@ -459,7 +460,7 @@ struct MarketYouPage: View {
               icon: published.icons?[listing.id] ?? listing.icon?.url)
           }
           .marketRowInsets(tight: true)
-        }
+        } }
       }
     } header: {
       MarketGroupHeader(title: Text("Your listings"), count: listings.count) {

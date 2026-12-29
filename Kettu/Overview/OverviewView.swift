@@ -8,7 +8,8 @@ import SwiftUI
 struct OverviewTabRootView: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch app.overviewStore.side {
       case .overview:
@@ -45,7 +46,8 @@ struct OverviewBottomAccessory: View {
   @Environment(AppModel.self) private var app
   @Namespace private var slideNamespace
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let store = app.overviewStore
     if store.side == .overview && store.editing {
       batchBar
@@ -186,7 +188,8 @@ struct OverviewBottomAccessory: View {
 /// Standalone glass capsule host used on iOS 18–26.0 and split barless layouts where `TabView` has
 /// no native `tabViewBottomAccessory`.
 struct OverviewBottomAccessoryButton: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = Capsule()
     OverviewBottomAccessory(inline: false)
       .kettuGlass(in: shape, interactive: true, fallback: .tray)
@@ -207,7 +210,8 @@ struct OverviewView: View {
   @State private var renameDraft = ""
   @State private var deletingItem: OverviewWorkItem?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let store = app.overviewStore
     let projected = store.allItems(in: app)
     let counts = store.kindCounts(active: projected.active)
@@ -229,7 +233,7 @@ struct OverviewView: View {
         awayCardSection
       }
 
-      ForEach(groups) { group in
+      ForEach(groups) { group in WithPerceptionTracking {
         let isFolded = store.foldedGroups.contains(group.id)
         OverviewProjectHeader(
           group: group,
@@ -243,12 +247,12 @@ struct OverviewView: View {
         .plainRow()
 
         if !isFolded {
-          ForEach(group.items) { item in
+          ForEach(group.items) { item in WithPerceptionTracking {
             workRow(item, expandedFlow: store.kind == .workflow)
               .plainRow()
-          }
+          } }
         }
-      }
+      } }
 
       if !idleItems.isEmpty {
         HStack(spacing: 7) {
@@ -265,11 +269,11 @@ struct OverviewView: View {
         .frame(minHeight: 44)
         .plainRow()
 
-        ForEach(idleItems) { item in
+        ForEach(idleItems) { item in WithPerceptionTracking {
           workRow(item, expandedFlow: false)
             .opacity(0.78)
             .plainRow()
-        }
+        } }
       }
 
       if store.kind == .all && projected.quietProjects > 0 && !isEmpty {
@@ -641,7 +645,8 @@ private struct OverviewTopBarModifier: ViewModifier {
   let visibleIds: [String]
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if editing {
       content
         .toolbar(.hidden, for: .navigationBar)
@@ -727,11 +732,12 @@ private struct OverviewKindFilterBar: View {
   @Binding var selected: OverviewKind
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let visibleKinds = OverviewKind.allCases.filter { $0 == .all || (counts[$0] ?? 0) > 0 }
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 7) {
-        ForEach(visibleKinds) { kind in
+        ForEach(visibleKinds) { kind in WithPerceptionTracking {
           let isSelected = selected == kind
           let count = counts[kind] ?? 0
           Button {
@@ -768,7 +774,7 @@ private struct OverviewKindFilterBar: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(isSelected ? .isSelected : [])
-        }
+        } }
       }
       .padding(.horizontal, 16)
     }
@@ -797,7 +803,8 @@ private struct OverviewAwayCard: View {
   let onOpenSummary: (InboxSenderThread) -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
         Text("While you were away")
@@ -862,7 +869,7 @@ private struct OverviewAwayCard: View {
         .buttonStyle(RowPressStyle())
       }
 
-      ForEach(summaries) { thread in
+      ForEach(summaries) { thread in WithPerceptionTracking {
         let info = InboxSenderInfo.resolve(thread: thread, in: app)
         let kind = thread.latest.kind
         let isFailed = kind == .failed
@@ -918,7 +925,7 @@ private struct OverviewAwayCard: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle())
-      }
+      } }
     }
     .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     .overlay(
@@ -938,7 +945,8 @@ private struct OverviewProjectHeader: View {
   let folded: Bool
   let onToggle: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: onToggle) {
       HStack(spacing: 7) {
         Text(verbatim: group.name)
@@ -992,7 +1000,8 @@ private struct OverviewWorkRow: View {
 
   @Environment(\.dynamicTypeSize) private var type
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let timestamp = item.host.clock.local(item.updatedAt)
 
     VStack(alignment: .leading, spacing: 0) {
@@ -1056,13 +1065,13 @@ private struct OverviewWorkRow: View {
 
               Spacer(minLength: 4)
 
-              TimelineView(.periodic(from: .now, by: 30)) { context in
+              TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
                 Text(verbatim: InboxTimeFormat.listTime(timestamp, now: context.date))
                   .font(Typography.scaled(13.5, relativeTo: .footnote))
                   .foregroundStyle(Palette.ink3)
                   .monospacedDigit()
                   .fixedSize()
-              }
+              } }
             }
 
             HStack(alignment: .center, spacing: 7) {
@@ -1109,7 +1118,7 @@ private struct OverviewWorkRow: View {
 
       if subSessionsExpanded && !item.subSessions.isEmpty {
         VStack(spacing: 0) {
-          ForEach(item.subSessions) { sub in
+          ForEach(item.subSessions) { sub in WithPerceptionTracking {
             Button {
               onOpenSubSession(sub)
             } label: {
@@ -1140,7 +1149,7 @@ private struct OverviewWorkRow: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
-          }
+          } }
         }
         .overlay(alignment: .leading) {
           Rectangle()
@@ -1251,7 +1260,8 @@ private struct OverviewProgressRing: View {
   let total: Int
   let waiting: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fraction = max(0.08, min(1, CGFloat(max(done, 0)) / CGFloat(max(total, 1))))
     ZStack {
       Circle()
@@ -1271,7 +1281,8 @@ private struct OverviewEmptyState: View {
   let kind: OverviewKind
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Image(icon: .overview)
         .font(Typography.icon(28))
@@ -1315,7 +1326,8 @@ struct OverviewWaitingReviewDrawer: View {
   @State private var replyDraft = ""
   @State private var handOffBusy = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let entries = app.overviewStore.waitingEntries(in: app)
     let index = entries.firstIndex { $0.id == shownId } ?? min(place, max(entries.count - 1, 0))
     let entry = entries.indices.contains(index) ? entries[index] : nil

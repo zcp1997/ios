@@ -32,8 +32,9 @@ struct OnboardingStage<Picture: View>: View {
   var nearHill = true
   @ViewBuilder var picture: Picture
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let scale = min(1.2, proxy.size.height / design, proxy.size.width / 402)
       ZStack(alignment: .top) {
         LinearGradient(
@@ -57,7 +58,7 @@ struct OnboardingStage<Picture: View>: View {
         }
       }
       .clipped()
-    }
+    } }
     .accessibilityHidden(true)
   }
 }
@@ -67,8 +68,9 @@ struct OnboardingStage<Picture: View>: View {
 private struct OnboardingHills: View {
   let near: Bool
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let width = proxy.size.width
       let height = proxy.size.height
       ZStack(alignment: .topLeading) {
@@ -87,7 +89,7 @@ private struct OnboardingHills: View {
         }
       }
       .frame(width: width, height: height, alignment: .topLeading)
-    }
+    } }
   }
 
   /// An ellipse placed as the hi-fi's CSS places it, by its left and right edges.
@@ -108,7 +110,8 @@ private struct OnboardingSnow: View {
     (CGSize(width: 113, height: 97), CGPoint(x: 50, y: 40), 2.2, 0.85),
   ]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       for grid in Self.grids {
         var y = grid.at.y + grid.size.height / 2
@@ -130,14 +133,16 @@ private struct OnboardingSnow: View {
 struct OnboardingFox: View {
   let size: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(.onboardingFox).resizable().interpolation(.high).frame(width: size, height: size)
   }
 }
 
 /// The fox's shadow on the snow (`.fox-shadow`).
 struct OnboardingFoxShadow: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Ellipse()
       .fill(
         RadialGradient(
@@ -155,7 +160,8 @@ struct OnboardingBar: View {
   var height: CGFloat = 6
   var strong = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Capsule().fill(strong ? OnboardingInk.barStrong : OnboardingInk.bar).frame(width: width, height: height)
   }
 }
@@ -167,7 +173,8 @@ struct OnboardingPaper<Content: View>: View {
   var width: CGFloat
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if let url {
         HStack(spacing: 4) {
@@ -184,7 +191,7 @@ struct OnboardingPaper<Content: View>: View {
         Rectangle().fill(OnboardingInk.edge).frame(height: 0.5)
       } else if window {
         HStack(spacing: 4) {
-          ForEach(0..<3, id: \.self) { _ in Circle().fill(Color.primary.opacity(0.14)).frame(width: 6, height: 6) }
+          ForEach(0..<3, id: \.self) { _ in WithPerceptionTracking { Circle().fill(Color.primary.opacity(0.14)).frame(width: 6, height: 6) } }
           Spacer()
         }
         .padding(.horizontal, 9)
@@ -206,7 +213,8 @@ struct OnboardingTile<Content: View>: View {
   var angle: Double = 0
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
     content
       .frame(width: size, height: size)
@@ -223,7 +231,8 @@ struct OnboardingAgentMark: View {
   let size: CGFloat
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch agent {
     case "copilot":
       VectorShape(path: Self.copilot, viewBox: CGRect(x: 0, y: 0, width: 16, height: 16))
@@ -260,7 +269,8 @@ let githubMark = SVGPath.parse(
 
 /// The brand's fox in the snow saying hello, the agents' tiles around it.
 struct WelcomePicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       agent("claude-code", -6, 34, 150)
       agent("codex", 5, 312, 146)
@@ -301,7 +311,8 @@ struct WelcomePicture: View {
 
 /// The fox between a laptop and a server: either way reaches both.
 struct ChoosePicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       OnboardingFoxShadow().offset(x: 131, y: 214)
       OnboardingFox(size: 130).offset(x: 136, y: 84)
@@ -316,7 +327,8 @@ struct ChoosePicture: View {
 
 /// kettu.sh's sign-in page.
 struct SignInPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingPaper(url: "kettu.sh", width: 214) {
       VStack(spacing: 0) {
         Image(.onboardingSiteFox).resizable().frame(width: 30, height: 30)
@@ -369,7 +381,8 @@ struct SignInPicture: View {
 
 /// kettu.sh's list of the account's devices, one of them to sign out.
 struct DevicesPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingPaper(url: "kettu.sh/account", width: 236) {
       VStack(alignment: .leading, spacing: 0) {
         HStack {
@@ -412,7 +425,8 @@ struct DevicesPicture: View {
 
 /// Kettu linked to the account's computers: one paired, one pairing, one offline.
 struct ComputersPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       link(to: CGPoint(x: 112, y: 128), Palette.online)
       link(to: CGPoint(x: 201, y: 124), Palette.control)
@@ -462,7 +476,8 @@ struct ComputersPicture: View {
 
 /// kettu.sh's download page.
 struct DownloadPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingPaper(url: "kettu.sh/download", width: 250) {
       VStack(spacing: 0) {
         Image(.onboardingSiteFox).resizable().frame(width: 28, height: 28)
@@ -507,7 +522,8 @@ struct DownloadPicture: View {
 
 /// The top of a phone standing in the snow, a request to answer on its Lock Screen.
 struct LockScreenPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
         .fill(
@@ -563,7 +579,8 @@ struct LockScreenPicture: View {
 
 /// A computer and this iPhone on the same network.
 struct NetworkPicture: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Path { path in
         path.move(to: CGPoint(x: 152, y: 206))
@@ -600,18 +617,19 @@ struct NetworkPicture: View {
 struct AddDevicePicture: View {
   private static let widths: [CGFloat] = [34, 28, 38, 40, 26, 32]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingPaper(window: true, width: 268) {
       HStack(alignment: .top, spacing: 0) {
         VStack(alignment: .leading, spacing: 9) {
-          ForEach(0..<6, id: \.self) { index in
+          ForEach(0..<6, id: \.self) { index in WithPerceptionTracking {
             HStack(spacing: 5) {
               RoundedRectangle(cornerRadius: 2).fill(index == 3 ? Palette.control.opacity(0.7) : OnboardingInk.bar)
                 .frame(width: 8, height: 8)
               Capsule().fill(index == 3 ? Palette.control.opacity(0.5) : OnboardingInk.bar)
                 .frame(width: Self.widths[index], height: 5)
             }
-          }
+          } }
         }
         .padding(.leading, 12)
         .padding(.top, 6)
@@ -646,7 +664,8 @@ struct AddDevicePicture: View {
 struct AddedPicture: View {
   let info: HostInfo
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Image(.onboardingFoxLookingUp).resizable()
         .frame(width: 190, height: 190)

@@ -150,8 +150,9 @@ struct RateLimitCard: View {
     return []
   }
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 30)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
       let now = context.date.timeIntervalSince1970 * 1000
       let rawContinue = overrideStopped ? nil : (resolved.continuesAt ?? legacyContinuesAt)
       let activeContinue = rawContinue.flatMap { $0 > now ? $0 : nil }
@@ -201,7 +202,7 @@ struct RateLimitCard: View {
       .overlay(shape.strokeBorder(Palette.line, lineWidth: 0.5))
       .padding(.horizontal, 10)
       .padding(.bottom, 8)
-    }
+    } }
     .task(id: "\(model.id):\(model.summary?.lastTurn?.endedAt ?? 0)") {
       overrideStopped = false
       await loadLegacyContinueIfNeeded()

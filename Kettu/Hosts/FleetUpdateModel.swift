@@ -1,13 +1,13 @@
 import Foundation
 import KettuKit
-import Observation
+import Perception
 
 /// Coordinates one-click client updates across all paired computers from iOS.
 /// Reuses each host's `HostAdminModel` and `HostUpdateTracker` while applying the selected
 /// timing strategy, auto-answering safe confirmations (never with unsaved files), and isolating
 /// per-host failures.
 @MainActor
-@Observable
+@Perceptible
 final class FleetUpdateModel {
   /// What a computer with running sessions does, kept across launches.
   var strategy: FleetUpdateStrategy =

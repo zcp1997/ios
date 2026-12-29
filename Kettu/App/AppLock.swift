@@ -1,13 +1,13 @@
 import Foundation
 import KettuKit
 import LocalAuthentication
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
 /// Face ID or the passcode when the user turned it on: before Kettu shows, before an answer that
 /// allows an agent's request, and before choosing Full access in the composer.
-@Observable
+@Perceptible
 final class AppLock {
   static let unlockKey = "faceIDUnlock"
   static let allowKey = "faceIDBeforeAllowing"
@@ -33,8 +33,8 @@ final class AppLock {
   private var coordinator: MultiSceneAppLockState<ObjectIdentifier>
   private(set) var unlocking = false
   var failure: String?
-  @ObservationIgnored private let window = LockCoverWindow()
-  @ObservationIgnored nonisolated(unsafe) private var sceneObservers: [any NSObjectProtocol] = []
+  @PerceptionIgnored private let window = LockCoverWindow()
+  @PerceptionIgnored nonisolated(unsafe) private var sceneObservers: [any NSObjectProtocol] = []
 
   init() {
     let enabled = UserDefaults.standard.bool(forKey: Self.unlockKey)
@@ -411,8 +411,9 @@ struct AppLockedView: View {
   let lock: AppLock
   @State private var biometry = LAContext().biometryKindNow
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let compactHeight = proxy.size.height < 720
       VStack(spacing: 0) {
         Spacer(minLength: compactHeight ? 24 : 48)
@@ -460,7 +461,7 @@ struct AppLockedView: View {
         .padding(.bottom, compactHeight ? 28 : 56)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
+    } }
     .listGround()
   }
 

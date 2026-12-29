@@ -23,7 +23,8 @@ struct TabTopBar<Actions: View>: View {
   @ViewBuilder var actions: Actions
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Button {
         app.open(.settings)
@@ -72,7 +73,8 @@ extension TabTopBar where Actions == EmptyView {
 struct UsageAndSearch: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     GlassGroup {
       Button {
         app.open(.usage(hostId: nil))
@@ -100,7 +102,8 @@ struct TabTitle<Trail: View>: View {
     self.trail = trail()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .center, spacing: 10) {
       title.font(Typography.scaled(28, .bold, relativeTo: .title)).foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.8)
@@ -133,7 +136,8 @@ struct TitlePill: View {
     self.tint = tint
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if let icon { Image(icon: icon).font(Typography.icon(15, .medium)) }
       title.font(Typography.scaled(15, .medium, relativeTo: .subheadline)).lineLimit(1)
@@ -169,7 +173,8 @@ private struct TabTopBarModifier<Actions: View>: ViewModifier {
   @ViewBuilder let actions: () -> Actions
   @State private var scrolled = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .toolbar(.hidden, for: .navigationBar)
       .overlay(alignment: .bottom) {
@@ -232,7 +237,8 @@ private struct TabTopBarScrollMask: View {
   private static let barHeight: CGFloat = 52
   private static let bottomFeather: CGFloat = 16
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       ground
         .ignoresSafeArea(.container, edges: .top)

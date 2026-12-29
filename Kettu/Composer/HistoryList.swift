@@ -13,7 +13,8 @@ struct HistoryList: View {
   let pick: (String) -> Void
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
         Image(icon: .history).font(Typography.icon(14))
@@ -29,7 +30,7 @@ struct HistoryList: View {
       .padding(.bottom, 6)
       ScrollView {
         VStack(spacing: 2) {
-          ForEach(Array(messages.reversed().enumerated()), id: \.element.id) { index, message in
+          ForEach(Array(messages.reversed().enumerated()), id: \.element.id) { index, message in WithPerceptionTracking {
             Button {
               pick(message.text)
             } label: {
@@ -50,7 +51,7 @@ struct HistoryList: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(MenuCardRowStyle())
-          }
+          } }
           if hasOlder {
             Button("Earlier messages", action: loadOlder)
               .font(.system(size: 14, weight: .medium))

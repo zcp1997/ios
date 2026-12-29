@@ -40,7 +40,8 @@ struct TaskTimeline: View {
       .sorted { $0.at < $1.at }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       if view.status == .running {
         VStack(alignment: .leading, spacing: 10) {
@@ -48,7 +49,7 @@ struct TaskTimeline: View {
           if view.from == nil {
             TaskRequirement(view: view)
           }
-          ForEach(items) { item in
+          ForEach(items) { item in WithPerceptionTracking {
             switch item {
             case .round(let round):
               TaskRoundCard(view: view, round: round, host: model.host, actions: actions)
@@ -59,7 +60,7 @@ struct TaskTimeline: View {
             case .note(let note):
               TaskNoteBubble(note: note).transition(.blurRise(reduceMotion: reduceMotion))
             }
-          }
+          } }
         }
         .padding(.horizontal, 16)
         .padding(.top, 2)
@@ -94,7 +95,8 @@ private struct TaskOrigin: View {
   let host: HostModel
   let openSession: (String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let from = view.from.flatMap { from in
       host.summaries[from.sessionId].map { (from.sessionId, $0.title ?? String(localized: "New session")) }
     }
@@ -143,7 +145,8 @@ private struct TaskRequirement: View {
 
   private let folded: CGFloat = 220
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       MarkdownText(
         markdown: view.text, font: .system(size: 15), projectPath: view.worktreePath ?? view.projectPath,
@@ -195,7 +198,8 @@ struct TaskWhoTile: View {
   let agentId: String?
   var you = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let tile = RoundedRectangle(cornerRadius: 7, style: .continuous)
     Group {
       if you {
@@ -228,7 +232,8 @@ struct TaskRoundCard: View {
     view.rounds.first { $0.sentBack?.by == "person" && $0.sentBack?.roundId == round.id }?.sentBack
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button {
         if let id = round.sessionId { actions.openSession(id) }
@@ -300,11 +305,11 @@ struct TaskRoundCard: View {
         Text("\(name) · Round \(round.n)").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.ink)
           .lineLimit(1)
         Spacer(minLength: 4)
-        TimelineView(.periodic(from: .now, by: round.endedAt == nil ? 15 : 3600)) { context in
+        TimelineView(.periodic(from: .now, by: round.endedAt == nil ? 15 : 3600)) { context in WithPerceptionTracking {
           if let took = TaskWords.short(round, now: host.clock.hostTime(context.date)) {
             Text(took).font(.system(size: 12.5)).foregroundStyle(Palette.ink3).monospacedDigit().fixedSize()
           }
-        }
+        } }
       }
       Text(
         [TaskWords.who(round, host: host), TaskWords.pickedBy(round.pickedBy, view)].filter { !$0.isEmpty }
@@ -338,7 +343,8 @@ struct TaskRoundCard: View {
 
 /// While the step that ended picks who does the next one.
 private struct TaskPickingLine: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 9) {
       DotMatrix(phase: .think, size: 14)
       Text("Picking who's next")
@@ -364,7 +370,8 @@ private struct TaskEndedSummary: View {
 
   private var kept: [TaskKeptWorktree] { view.keptWorktrees ?? [] }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if !kept.isEmpty {
         SectionTitle(text: TaskWords.kept(kept.count), count: nil) {}.padding(.top, -16)
@@ -386,9 +393,9 @@ private struct TaskEndedSummary: View {
         if let total { Text(total).fontWeight(.regular).lineLimit(1) }
       }
       .padding(.top, kept.isEmpty && delivered.isEmpty && view.branch == nil ? -16 : 0)
-      ForEach(view.workflow.steps) { step in
+      ForEach(view.workflow.steps) { step in WithPerceptionTracking {
         stepRow(step)
-      }
+      } }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -458,7 +465,8 @@ enum TaskText {
 private struct TaskNoteBubble: View {
   let note: TaskNote
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .trailing, spacing: 4) {
       Text(TaskText.inline(note.text))
         .font(.callout)

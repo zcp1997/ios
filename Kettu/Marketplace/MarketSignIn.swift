@@ -44,7 +44,8 @@ struct MarketSignInView: View {
     return flow.phase
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if case .ready(let account) = phase {
         if next == nil {
@@ -286,7 +287,7 @@ struct MarketSignInView: View {
         .padding(.vertical, 20)
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-      TimelineView(.periodic(from: .now, by: 30)) { context in
+      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
         let remaining = Int(ceil(expiryDate.timeIntervalSince(context.date) / 60))
         VStack(spacing: 4) {
           HStack(spacing: 8) {
@@ -306,7 +307,7 @@ struct MarketSignInView: View {
             .monospacedDigit()
           }
         }
-      }
+      } }
 
       HStack(spacing: 10) {
         MarketGrayCapsuleButton(

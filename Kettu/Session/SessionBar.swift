@@ -42,7 +42,8 @@ struct SessionTitleLabel: View {
     projectName != nil || hostName != nil || inlineOpenOn > 1
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: leading ? .leading : .center, spacing: 1) {
       HStack(spacing: 6) {
         Text(title)
@@ -216,7 +217,8 @@ struct PanelButtonLabel: View {
   let dot: Bool
   var column = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: column ? .panel : .more)
       // The three dots are low, and the blue one would sit beside them as a fourth.
       .frame(minHeight: 17)
@@ -238,7 +240,8 @@ struct AlsoOpenOnCapsule: View {
     return first.name ?? String(localized: "another device")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 6) {
         Image(icon: .eye)
@@ -277,7 +280,8 @@ struct BotWorkHeaderPill: View {
   let homeHost: HostModel
   let openBotChat: (() -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       openBotChat?()
     } label: {
@@ -335,7 +339,8 @@ struct SessionBackButton: View {
     return 27
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     GlassButton(action: action) {
       Image(icon: .back)
         .font(Typography.icon(21, .medium))
@@ -573,7 +578,8 @@ struct OfflineCapsule: View {
   let host: HostModel
   let since: Date?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let name = Text(host.displayName).fontWeight(.medium)
     HStack(spacing: 7) {
       ConnectionMark(signal: .offline)
@@ -604,7 +610,8 @@ struct EntranceRise: ViewModifier {
   let entered: Bool
   let delay: Double
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     // 保留平滑的透明与位移上浮过渡，移除同时对 14 行施加动态高斯模糊造成的进页掉帧。
     content
       .opacity(entered ? 1 : 0)

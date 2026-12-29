@@ -32,7 +32,8 @@ struct SearchView: View {
   /// How many of a group All shows before its chip has the rest.
   private static let shownInAll = 5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       bar
       if !trimmed.isEmpty { chips }
@@ -91,11 +92,11 @@ struct SearchView: View {
   private var chips: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        ForEach(SearchScope.chips.filter { $0 == .all || $0 == scope || results.count($0) > 0 }, id: \.self) { item in
+        ForEach(SearchScope.chips.filter { $0 == .all || $0 == scope || results.count($0) > 0 }, id: \.self) { item in WithPerceptionTracking {
           FilterChip(title: chipTitle(item), on: scope == item) {
             withAnimation(.snappy(duration: 0.2)) { scope = item }
           }
-        }
+        } }
       }
       .padding(.horizontal, 16)
       .padding(.top, 8)
@@ -114,7 +115,7 @@ struct SearchView: View {
     let items = recentItems
     if !items.isEmpty {
       SectionTitle("Recent").padding(.top, Self.firstLabel)
-      ForEach(items) { item in recentRow(item) }
+      ForEach(items) { item in WithPerceptionTracking { recentRow(item) } }
     }
     if !recents.isEmpty {
       SectionTitle(text: Text("Recent searches"), count: nil) {
@@ -126,7 +127,7 @@ struct SearchView: View {
         .buttonStyle(.plain)
       }
       .padding(.top, items.isEmpty ? Self.firstLabel : 0)
-      ForEach(recents, id: \.self) { text in
+      ForEach(recents, id: \.self) { text in WithPerceptionTracking {
         Button {
           query = text
           remember()
@@ -149,7 +150,7 @@ struct SearchView: View {
           }
           .destructiveMenuIcon()
         }
-      }
+      } }
     }
   }
 
@@ -232,7 +233,7 @@ struct SearchView: View {
     group(.settings, results.settings, first: &first) { entry in
       SettingsHitRow(entry: entry, words: words, opened: remember)
     }
-    ForEach(app.hosts) { host in
+    ForEach(app.hosts) { host in WithPerceptionTracking {
       if !host.state.isConnected {
         hostNote(host) { Text("\(host.displayName) is offline and was not searched.") }
       } else if failedText == trimmed, failed.contains(host.id) {
@@ -254,7 +255,7 @@ struct SearchView: View {
           Text("Indexing conversations on \(host.displayName) (\(percent)%). What is built can be searched.")
         }
       }
-    }
+    } }
   }
 
   /// A line at the end about a computer whose conversations are not all in what was found.
@@ -289,7 +290,7 @@ struct SearchView: View {
         }
       }
       .padding(.top, lead(&first))
-      ForEach(shown) { row($0) }
+      ForEach(shown) { WithPerceptionTracking(content: row($0) ) }
     }
   }
 
@@ -419,7 +420,8 @@ private struct SaidLine: View {
   let snippet: String
   let words: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(AttributedString("\u{201C}") + marked(snippet, words) + AttributedString("\u{201D}"))
       .font(Typography.facts).foregroundStyle(Palette.ink3).lineLimit(1)
   }
@@ -430,7 +432,8 @@ private struct PlaceLine: View {
   let words: String?
   var host: HostModel?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       if let words { Text(verbatim: words) }
       if let host {
@@ -453,7 +456,8 @@ private struct BotHitRow: View {
   let opened: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       opened()
       guard let chatId = hit.chatId else {
@@ -492,7 +496,8 @@ private struct SessionHitRow: View {
   @Environment(AppModel.self) private var app
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = hit.summary
     Button {
       opened()
@@ -523,7 +528,8 @@ private struct LibraryHitRow: View {
   let opened: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       opened()
       switch hit {
@@ -568,7 +574,8 @@ private struct SettingsHitRow: View {
   let opened: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       opened()
       app.open(entry.route)

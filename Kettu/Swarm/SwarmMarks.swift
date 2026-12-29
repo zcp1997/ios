@@ -85,7 +85,8 @@ struct SwarmMemberMark: View {
   private var radius: CGFloat { size >= 20 ? 6 : 4.5 }
   private var fontSize: CGFloat { size >= 20 ? 11 : 9 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: swarmMemberInitial(name))
       .font(.system(size: fontSize, weight: .semibold))
       .foregroundStyle(SwarmPalette.markForeground(for: colorKey))
@@ -103,7 +104,8 @@ struct SwarmYouMark: View {
   var size: CGFloat = 16
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let profile = app.account.account?.profile
     let initial = (profile?.name ?? profile?.email)?
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -144,7 +146,8 @@ struct SwarmRingSpinner: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var spinning = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Circle()
         .stroke(Palette.line, lineWidth: 1.5)
@@ -172,7 +175,8 @@ struct SwarmHeaderChip: View {
   var glass = true
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 5) {
         Image(icon: .share)
@@ -244,9 +248,10 @@ struct SwarmThreadApprovalRows: View {
   let approvals: [SwarmPendingApproval]
   let onOpen: (SwarmPendingApproval) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(approvals) { approval in
+      ForEach(approvals) { approval in WithPerceptionTracking {
         HStack(spacing: 8) {
           Image(icon: .alert)
             .font(Typography.icon(14, .medium))
@@ -295,7 +300,7 @@ struct SwarmThreadApprovalRows: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
     .padding(.top, 6)
   }
@@ -310,7 +315,8 @@ struct SwarmSessionMemberRow: View {
   var offline = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 9) {
         SwarmMemberMark(name: member.name, colorKey: member.colorKey, size: 16)

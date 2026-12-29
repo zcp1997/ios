@@ -9,7 +9,8 @@ struct ToastPill: View {
   var actionTitle: Text?
   var action: (() -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 9) {
       if let icon { Image(icon: icon).font(Typography.icon(17)).foregroundStyle(iconTint) }
       text
@@ -42,7 +43,8 @@ struct ToastView: View {
 
   private var action: Text { toast.action.map { Text(verbatim: $0) } ?? Text("Undo") }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ToastPill(text: Text(toast.message), actionTitle: action) {
       toast.undo()
       close()

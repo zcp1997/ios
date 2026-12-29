@@ -12,7 +12,8 @@ struct ReplyCardText: View {
   var selectsText = true
   var sessionModel: SessionModel?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let sessionModel, shouldRenderGallery(for: sessionModel) {
       ReplyGalleryCard(card: card, model: sessionModel, projectPath: resolvedProjectPath(for: sessionModel))
     } else {

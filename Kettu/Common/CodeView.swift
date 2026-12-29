@@ -54,13 +54,14 @@ struct CodeView: View {
     return max(36, CGFloat(String(code.lines.count).count) * numFontUI.pointSize * 0.6 + 14)
   }
 
-  var body: some View {
-    ScrollViewReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(code.lines.indices, id: \.self) { index in
+          ForEach(code.lines.indices, id: \.self) { index in WithPerceptionTracking {
             row(index).id(index + 1)
-          }
+          } }
           if !facts.isEmpty { factLine }
         }
         .padding(.top, 6)
@@ -71,7 +72,7 @@ struct CodeView: View {
         try? await Task.sleep(for: .seconds(1.6))
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { flashing = false }
       }
-    }
+    } }
   }
 
   private var factLine: some View {

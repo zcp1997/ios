@@ -57,7 +57,8 @@ struct MarkdownText: View {
   @State private var mathRetention = BlockRenderer.Retention()
   @State private var nonSelectableWidth: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let context = ReferenceContext(
       table: references, repository: projectPath.flatMap { references?.repositories[$0] }, session: pr,
@@ -99,7 +100,7 @@ struct MarkdownText: View {
         let drawn = Drawn(
           parsed: parsed, media: media, context: context, font: replyFont, spacing: spacing,
           codeSize: inlineCodeSize)
-        ForEach(Self.pieces(parsed, media: media)) { piece in
+        ForEach(Self.pieces(parsed, media: media)) { piece in WithPerceptionTracking {
           if piece.run {
             let first = parsed[piece.range.lowerBound]
             let last = parsed[piece.range.upperBound - 1]
@@ -117,13 +118,13 @@ struct MarkdownText: View {
               piece.range.lowerBound, parsed, media: media, formulas: formulas, context: context,
               replyFont: replyFont, font: font, spacing: spacing, selectable: selectable)
           }
-        }
+        } }
       } else {
-        ForEach(Array(parsed.indices), id: \.self) { index in
+        ForEach(Array(parsed.indices), id: \.self) { index in WithPerceptionTracking {
           blockView(
             index, parsed, media: media, formulas: formulas, context: context,
             replyFont: replyFont, font: font, spacing: spacing, selectable: selectable)
-        }
+        } }
       }
     }
     .foregroundStyle(Palette.prose)
@@ -970,7 +971,8 @@ private struct TaskBox: View {
   static let side: CGFloat = 16
   let done: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
     shape
       .fill(done ? Palette.control : Palette.card)
@@ -1112,7 +1114,8 @@ struct CodeBlockView: View {
     .sensoryFeedback(.selection, trigger: copied)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       if !isCompact {
@@ -1778,8 +1781,9 @@ nonisolated private enum EmptyRefLinks {
 private struct ChipsDrawn: ViewModifier {
   let on: Bool
 
-  func body(content: Content) -> some View {
-    if on { content.textRenderer(ChipRenderer()) } else { content }
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    if #available(iOS 18.0, *), on { content.textRenderer(ChipRenderer()) } else { content }
   }
 }
 
@@ -1787,7 +1791,8 @@ private struct ChipsDrawn: ViewModifier {
 private struct TextSelection: ViewModifier {
   let enabled: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if enabled { content.textSelection(.enabled) } else { content }
   }
 }

@@ -17,7 +17,8 @@ struct DeviceStage: View {
 
   private var agentUsing: Bool { device.operatedBy?.user == false }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !device.problems.isEmpty && device.kind == .physical {
       DeviceSetupChecklist(
         host: host,
@@ -115,12 +116,12 @@ struct DeviceStage: View {
         Text("Before this device can be used")
           .font(.footnote.weight(.semibold))
           .foregroundStyle(Palette.ink)
-        ForEach(device.problems, id: \.self) { problem in
+        ForEach(device.problems, id: \.self) { problem in WithPerceptionTracking {
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(icon: .circle).font(Typography.icon(11)).foregroundStyle(Palette.ink3)
             Text(problem.text).font(.footnote).foregroundStyle(.secondary)
           }
-        }
+        } }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 24)
@@ -234,7 +235,8 @@ struct DeviceSetupChecklist: View {
     return parts.joined(separator: " \u{00B7} ")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let allSteps = steps
     let firstPendingId = allSteps.first(where: { !$0.done })?.id
     let progress = allSteps.isEmpty ? 0 : Double(completedCount) / Double(allSteps.count)
@@ -253,13 +255,13 @@ struct DeviceSetupChecklist: View {
         .padding(.horizontal, 20)
         .padding(.top, 14)
 
-        GeometryReader { geo in
+        GeometryReader { geo in WithPerceptionTracking {
           ZStack(alignment: .leading) {
             Capsule().fill(Palette.ringTrack)
             Capsule().fill(Palette.control)
               .frame(width: max(0, geo.size.width * progress))
           }
-        }
+        } }
         .frame(height: 5)
         .padding(.horizontal, 20)
         .padding(.top, 8)
@@ -322,7 +324,7 @@ struct DeviceSetupChecklist: View {
           .padding(.bottom, 8)
 
         VStack(spacing: 0) {
-          ForEach(Array(allSteps.enumerated()), id: \.element.id) { idx, step in
+          ForEach(Array(allSteps.enumerated()), id: \.element.id) { idx, step in WithPerceptionTracking {
             if idx > 0 {
               Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 50)
             }
@@ -360,7 +362,7 @@ struct DeviceSetupChecklist: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-          }
+          } }
         }
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line, lineWidth: 0.5))
@@ -405,7 +407,8 @@ struct DevicePicker: View {
   let model: MobileDevicesModel
   let sessionId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let opening = model.opening[sessionId] {
       VStack(spacing: 12) {
         ProgressView()
@@ -456,9 +459,9 @@ struct DevicePicker: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 24)
             .padding(.top, 4)
-          ForEach(groups, id: \.title) { group in
+          ForEach(groups, id: \.title) { group in WithPerceptionTracking {
             SectionTitle(text: Text(verbatim: group.title), count: group.devices.count) { EmptyView() }
-            ForEach(group.devices) { device in
+            ForEach(group.devices) { device in WithPerceptionTracking {
               Button {
                 Task { await model.open(device.id, in: sessionId) }
               } label: {
@@ -469,8 +472,8 @@ struct DevicePicker: View {
                 }
               }
               .buttonStyle(PanelRowStyle())
-            }
-          }
+            } }
+          } }
         }
         .padding(.bottom, 24)
       }
@@ -484,7 +487,8 @@ struct DeviceKeysPanel: View {
   let device: MobileDevice
   let press: (MobileDeviceButton) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let buttons = MobileDeviceButton.of(device.platform)
     let order: [MobileDeviceButton] = [.home, .lock, .rotate, .volumeDown, .volumeUp, .back, .recents]
     // One row while the keys fit it, as a simulator's six do; Android's seven take two.
@@ -492,7 +496,7 @@ struct DeviceKeysPanel: View {
     LazyVGrid(
       columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: columns), spacing: 14
     ) {
-      ForEach(order.filter(buttons.contains), id: \.self) { button in
+      ForEach(order.filter(buttons.contains), id: \.self) { button in WithPerceptionTracking {
         Button {
           press(button)
         } label: {
@@ -508,7 +512,7 @@ struct DeviceKeysPanel: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-      }
+      } }
     }
     .padding(.horizontal, 8)
     .padding(.top, 26)
@@ -533,7 +537,8 @@ struct PlatformMark: View {
     "M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"
   )
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VectorShape(
       path: platform == .android ? Self.android : Self.apple,
       viewBox: CGRect(x: -2.4, y: -2.4, width: 28.8, height: 28.8)

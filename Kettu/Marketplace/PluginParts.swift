@@ -39,7 +39,8 @@ extension PluginTag {
 struct PluginTagChip: View {
   let tag: PluginTag
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let script = tag.kind == .script
     HStack(spacing: 3) {
       Image(icon: tag.kind.icon).font(Typography.icon(11))
@@ -68,10 +69,11 @@ struct PluginTags: View {
     return Array(tags.filter { $0.kind != .script }.prefix(max(limit - script.count, 0))) + script
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !tags.isEmpty {
       MarketFlow(spacing: 5) {
-        ForEach(shown) { PluginTagChip(tag: $0) }
+        ForEach(shown) { WithPerceptionTracking(content: PluginTagChip(tag: $0) ) }
       }
     }
   }
@@ -86,7 +88,8 @@ struct PluginLine: View {
   var kind: Text?
   var high = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Label {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
@@ -166,7 +169,8 @@ extension PluginPermission {
 struct PluginPermissionLine: View {
   let permission: PluginPermission
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PluginLine(
       icon: permission.icon, title: permission.title, note: permission.detail, high: permission.risk == .high)
   }
@@ -258,12 +262,13 @@ extension PluginTag.Kind {
 struct PluginItemsSection: View {
   let rows: [PluginItemRow]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !rows.isEmpty {
       Section("In this plugin") {
-        ForEach(rows) { row in
+        ForEach(rows) { row in WithPerceptionTracking {
           PluginLine(icon: row.kind.icon, title: title(row), note: note(row), kind: row.kind.itemName)
-        }
+        } }
       }
     }
   }

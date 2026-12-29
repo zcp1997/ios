@@ -1,12 +1,12 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// A web link tapped in a reply, asked about before it opens: the site large, the whole address
 /// under it with the site in bold. Only http and https ask; the page names where it really goes when
 /// text before an @ makes it look like another site.
 @MainActor
-@Observable
+@Perceptible
 final class LinkConfirmation {
   static let shared = LinkConfirmation()
 
@@ -40,10 +40,11 @@ extension View {
 private struct LinkConfirmationHost: ViewModifier {
   @State private var confirmation = LinkConfirmation.shared
 
-  func body(content: Content) -> some View {
-    content.sheet(item: $confirmation.pending) { link in
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    content.sheet(item: $confirmation.pending) { link in WithPerceptionTracking {
       LinkConfirmationSheet(url: link.url)
-    }
+    } }
   }
 }
 
@@ -67,7 +68,8 @@ private struct LinkConfirmationSheet: View {
     return user
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
         Group {

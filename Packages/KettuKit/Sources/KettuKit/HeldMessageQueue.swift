@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 
 /// How a failed delivery of an offline-held message affects the local held queue.
 public enum HeldMessageFailureDisposition: Equatable, Sendable {
@@ -20,7 +20,7 @@ public enum HeldMessageFailureDisposition: Equatable, Sendable {
 /// Coordinates offline-held messages for a single session so each message stays in the queue and on
 /// disk until the host confirms receipt, preventing data loss on crash/termination and preventing
 /// duplicate delivery from re-entrant or concurrent drain triggers.
-@Observable
+@Perceptible
 @MainActor
 public final class HeldMessageQueue<Message: Identifiable> where Message.ID: Hashable {
   /// Queued messages awaiting host confirmation, oldest first.
@@ -31,7 +31,7 @@ public final class HeldMessageQueue<Message: Identifiable> where Message.ID: Has
 
   /// Active drain task; non-nil while a serialized drain loop is running so concurrent triggers are
   /// coalesced instead of issuing duplicate RPCs.
-  @ObservationIgnored private var drainTask: Task<Void, Never>?
+  @PerceptionIgnored private var drainTask: Task<Void, Never>?
 
   public init() {}
 

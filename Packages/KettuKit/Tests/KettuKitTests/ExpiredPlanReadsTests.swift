@@ -1,6 +1,5 @@
 import Foundation
-import Observation
-import Synchronization
+import Perception
 import Testing
 
 @testable import KettuKit
@@ -209,7 +208,7 @@ private func card(_ limits: [PlanLimit], reachable: Bool = true, now: Double = 1
   #expect(store.states["account:a"] == .reading)
 
   let notified = Mutex(false)
-  withObservationTracking {
+  withPerceptionTracking {
     _ = store.states["account:a"]
   } onChange: {
     notified.withLock { $0 = true }
@@ -223,7 +222,7 @@ private func card(_ limits: [PlanLimit], reachable: Bool = true, now: Double = 1
   // A failed in-flight refresh also notifies the reopened observer and transitions to `.failed`.
   #expect(store.start(["account:b"], force: true, quiet: false, now: 103) == ["account:b"])
   let failedNotified = Mutex(false)
-  withObservationTracking {
+  withPerceptionTracking {
     _ = store.states["account:b"]
   } onChange: {
     failedNotified.withLock { $0 = true }

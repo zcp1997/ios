@@ -49,7 +49,8 @@ struct ModeChipLabel: View {
   let mode: ConfigOption
   var compact = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let raw = mode.stringValue ?? ""
     let full = ModeIcon.isFullAccess(raw, name: mode.valueName)
     let label = ModeIcon.shortLabel(raw, name: mode.valueName)
@@ -107,7 +108,8 @@ struct ModeButton: View {
   let mode: ConfigOption
   let items: () -> [PopItem]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: items) {
       ViewThatFits(in: .horizontal) {
         ModeChipLabel(mode: mode)

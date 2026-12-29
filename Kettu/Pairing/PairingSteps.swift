@@ -16,7 +16,8 @@ struct ConfirmOnComputerView: View {
     if case .confirming(let code) = model.step { code } else { nil }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     StartPage(floating: true) {
       VStack(spacing: 0) {
         StartCenterHead(
@@ -108,7 +109,8 @@ struct PairingFailureView: View {
 
   private var device: String { UIDevice.current.model }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     StartPage(floating: true) {
       VStack(spacing: 0) {
         StartCenterHead(title: title, detail: tag) {

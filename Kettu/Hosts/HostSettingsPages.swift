@@ -10,7 +10,8 @@ struct UsageSettingsPage: View {
   @State private var clearing = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = host.admin.settings {
         Section {
@@ -23,9 +24,9 @@ struct UsageSettingsPage: View {
             value: settings.usage.fromComputer
           ) { HostSettingsPatch().usageFromComputer($0) }
           if settings.usage.fromComputer, let status {
-            ForEach(status.logs, id: \.agentId) { log in
+            ForEach(status.logs, id: \.agentId) { log in WithPerceptionTracking {
               logRow(log, scanning: status.scanning != nil)
-            }
+            } }
           }
         } header: {
           Text("Count from")

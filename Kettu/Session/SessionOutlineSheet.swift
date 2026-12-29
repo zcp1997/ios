@@ -25,7 +25,8 @@ struct SessionOutlineSheet: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerHead(title: Text("Outline"), note: Text("\(rows.count) messages"))
       if rows.count > 6 {
@@ -52,10 +53,10 @@ struct SessionOutlineSheet: View {
       } else {
         DrawerScroll {
           DrawerCard {
-            ForEach(Array(indexedRows.enumerated()), id: \.element.row.id) { offset, item in
+            ForEach(Array(indexedRows.enumerated()), id: \.element.row.id) { offset, item in WithPerceptionTracking {
               if offset > 0 { DrawerLine(inset: 42) }
               outlineRow(number: item.number, row: item.row)
-            }
+            } }
           }
           .padding(.bottom, 20)
         }

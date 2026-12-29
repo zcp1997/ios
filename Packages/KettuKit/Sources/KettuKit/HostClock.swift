@@ -1,16 +1,16 @@
 import Foundation
-import Observation
+import Perception
 
 /// How far this device's clock is from one host's. The host stamps what it sends with its own clock,
 /// so a time that ran since is only right once its start is read on this device's clock.
 @MainActor
-@Observable
+@Perceptible
 public final class HostClock {
   /// What has to be added to the host's times to have them in this device's, in milliseconds; nil
   /// until a snapshot said the host's time.
   public private(set) var measured: Double?
   /// Whether the host's time was read since it last connected.
-  @ObservationIgnored public private(set) var isFresh = false
+  @PerceptionIgnored public private(set) var isFresh = false
 
   public nonisolated init() {}
 

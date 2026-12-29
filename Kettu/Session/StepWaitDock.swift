@@ -9,7 +9,8 @@ struct StepWaitDock<Composer: View>: View {
   let step: StepSessionModel?
   @ViewBuilder let composer: Composer
   @Environment(AppModel.self) private var app
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let waits = Waits(session: session, step: step) {
       let needs = waits.needs
       let view = waits.view

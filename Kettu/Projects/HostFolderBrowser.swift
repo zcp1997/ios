@@ -46,14 +46,15 @@ struct HostFolderBrowser: View {
     root ?? Self.homeListing(host)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack(path: $path) {
       page(rootFolder, isRoot: true)
         .id(rootFolder)
-        .navigationDestination(for: String.self) { folder in page(folder, isRoot: false) }
-        .navigationDestination(item: $chosen) { folder in
+        .navigationDestination(for: String.self) { folder in WithPerceptionTracking { page(folder, isRoot: false) } }
+        .navigationDestination(item: $chosen) { folder in WithPerceptionTracking {
           next?(folder.path) { dismiss() }
-        }
+        } }
     }
     .presentationDetents([.large])
     .task(id: platform) {
@@ -234,7 +235,8 @@ private struct HostFolderPage: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
         if let note {
@@ -255,12 +257,12 @@ private struct HostFolderPage: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Only folders are listed, with paths as \(host.displayName) writes them."))
-            .popover(isPresented: $showsNote) {
+            .popover(isPresented: $showsNote) { WithPerceptionTracking {
               Text("Only folders are listed, with paths as \(host.displayName) writes them.")
                 .font(.subheadline)
                 .padding()
                 .presentationCompactAdaptation(.popover)
-            }
+            } }
             Spacer(minLength: 8)
             Button {
               newFolderName = ""
@@ -352,7 +354,7 @@ private struct HostFolderPage: View {
   private var shortcutsBar: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        ForEach(shortcuts) { shortcut in
+        ForEach(shortcuts) { shortcut in WithPerceptionTracking {
           let active = isShortcutActive(shortcut)
           Button {
             guard !active else { return }
@@ -382,7 +384,7 @@ private struct HostFolderPage: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(active ? .isSelected : [])
-        }
+        } }
       }
       .padding(.horizontal, 2)
       .padding(.vertical, 2)
@@ -391,10 +393,10 @@ private struct HostFolderPage: View {
 
   /// Horizontally scrollable path breadcrumbs anchored to the current folder.
   private var breadcrumbsBar: some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 2) {
-          ForEach(Array(crumbs.enumerated()), id: \.element.id) { index, crumb in
+          ForEach(Array(crumbs.enumerated()), id: \.element.id) { index, crumb in WithPerceptionTracking {
             let isLast = index == crumbs.count - 1
             let label = crumb.isDrivesPlace ? String(localized: "This PC") : crumb.name
             if isLast {
@@ -424,20 +426,20 @@ private struct HostFolderPage: View {
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
             }
-          }
+          } }
         }
         .padding(.horizontal, 4)
       }
       .onAppear { proxy.scrollTo("crumb-end", anchor: .trailing) }
       .onChange(of: shown) { proxy.scrollTo("crumb-end", anchor: .trailing) }
-    }
+    } }
   }
 
   @ViewBuilder private var list: some View {
     switch read {
     case nil:
       VStack(spacing: 0) {
-        ForEach(0..<6, id: \.self) { index in
+        ForEach(0..<6, id: \.self) { index in WithPerceptionTracking {
           HStack(spacing: 11) {
             if atDrives {
               Image(icon: .hardDrive).font(Typography.icon(20)).foregroundStyle(.tertiary).frame(width: 26)
@@ -449,7 +451,7 @@ private struct HostFolderPage: View {
           }
           .padding(.horizontal, 12)
           .frame(height: 46)
-        }
+        } }
       }
       .padding(4)
       .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
@@ -488,9 +490,9 @@ private struct HostFolderPage: View {
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
       } else {
         VStack(spacing: 0) {
-          ForEach(roots, id: \.self) { drive in
+          ForEach(roots, id: \.self) { drive in WithPerceptionTracking {
             driveRow(drive)
-          }
+          } }
         }
         .padding(4)
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
@@ -536,7 +538,7 @@ private struct HostFolderPage: View {
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
       } else {
         VStack(spacing: 0) {
-          ForEach(folders) { row($0) }
+          ForEach(folders) { WithPerceptionTracking(content: row($0) ) }
         }
         .padding(4)
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 15, style: .continuous))

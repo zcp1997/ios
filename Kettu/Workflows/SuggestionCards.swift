@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// What a tool a card names still needs before Start.
@@ -19,7 +19,7 @@ enum SuggestedToolState {
 /// The workflow cards one session's agent left, as the host keeps them: read when the session
 /// shows, and kept current from `workflows.suggestion` events and each connection while it does.
 /// A host before the cards answers `unknown_method`, and the thread then draws the calls as it did.
-@Observable
+@Perceptible
 @MainActor
 final class SuggestionCards {
   let host: HostModel
@@ -33,11 +33,11 @@ final class SuggestionCards {
   private(set) var kept: MarketSettings?
   private(set) var connections: [String: MarketConnection] = [:]
   private(set) var connectionsLoaded = false
-  @ObservationIgnored private var followers = 0
-  @ObservationIgnored private var following: Task<Void, Never>?
-  @ObservationIgnored private var toolsLoadTask: Task<Void, Never>?
-  @ObservationIgnored private var toolsLoadGeneration: UInt64 = 0
-  @ObservationIgnored private var toolsLoadIncludesSignIn = false
+  @PerceptionIgnored private var followers = 0
+  @PerceptionIgnored private var following: Task<Void, Never>?
+  @PerceptionIgnored private var toolsLoadTask: Task<Void, Never>?
+  @PerceptionIgnored private var toolsLoadGeneration: UInt64 = 0
+  @PerceptionIgnored private var toolsLoadIncludesSignIn = false
 
   /// 按 HostModel 弱键隔离并限制最近缓存会话数，避免永久持有已解绑主机与历史会话导致内存泄漏。
   private final class HostBucket {

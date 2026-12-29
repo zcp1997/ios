@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 /// Runs work serially on an on-demand `Thread` configured with a large stack (default 8 MB),
 /// isolating deeply recursive framework serialization (such as MetricKit's

@@ -33,7 +33,8 @@ struct SwarmPanelView: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let snapshot = swarm.effectiveSnapshot {
         liveContent(snapshot)
@@ -109,14 +110,14 @@ struct SwarmPanelView: View {
       || probeLanes.tasks.contains { $0.end == nil }
 
     if hasOpenBlock {
-      TimelineView(.periodic(from: .now, by: 1)) { context in
+      TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
         panelBody(
           snapshot: snapshot,
           approvals: approvals,
           turnStarts: turnStarts,
           clockMs: clock.hostTime(context.date).timeIntervalSince1970 * 1000,
           hasOpenBlock: true)
-      }
+      } }
     } else {
       panelBody(
         snapshot: snapshot,

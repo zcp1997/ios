@@ -12,7 +12,8 @@ struct DeliveredFileSheet: View {
   let path: String
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       DeliveredFilePage(host: host, path: path)
         .toolbar {
@@ -81,7 +82,8 @@ private struct DeliveredFilePage: View {
 
   private var name: String { FilePath.name(path) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .panelPage(Text(verbatim: name), subtitle: FilePath.folder(path), gradient: false)
@@ -93,7 +95,7 @@ private struct DeliveredFilePage: View {
         }
       }
       .task(id: LoadKey(connected: host.state.isConnected, attempt: attempt)) { await load() }
-      .sheet(item: $sharing) { ActivityShareSheet(url: $0.url, keeping: $0) }
+      .sheet(item: $sharing) { WithPerceptionTracking(content: ActivityShareSheet(url: $0.url, keeping: $0) ) }
       .onDisappear {
         // A pushed folder browser covers the page without ending it; a folder has no copy.
         guard copy != nil else { return }
@@ -316,7 +318,8 @@ struct SentAttachmentSheet: View {
   let mimeType: String?
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       SentAttachmentPage(host: host, sessionId: sessionId, hash: hash, name: name, mimeType: mimeType)
         .toolbar {
@@ -363,7 +366,8 @@ private struct SentAttachmentPage: View {
     return base.isEmpty ? String(localized: "Attachment") : base
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .panelPage(Text(verbatim: displayName), subtitle: host.displayName, gradient: false)
@@ -375,7 +379,7 @@ private struct SentAttachmentPage: View {
         }
       }
       .task(id: LoadKey(connected: host.state.isConnected, attempt: attempt)) { await load() }
-      .sheet(item: $sharing) { ActivityShareSheet(url: $0.url, keeping: $0) }
+      .sheet(item: $sharing) { WithPerceptionTracking(content: ActivityShareSheet(url: $0.url, keeping: $0) ) }
       .onDisappear {
         guard copy != nil else { return }
         copy = nil

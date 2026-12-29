@@ -105,7 +105,8 @@ struct FaceView: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let face = faces.face(key)
     let shape = face?.shape ?? .tile
     let side = Self.side(size, shape)
@@ -153,7 +154,8 @@ struct StateBadge: View {
   let size: CGFloat
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Circle().fill(fill)
       Group {
@@ -195,7 +197,8 @@ struct StillDots: View {
   var isSolid = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let color = inks.running
     Canvas { context, canvas in
       let step = canvas.width / 3
@@ -219,7 +222,8 @@ struct WaitMark: View {
   var size: CGFloat = 8
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(inks.dot)
       .frame(width: size, height: size)
@@ -234,7 +238,8 @@ struct ReadMark: View {
   var size: CGFloat = 8
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle().fill(inks.unread).frame(width: size, height: size).accessibilityHidden(true)
   }
 }
@@ -244,7 +249,8 @@ struct NeedCount: View {
   let count: Int
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       WaitMark()
       Text(count, format: .number).font(.system(size: 14, weight: .semibold)).monospacedDigit()
@@ -258,7 +264,8 @@ struct NeedCount: View {
 /// The line between two rows.
 struct Hairline: View {
   @Environment(\.inks) private var inks
-  var body: some View { Rectangle().fill(inks.line).frame(height: 0.5) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { Rectangle().fill(inks.line).frame(height: 0.5) }
 }
 
 struct FolderName: View {
@@ -268,7 +275,8 @@ struct FolderName: View {
   var font: CGFloat = 12.5
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       CardFolder(size: mark, repo: repo)
       Text(verbatim: name).lineLimit(1)
@@ -284,7 +292,8 @@ struct CardFolder: View {
   var repo = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ProjectFolderMark(size: size, repo: repo, tint: inks.isWhite ? inks.ink : nil)
   }
 }
@@ -295,7 +304,8 @@ struct ComputerName: View {
   var font: CGFloat = 12.5
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       PlatformLogo(platform: platform, size: font - 0.5)
       Text(verbatim: name).lineLimit(1)
@@ -310,7 +320,8 @@ struct PlatformLogo: View {
   let platform: String?
   let size: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let system = HostSystem(platform) {
       HostIcon(HostInfo(id: "", name: "", kind: .desktop, system: system.name), size: size)
     }
@@ -322,7 +333,8 @@ struct AgentIcon: View {
   var size: CGFloat = 19
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let agentId {
       AgentMark(agentId, size: size, mono: inks.isWhite).foregroundStyle(inks.ink)
     } else {
@@ -340,17 +352,18 @@ struct StepsRing: View {
   var size: CGFloat = 19
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let count = max(1, states.count)
     let line = max(2, size / 7.6)
     let gap = count == 1 ? 0 : (2.2 + line) / (Double.pi * Double(size - line))
     ZStack {
-      ForEach(Array(states.enumerated()), id: \.offset) { index, state in
+      ForEach(Array(states.enumerated()), id: \.offset) { index, state in WithPerceptionTracking {
         Circle()
           .trim(from: (Double(index)) / Double(count) + gap / 2, to: Double(index + 1) / Double(count) - gap / 2)
           .stroke(color(state), style: StrokeStyle(lineWidth: line, lineCap: .round))
           .rotationEffect(.degrees(-90))
-      }
+      } }
     }
     .padding(line / 2)
     .frame(width: size, height: size)
@@ -374,7 +387,8 @@ struct PlanRing: View {
   var size: CGFloat = 15
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ShareRing(share: Double(done) / Double(max(1, total)), color: inks.unread, size: size, width: 2.4)
   }
 }
@@ -386,7 +400,8 @@ struct ShareRing: View {
   let width: CGFloat
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Circle().stroke(inks.track, lineWidth: width)
       Circle()
@@ -405,7 +420,8 @@ struct PullRequestMark: View {
   var font: CGFloat = 13
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 2) {
       Image(icon: .pr).font(.system(size: font + 1, weight: .medium))
       Text(verbatim: "\(number)").monospacedDigit()
@@ -462,7 +478,8 @@ private struct CardTextStyle: ViewModifier {
   var ink: Color?
   @Environment(\.inks) private var inks
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let font = size.map { Font.system(size: $0, weight: weight, design: style == .code ? .monospaced : .default) }
     content.font(font ?? style.font).tracking(style.tracking).foregroundStyle(ink ?? style.color(inks))
   }
@@ -536,14 +553,15 @@ struct CardCanvas<Content: View>: View {
   let size: CardSize
   @ViewBuilder var content: Content
 
-  var body: some View {
-    GeometryReader { room in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { room in WithPerceptionTracking {
       let base = size.design
       let scale = max(0.1, min(room.size.width / base.width, room.size.height / base.height))
       content
         .frame(width: room.size.width / scale, height: room.size.height / scale, alignment: .topLeading)
         .scaleEffect(scale, anchor: .topLeading)
-    }
+    } }
     .dynamicTypeSize(.large)
   }
 }
@@ -558,7 +576,8 @@ struct InlineAnswers: View {
   var gap: CGFloat = 8
   var font: CGFloat = 15
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if allowsInline, let notice = row.inlineNotice {
       HStack(spacing: gap) {
         if notice.deny != nil {
@@ -594,11 +613,12 @@ struct OptionButtons: View {
   /// In the island: one row when every answer can be read in it, else two lower ones.
   var inIsland = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if inIsland {
       ViewThatFits(in: .horizontal) {
         EqualRow(spacing: 7) {
-          ForEach(0..<count, id: \.self) { button($0, height: height) }
+          ForEach(0..<count, id: \.self) { WithPerceptionTracking(content: button($0, height: height) ) }
         }
         rows(height: 28)
       }
@@ -613,13 +633,13 @@ struct OptionButtons: View {
 
   private func rows(height: CGFloat) -> some View {
     Grid(horizontalSpacing: 7, verticalSpacing: 6) {
-      ForEach(0..<((count + 1) / 2), id: \.self) { line in
+      ForEach(0..<((count + 1) / 2), id: \.self) { line in WithPerceptionTracking {
         GridRow {
-          ForEach(0..<2, id: \.self) { column in
+          ForEach(0..<2, id: \.self) { column in WithPerceptionTracking {
             if line * 2 + column < count { button(line * 2 + column, height: height) }
-          }
+          } }
         }
-      }
+      } }
     }
   }
 
@@ -685,7 +705,8 @@ struct CardButtonLabel: View {
     self.font = font
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let (fill, ink) = colors
     HStack(spacing: 6) {
       if let icon { Image(icon: icon).font(.system(size: font, weight: .semibold)) }
@@ -716,7 +737,8 @@ struct PlusLink: View {
   let url: URL
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: url) {
       Image(icon: .plus)
         .font(.system(size: 16, weight: .semibold))

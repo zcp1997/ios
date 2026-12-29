@@ -18,7 +18,8 @@ struct FittedSheet<Header: View, Content: View>: View {
     return .medium
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       header.onGeometryChange(for: CGFloat.self) {
         GeometrySafety.nonNegativeFinite($0.size.height)

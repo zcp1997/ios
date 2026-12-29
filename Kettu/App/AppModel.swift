@@ -1,7 +1,7 @@
 import KettuKit
 import KettuP2P
 import Network
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 import os
@@ -24,14 +24,14 @@ struct TaskRef: Hashable, Codable {
   var taskId: String
 }
 
-@Observable
+@Perceptible
 final class AppModel {
   enum Phase { case welcome, main }
 
   /// App-wide shared domain state and services owned once across all iPadOS/iOS window scenes.
   /// Per-window navigation, layout mode, and modal presentation state live directly on each
   /// scene's `AppModel` instance so side-by-side iPad windows navigate independently.
-  @Observable
+  @Perceptible
   fileprivate final class SharedCore {
     var phase: Phase = .welcome
     var allHosts: [HostModel] = []
@@ -91,44 +91,44 @@ final class AppModel {
     var knownHostsIssue: KnownHostStore.Issue?
     var sharedInboxRevision = 0
 
-    @ObservationIgnored let defaults = UserDefaults.standard
-    @ObservationIgnored let folds = HomeFolds()
-    @ObservationIgnored let lock = AppLock()
-    @ObservationIgnored let account = AccountModel()
-    @ObservationIgnored let overview = OverviewReads()
-    @ObservationIgnored let overviewStore = OverviewStore()
-    @ObservationIgnored let agentInbox = AgentInboxStore()
-    @ObservationIgnored let requests = RequestStore()
-    @ObservationIgnored let star = StarPrompt()
-    @ObservationIgnored let pairingRequests = PairingRequests()
-    @ObservationIgnored let fleetUpdates = FleetUpdateModel()
-    @ObservationIgnored let knownHosts = KnownHostStore()
-    @ObservationIgnored let ownRelayDiscoveryStore = OwnRelayDiscoveryStore()
-    @ObservationIgnored let deviceKeys = DeviceKeyStore.shared
-    @ObservationIgnored var peerSystem: LibDataChannelPeerSystem?
-    @ObservationIgnored let deviceCache = DeviceCache()
-    @ObservationIgnored var receivingShares = false
-    @ObservationIgnored var receivesSharesAgain = false
-    @ObservationIgnored var openedShareIds: Set<UUID> = []
-    @ObservationIgnored var hasDeferredBotShares = false
-    @ObservationIgnored let draftStore = DraftStore()
-    @ObservationIgnored let network = NWPathMonitor()
-    @ObservationIgnored var lastNetwork: [String]?
-    @ObservationIgnored var cellularOnly = false
-    @ObservationIgnored var foreground = false
-    @ObservationIgnored var backgroundTask = UIBackgroundTaskIdentifier.invalid
-    @ObservationIgnored var sessionFocusStack: [(screen: UUID, ref: SessionRef)] = []
+    @PerceptionIgnored let defaults = UserDefaults.standard
+    @PerceptionIgnored let folds = HomeFolds()
+    @PerceptionIgnored let lock = AppLock()
+    @PerceptionIgnored let account = AccountModel()
+    @PerceptionIgnored let overview = OverviewReads()
+    @PerceptionIgnored let overviewStore = OverviewStore()
+    @PerceptionIgnored let agentInbox = AgentInboxStore()
+    @PerceptionIgnored let requests = RequestStore()
+    @PerceptionIgnored let star = StarPrompt()
+    @PerceptionIgnored let pairingRequests = PairingRequests()
+    @PerceptionIgnored let fleetUpdates = FleetUpdateModel()
+    @PerceptionIgnored let knownHosts = KnownHostStore()
+    @PerceptionIgnored let ownRelayDiscoveryStore = OwnRelayDiscoveryStore()
+    @PerceptionIgnored let deviceKeys = DeviceKeyStore.shared
+    @PerceptionIgnored var peerSystem: LibDataChannelPeerSystem?
+    @PerceptionIgnored let deviceCache = DeviceCache()
+    @PerceptionIgnored var receivingShares = false
+    @PerceptionIgnored var receivesSharesAgain = false
+    @PerceptionIgnored var openedShareIds: Set<UUID> = []
+    @PerceptionIgnored var hasDeferredBotShares = false
+    @PerceptionIgnored let draftStore = DraftStore()
+    @PerceptionIgnored let network = NWPathMonitor()
+    @PerceptionIgnored var lastNetwork: [String]?
+    @PerceptionIgnored var cellularOnly = false
+    @PerceptionIgnored var foreground = false
+    @PerceptionIgnored var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    @PerceptionIgnored var sessionFocusStack: [(screen: UUID, ref: SessionRef)] = []
 
     struct WindowEntry {
       let id: UUID
       weak var model: AppModel?
     }
 
-    @ObservationIgnored weak var rootApp: AppModel?
-    @ObservationIgnored var windows: [WindowEntry] = []
-    @ObservationIgnored var foregroundWindowIds: Set<UUID> = []
-    @ObservationIgnored var activeWindowId: UUID?
-    @ObservationIgnored var hasAdoptedInitialNavigation = false
+    @PerceptionIgnored weak var rootApp: AppModel?
+    @PerceptionIgnored var windows: [WindowEntry] = []
+    @PerceptionIgnored var foregroundWindowIds: Set<UUID> = []
+    @PerceptionIgnored var activeWindowId: UUID?
+    @PerceptionIgnored var hasAdoptedInitialNavigation = false
 
     func registerWindow(_ window: AppModel) {
       windows.removeAll { $0.model == nil || $0.id == window.windowId }
@@ -174,12 +174,12 @@ final class AppModel {
   }
 
   /// Stable identifier for this window scene's `AppModel`, used to scope multi-window notifications.
-  @ObservationIgnored let windowId = UUID()
-  @ObservationIgnored private let core: SharedCore
+  @PerceptionIgnored let windowId = UUID()
+  @PerceptionIgnored private let core: SharedCore
   /// True only for the single process-level backing `AppModel` created by `KettuApp`; false for
   /// every per-window scene `AppModel(sharing:)`.
-  @ObservationIgnored private let isRootBacking: Bool
-  @ObservationIgnored private weak var attachedWindow: UIWindow?
+  @PerceptionIgnored private let isRootBacking: Bool
+  @PerceptionIgnored private weak var attachedWindow: UIWindow?
 
   /// Resolves which `AppModel` owns navigation mutations: each window owns its own state, while
   /// external calls routed through the process-level backing `AppModel` (notifications, Siri
@@ -198,7 +198,7 @@ final class AppModel {
   private var _paths: [AppSection: [AppRoute]] = [:]
   private var _botChatAsked: BotChatAsked?
   private var _pendingExternalBackfill: PendingExternalBackfill?
-  @ObservationIgnored private var _listActs = false
+  @PerceptionIgnored private var _listActs = false
   private var _selectingSessions = false
   private var _cleaningBots = false
   private var _homeOnly = HomeOnly.all
@@ -213,8 +213,8 @@ final class AppModel {
   private var _openedPairing: PairingStart?
   private var _toast: Toast?
   private var _pinning: PinPickerTarget?
-  @ObservationIgnored private var _homeOnScreen = false
-  @ObservationIgnored private var _homeVisibleAnchors: Set<String> = []
+  @PerceptionIgnored private var _homeOnScreen = false
+  @PerceptionIgnored private var _homeVisibleAnchors: Set<String> = []
   private var _shared: SharedDestination?
 
   // MARK: - Shared app-wide state
@@ -475,19 +475,19 @@ final class AppModel {
   }
 
   private var defaults: UserDefaults { core.defaults }
-  @ObservationIgnored let knownHosts: KnownHostStore
+  @PerceptionIgnored let knownHosts: KnownHostStore
   /// What of the known hosts' file could not be read, for the notice in the lists.
   private(set) var knownHostsIssue: KnownHostStore.Issue? {
     get { core.knownHostsIssue }
     set { core.knownHostsIssue = newValue }
   }
-  @ObservationIgnored let ownRelayDiscoveryStore: OwnRelayDiscoveryStore
+  @PerceptionIgnored let ownRelayDiscoveryStore: OwnRelayDiscoveryStore
   private var deviceKeys: DeviceKeyStore { core.deviceKeys }
   private var peerSystem: LibDataChannelPeerSystem? {
     get { core.peerSystem }
     set { core.peerSystem = newValue }
   }
-  @ObservationIgnored let deviceCache: DeviceCache
+  @PerceptionIgnored let deviceCache: DeviceCache
   /// A read of what was shared is under way, and whether to read once more after it, for a share that
   /// came meanwhile.
   var receivingShares: Bool {
@@ -517,7 +517,7 @@ final class AppModel {
     hasDeferredBotShares = false
     receiveShares()
   }
-  @ObservationIgnored let draftStore: DraftStore
+  @PerceptionIgnored let draftStore: DraftStore
   private var network: NWPathMonitor { core.network }
   /// The interfaces and gateways of the last network path, empty while there is none.
   private var lastNetwork: [String]? {

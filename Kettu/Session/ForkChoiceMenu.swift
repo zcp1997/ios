@@ -24,7 +24,8 @@ struct ForkChoiceSheet: View {
     return model.host.projectName(path)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerHead(
         title: target.entryId == nil ? Text("Fork session") : Text("Fork from here"),

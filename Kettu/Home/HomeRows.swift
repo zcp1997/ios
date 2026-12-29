@@ -20,7 +20,8 @@ struct HomeSessionRow<Label: View>: View {
   @State private var renaming = false
   @State private var archiving: ArchiveAsk?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if holdsButtons {
         label()
@@ -40,7 +41,7 @@ struct HomeSessionRow<Label: View>: View {
     }
     .deleteSessionAlert(isPresented: $deleting, host: host, summary: summary, dust: true)
     .renameSessionAlert(isPresented: $renaming, host: host, summary: summary)
-    .sheet(item: $archiving) { ask in ArchiveSheet(ask: ask) }
+    .sheet(item: $archiving) { ask in WithPerceptionTracking { ArchiveSheet(ask: ask) } }
     .swipeActions(edge: .trailing) {
       if swipes {
         // Not the destructive role, which takes the row away before the user has confirmed.
@@ -129,7 +130,8 @@ struct SessionFacts: View {
 
   private var showsHost: Bool { app.hosts.count > 1 && app.hostFilter == nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let gap: CGFloat = compact ? 6 : 8
     // Keep facts in a single flat HStack with explicit priorities: project name and short badges
     // take priority over the trailing host pill and git branch, and Spacer has the lowest priority.
@@ -200,7 +202,8 @@ struct HomeFact: View {
   let text: Text
   var color: Color?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 3) {
       Image(icon: icon)
         .font(Typography.icon(13))
@@ -221,7 +224,8 @@ struct ProjectHomeFact: View {
   let icon: ProjectIcon?
   let name: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 3) {
       if let icon {
         ProjectIconMark(
@@ -292,7 +296,8 @@ struct HomeHostFact: View {
     compact ? min(compactMaxWidth, 124) : min(regularMaxWidth, 176)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if app.hosts.count > 1 && (ignoreFilter || app.hostFilter == nil) {
       HostPillMaxWidthLayout(maxWidth: maxPillWidth) {
         HStack(spacing: 3) {
@@ -376,7 +381,8 @@ struct RunDots: View {
   var gap: CGFloat = 2.2
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let width = dot * 3 + gap * 2
     LoopDots(
       dots: (0..<3).map { index in
@@ -394,7 +400,8 @@ struct RunDots: View {
 struct TypingBadge: View {
   let live: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RunDots(live: live)
       .padding(.horizontal, 4.5)
       .frame(height: 13)

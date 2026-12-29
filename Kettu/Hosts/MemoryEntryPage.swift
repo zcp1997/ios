@@ -64,7 +64,8 @@ struct MemoryEntryPage: View {
     "\(scope.layer.rawValue):\(scope.project ?? scope.botId ?? ""):\(id ?? ""):\(connected)"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if editing, id == nil || (entry.map(canEdit) == true) {
         MemoryEditor(host: host, scope: scope, id: id, entry: entry) { saved in
@@ -83,9 +84,9 @@ struct MemoryEntryPage: View {
     .task(id: loadKey) {
       await loadEntry()
     }
-    .navigationDestination(item: $openSession) { ref in
+    .navigationDestination(item: $openSession) { ref in WithPerceptionTracking {
       SessionScreen(model: host.session(ref.sessionId))
-    }
+    } }
     .failureAlert($failure)
   }
 
@@ -424,7 +425,8 @@ private struct MemoryEditor: View {
       && host.state.isConnected
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         SetField(Text("Title"), prompt: Text("Prefers pnpm"), text: $title)

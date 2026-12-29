@@ -17,7 +17,8 @@ struct BotWebhooksPage: View {
 
   private var today: Double { Calendar.current.startOfDay(for: .now).timeIntervalSince1970 * 1000 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hooks = bot.webhooks ?? []
     let calls = (bot.webhookDeliveries ?? []).sorted { $0.at > $1.at }.prefix(20)
     Form {
@@ -33,7 +34,7 @@ struct BotWebhooksPage: View {
           }
           .disabled(!online || bot.isPrivate)
         } else {
-          ForEach(hooks) { hook in row(hook) }
+          ForEach(hooks) { hook in WithPerceptionTracking { row(hook) } }
         }
       } footer: {
         if bot.isPrivate {
@@ -42,7 +43,7 @@ struct BotWebhooksPage: View {
       }
       if !calls.isEmpty {
         Section("Recent calls") {
-          ForEach(calls) { call in BotWebhookCallRow(call: call, hooks: hooks) }
+          ForEach(calls) { call in WithPerceptionTracking { BotWebhookCallRow(call: call, hooks: hooks) } }
         }
       }
     }
@@ -87,7 +88,8 @@ private struct BotWebhookCallRow: View {
   let call: BotWebhookDelivery
   var hooks: [BotWebhook] = []
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LabeledContent {
       Text(verbatim: BotV2Labels.shortRowTime(call.at)).fixedSize()
     } label: {
@@ -157,7 +159,8 @@ struct BotWebhookDetailPage: View {
     authMode != .token || isValidBotWebhookAuthHeaderInput(authHeader)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let bot, let webhook {
         let fullUrl = bot.webhookBaseUrl.map {
@@ -318,7 +321,7 @@ struct BotWebhookDetailPage: View {
 
           if !deliveries.isEmpty {
             Section("Recent calls") {
-              ForEach(deliveries) { call in BotWebhookCallRow(call: call) }
+              ForEach(deliveries) { call in WithPerceptionTracking { BotWebhookCallRow(call: call) } }
             }
           }
 
@@ -481,7 +484,8 @@ struct BotNewWebhookDrawer: View {
     bot.grantedProjectChoices(homeHost: host, resolveHostName: resolveHostName)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("New webhook")) {
         Button(creating ? "Creating…" : "Create", action: create)
@@ -618,7 +622,8 @@ struct BotWebhookSecretDrawer: View {
     return result.url.contains("?") ? "\(result.url)&token=\(encoded)" : "\(result.url)?token=\(encoded)"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text(verbatim: sheetTitle)) {
         Button("Saved it", action: putAway).buttonStyle(.primary)

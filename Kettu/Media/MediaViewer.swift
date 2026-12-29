@@ -2,7 +2,6 @@ import AVKit
 import KettuKit
 import QuartzCore
 import SwiftUI
-import Synchronization
 import UIKit
 
 /// The viewer's colors: dark in both themes, since pictures read best on dark, as the desktop's
@@ -107,7 +106,8 @@ struct MediaViewer: View {
       right: safeArea.trailing)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = visibleItems
     ZStack {
       ViewerPalette.background.ignoresSafeArea()
@@ -187,9 +187,9 @@ struct MediaViewer: View {
       preloadAdjacentIfNeeded()
       pruneDistantPictures()
     }
-    .sheet(item: $sharedVideo) { file in
+    .sheet(item: $sharedVideo) { file in WithPerceptionTracking {
       ActivityShareSheet(url: file.url)
-    }
+    } }
     .failureAlert($videoExportError)
     .photosPermissionAlert($photoPermissionDenied)
     .onDisappear {
@@ -1371,7 +1371,8 @@ private struct MediaVideoPageView: View {
   let video: VideoModel?
   let onRetry: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Color.clear
       if let video {
@@ -1411,7 +1412,8 @@ private struct PhotosPermissionAlertModifier: ViewModifier {
   @Binding var isPresented: Bool
   @Environment(\.openURL) private var openURL
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.alert("Photos access needed", isPresented: $isPresented) {
       Button("Open Settings") {
         if let url = URL(string: UIApplication.openSettingsURLString) {

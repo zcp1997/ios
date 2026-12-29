@@ -19,10 +19,10 @@ extension RelayUse {
 /// What the relay regions say for the screens: the regions of this device's list and its round
 /// trip to each, kept current from the region service. Settings' Connection row and the Connection
 /// page read it.
-@Observable
+@Perceptible
 final class RelayRegionStatus {
   private(set) var snapshot = RelayRegionService.Snapshot()
-  @ObservationIgnored private var watching: Task<Void, Never>?
+  @PerceptionIgnored private var watching: Task<Void, Never>?
 
   init(_ service: RelayRegionService) {
     let changes = service.changes()
@@ -44,7 +44,7 @@ final class RelayRegionStatus {
   }
 
   #if DEBUG
-    @ObservationIgnored private var gallery = false
+    @PerceptionIgnored private var gallery = false
 
     /// A gallery's regions and round trips, in place of the service's.
     func showGallery(_ snapshot: RelayRegionService.Snapshot) {
@@ -211,7 +211,8 @@ struct ConnectionView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let use = RelayUse(app: app)
     let device = UIDevice.current.model
     let signedIn = app.account.isSignedIn
@@ -285,7 +286,7 @@ struct ConnectionView: View {
 
       if !app.hosts.isEmpty {
         Section {
-          ForEach(app.hosts) { computerRouteRow($0) }
+          ForEach(app.hosts) { WithPerceptionTracking(content: computerRouteRow($0) ) }
         } header: {
           Text("Each computer now")
         } footer: {
@@ -475,9 +476,9 @@ struct ConnectionView: View {
         title.fontWeight(.semibold).foregroundStyle(Palette.ink)
       }
       .padding(.bottom, 3)
-      ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+      ForEach(Array(items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
         item.foregroundStyle(Palette.ink2)
-      }
+      } }
     }
     .font(Typography.scaled(13.5, relativeTo: .footnote))
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -505,7 +506,8 @@ private struct OfficialRelayRegionDrawer: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let grouped = groupedRegionOrigins()
     let paid = app.account.hasOfficialRelayEntitlement
     VStack(spacing: 0) {
@@ -540,7 +542,7 @@ private struct OfficialRelayRegionDrawer: View {
         }
         if !grouped.official.isEmpty {
           Section {
-            ForEach(grouped.official, id: \.self) { region($0, locked: !paid) }
+            ForEach(grouped.official, id: \.self) { WithPerceptionTracking(content: region($0, locked: !paid) ) }
           } header: {
             Text("Official relay")
           } footer: {
@@ -555,7 +557,7 @@ private struct OfficialRelayRegionDrawer: View {
         }
         if !grouped.community.isEmpty {
           Section {
-            ForEach(grouped.community, id: \.self) { region($0, locked: false) }
+            ForEach(grouped.community, id: \.self) { WithPerceptionTracking(content: region($0, locked: false) ) }
           } header: {
             Text("Community pool")
           }
@@ -635,16 +637,17 @@ private struct SelfHostedRelayDiscoverySection: View {
   @Environment(AppModel.self) private var app
   let onRemove: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let saved = app.ownRelayDiscoveries
     Section {
-      ForEach(saved) { summary in
+      ForEach(saved) { summary in WithPerceptionTracking {
         SetLink(.ownRelayDiscovery) {
           SetRow(
             Text(verbatim: summary.displayName), note: Text(verbatim: detailLine(for: summary)), lead: .icon(.relay)
           ) {}
         }
-      }
+      } }
       SetLink(.ownRelayDiscovery) {
         SetRow(
           saved.isEmpty ? Text("Your own relay") : Text("Manage self-hosted relays"),

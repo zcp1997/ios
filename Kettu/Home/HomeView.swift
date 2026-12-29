@@ -28,7 +28,8 @@ struct HomeView: View {
   private var filtered: HostModel? { app.hostFilter.flatMap(app.host) }
   private var hosts: [HostModel] { filtered.map { [$0] } ?? app.hosts }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let (app, hosts, botOrder, pinnedBotOrder) = (app, hosts, botOrder, pinnedBotOrder)
     let content = board.content(HomeBoard.Key(app, hosts: hosts, botOrder: botOrder, pinnedBotOrder: pinnedBotOrder)) {
       HomeContent.build(app, hosts: hosts, botOrder: botOrder, pinnedBotOrder: pinnedBotOrder)
@@ -68,15 +69,15 @@ struct HomeView: View {
     .task(id: onScreen ? runs.key(followed) : nil) {
       if onScreen { await runs.follow(followed) }
     }
-    .sheet(isPresented: Binding(get: { app.cleaningBots }, set: { app.cleaningBots = $0 })) {
+    .sheet(isPresented: Binding(get: { app.cleaningBots }, set: { app.cleaningBots = $0 })) { WithPerceptionTracking {
       IdleBotsSheet(hosts: hosts)
-    }
-    .fullScreenCover(isPresented: Binding(get: { app.selectingSessions }, set: { app.selectingSessions = $0 })) {
+    } }
+    .fullScreenCover(isPresented: Binding(get: { app.selectingSessions }, set: { app.selectingSessions = $0 })) { WithPerceptionTracking {
       SelectSessionsPage(hosts: hosts)
-    }
+    } }
     .sheet(
       item: Binding(get: { app.addingProject }, set: { app.addingProject = $0 })
-    ) { target in
+    ) { target in WithPerceptionTracking {
       if let host = app.host(target.hostId) {
         HostFolderBrowser(
           host: host,
@@ -87,7 +88,7 @@ struct HomeView: View {
           _ = try await host.client.addProject(path)
         }
       }
-    }
+    } }
   }
 
   private func list(_ content: HomeContent, open: [String: Bool]) -> some View {
@@ -97,13 +98,13 @@ struct HomeView: View {
     return List {
       notices
       // Under its own heading where the computer has one.
-      ForEach(hosts.filter { host in !grouped || !content.groups.contains { $0.host === host } }) { host in
+      ForEach(hosts.filter { host in !grouped || !content.groups.contains { $0.host === host } }) { host in WithPerceptionTracking {
         ListGapNotice(host, named: hosts.count > 1)?.plainRow()
-      }
+      } }
       if opening == .loading {
         HomeLoading()
       } else if opening == .missed {
-        ForEach(hosts) { HomeMissedComputer(host: $0, first: $0.id == hosts.first?.id) }
+        ForEach(hosts) { WithPerceptionTracking(content: HomeMissedComputer(host: $0, first: $0.id == hosts.first?.id) ) }
       } else if opening == .deviceOffline {
         EmptyView()
       } else if content.isEmpty && app.homeOnly == .all {
@@ -117,11 +118,11 @@ struct HomeView: View {
         if content.parts {
           parts(content, open: open)
         } else {
-          ForEach(content.groups) { group in
+          ForEach(content.groups) { group in WithPerceptionTracking {
             computer(
               group, first: group.id == content.groups.first?.id && !content.hasPinned,
               canReorder: content.groups.count > 1 && app.homeProjectSort == .custom, open: open)
-          }
+          } }
         }
       }
     }
@@ -178,7 +179,7 @@ struct HomeView: View {
       // Collapse Pinned too while moving a computer heading so computer rows stay within reach.
       let unfolded = movingComputer == nil && app.folds.isOpen(key: homePinnedFoldKey, defaultOpen: true)
       let several = app.hosts.count > 1 && filtered == nil
-      Section {
+      SwiftUI.Section {
         if unfolded {
           bots(
             content.pinnedGlobalBots, among: content.pinnedGlobalBots, scope: "pinned.global",
@@ -190,12 +191,12 @@ struct HomeView: View {
             content.pinnedGlobalProjects, open: open, across: several, scope: "pinned.global", inPinned: true)
           projects(
             content.pinnedComputerProjects, open: open, across: several, scope: "pinned.computer", inPinned: true)
-          ForEach(content.pinnedNodes) { node in
+          ForEach(content.pinnedNodes) { node in WithPerceptionTracking {
             HomeNodeRow(
               node: node, run: node.session.flatMap { runs.line(node.host, $0) }, runs: runs, place: .top,
               computer: several ? node.host.displayName : nil, selected: isOpen(node),
               isChildSelected: { isOpen($0, on: node.host) })
-          }
+          } }
         }
       } header: {
         header {
@@ -222,7 +223,7 @@ struct HomeView: View {
     let key = homeHostFoldKey(group.host.id)
     // While a computer is moved only the headings stand, close enough to reach.
     let unfolded = movingComputer == nil && app.folds.isOpen(key: key, defaultOpen: true)
-    Section {
+    SwiftUI.Section {
       ListGapNotice(group.host)?.plainRow()
       if unfolded {
         bots(
@@ -234,11 +235,11 @@ struct HomeView: View {
         projects(
           group.pinnedProjects, open: open, across: false, scope: "computer.\(group.host.id).pinned",
           inPinned: false)
-        ForEach(group.pinnedNodes) { node in
+        ForEach(group.pinnedNodes) { node in WithPerceptionTracking {
           HomeNodeRow(
             node: node, run: node.session.flatMap { runs.line(node.host, $0) }, runs: runs, place: .top, computer: nil,
             selected: isOpen(node), isChildSelected: { isOpen($0, on: node.host) })
-        }
+        } }
         projects(
           group.projects, open: open, across: false, scope: "computer.\(group.host.id).regular",
           inPinned: false)
@@ -299,7 +300,7 @@ struct HomeView: View {
       !content.projects.isEmpty
       || (!content.hasAnyProjects && app.homeOnly == .all && (projectless != nil || online.isEmpty))
     if showBotsSection {
-      Section {
+      SwiftUI.Section {
         if shownBots.isEmpty, let botless { HomeFirstBotRow(host: botless).plainRow() }
         bots(shownBots, among: shownBots, scope: "flat.regular", showComputer: several, order: $botOrder)
       } header: {
@@ -314,7 +315,7 @@ struct HomeView: View {
       .listSectionSeparator(.hidden)
     }
     if showProjectsSection {
-      Section {
+      SwiftUI.Section {
         projects(content.projects, open: open, across: several, scope: "flat.regular", inPinned: false)
         if content.projects.isEmpty, let projectless { HomeFirstProjectRow(host: projectless).plainRow() }
       } header: {
@@ -343,7 +344,7 @@ struct HomeView: View {
     _ items: [HostBot], among shown: [HostBot], scope: String, showComputer: Bool, order: Binding<String>
   ) -> some View {
     let canDrag = shown.count > 1
-    ForEach(items) { item in
+    ForEach(items) { item in WithPerceptionTracking {
       let place = item.host.id
       HomeBotRow(
         item: item, place: showComputer ? item.host.displayName : nil,
@@ -373,17 +374,17 @@ struct HomeView: View {
       }
       .plainRow()
       if app.folds.isOpen(key: item.bot.chatsFoldKey(on: place), defaultOpen: false), item.bot.openChats.count > 1 {
-        ForEach(Array(item.bot.openChats.enumerated()), id: \.element.id) { index, chat in
+        ForEach(Array(item.bot.openChats.enumerated()), id: \.element.id) { index, chat in WithPerceptionTracking {
           HomeBotChatRow(item: item, chat: chat, main: index == 0, selected: isOpen(chat, of: item)).plainRow()
-        }
+        } }
       }
-    }
+    } }
   }
 
   @ViewBuilder private func projects(
     _ items: [HomeProject], open: [String: Bool], across: Bool, scope: String, inPinned: Bool
   ) -> some View {
-    ForEach(items) { item in
+    ForEach(items) { item in WithPerceptionTracking {
       let unfolded = movingProjectScope != scope && (open[item.foldKey] ?? false)
       let peerCount = items.count { peer in
         peer.project != nil && peer.effectivePinScope == item.effectivePinScope && (across || peer.host === item.host)
@@ -420,22 +421,22 @@ struct HomeView: View {
       .plainRow()
       if unfolded {
         let shown = item.visibleRows
-        ForEach(shown) { row in
+        ForEach(shown) { row in WithPerceptionTracking {
           if row.botId == nil {
-            ForEach(row.nodes) { node in
+            ForEach(row.nodes) { node in WithPerceptionTracking {
               HomeNodeRow(
                 node: node, run: node.session.flatMap { runs.line(item.host, $0) }, runs: runs,
                 selected: isOpen(node), isChildSelected: { isOpen($0, on: item.host) })
-            }
+            } }
           } else {
             botWork(row)
           }
-        }
+        } }
         if item.nodes.count > shown.reduce(0, { $0 + $1.nodes.count }) {
           HomeMoreRow(count: item.nodes.count, dim: item.host.isOffline) { item.openProjectPage(in: app) }.plainRow()
         }
       }
-    }
+    } }
   }
 
   /// A Bot's work sessions in a project, folded until the user opens them.
@@ -452,11 +453,11 @@ struct HomeView: View {
     }
     .plainRow()
     if unfolded {
-      ForEach(row.nodes) { node in
+      ForEach(row.nodes) { node in WithPerceptionTracking {
         HomeNodeRow(
           node: node, run: node.session.flatMap { runs.line(node.host, $0) }, runs: runs, place: .underBot,
           selected: isOpen(node), isChildSelected: { isOpen($0, on: node.host) })
-      }
+      } }
     }
   }
 
@@ -470,7 +471,7 @@ struct HomeView: View {
     let online = hosts.filter(\.state.isConnected)
     if !online.isEmpty {
       if let host = online.first(where: { $0.gaps[.bots] == nil }) {
-        Section {
+        SwiftUI.Section {
           HomeFirstBotRow(host: host).plainRow()
         } header: {
           header { HomePartHeader(title: Text("Bots")) }
@@ -478,7 +479,7 @@ struct HomeView: View {
         .listSectionSeparator(.hidden)
       }
       if let host = online.first(where: { $0.gaps[.projects] == nil }) {
-        Section {
+        SwiftUI.Section {
           HomeFirstProjectRow(host: host).plainRow()
         } header: {
           header { HomePartHeader(title: Text("Projects")) }
@@ -486,10 +487,10 @@ struct HomeView: View {
         .listSectionSeparator(.hidden)
       }
     } else {
-      ForEach(hosts) { host in
+      ForEach(hosts) { host in WithPerceptionTracking {
         HomeComputerHeader(host: host, folded: false, first: host.id == hosts.first?.id, waiting: 0, running: 0) {}
           .plainRow()
-      }
+      } }
     }
   }
 

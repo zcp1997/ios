@@ -18,7 +18,8 @@ struct NeedDrawer: View {
   /// Which way the last turn went, for the page's slide.
   @State private var forward = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let store = app.requests
     let items = store.items(in: app)
     let index = items.firstIndex { $0.id == shownId } ?? min(place, max(items.count - 1, 0))
@@ -127,7 +128,8 @@ struct OverviewCounts: View {
   let posted: Int
   let running: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if posted > 0, running > 0 {
         Text("\(Text("\(posted) to look at")) · \(Text("\(running) running"))")

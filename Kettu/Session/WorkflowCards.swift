@@ -9,7 +9,8 @@ private struct CardField<Content: View, Trail: View>: View {
   @ViewBuilder var trail: Trail
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 5) {
         label.fontWeight(.medium).foregroundStyle(.secondary)
@@ -34,7 +35,8 @@ private struct CardHeading: View {
   let title: Text
   let note: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 9) {
       Image(icon: .flowchart).font(Typography.icon(15)).foregroundStyle(Palette.ink)
         .frame(width: Typography.iconSpace(20)).padding(.top, 1)
@@ -50,7 +52,8 @@ private struct CardHeading: View {
 
 /// The line under a card that waits: the solid orange dot and what it waits for.
 private struct WaitingLine: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       WaitDot()
       Text("Waiting for your answer")
@@ -72,7 +75,8 @@ struct WorkflowSuggestionCard: View {
   let tool: ToolEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let cards = SuggestionCards.of(model.host, session: model.id)
     if let id = SuggestionCards.cardId(of: tool) {
       if let card = cards.card(id) {
@@ -95,7 +99,8 @@ private struct LegacySuggestionCard: View {
   @Environment(AppModel.self) private var app
   private var answers: WorkflowCardAnswers { .shared }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch answers.answer(session: model.id, entry: tool.id) {
     case .started(let taskId):
       settled(Text("Started as a task"), icon: .checkCircle, suggestion, taskId: taskId)
@@ -159,7 +164,8 @@ private struct SuggestionPending: View {
     return StepPicks.of(agentId: agentId, options: model.session?.config ?? [])
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Suggested by \(model.agentName)  ·  Waiting for you")
         .font(.footnote)
@@ -237,7 +243,7 @@ private struct SuggestionPending: View {
     CardField(label: Text("Workflow")) {
       HStack(spacing: 8) {
         Menu {
-          ForEach(WorkflowMenu.entries(from: library.entries)) { entry in
+          ForEach(WorkflowMenu.entries(from: library.entries)) { entry in WithPerceptionTracking {
             Button {
               if entry.id != workflowId { pins = [:] }
               workflowId = entry.id
@@ -255,7 +261,7 @@ private struct SuggestionPending: View {
               if entry.id == workflowId { Image(icon: .check) }
             }
             .disabled(!entry.usable)
-          }
+          } }
         } label: {
           HStack(spacing: 5) {
             Image(icon: .flowchart).font(Typography.icon(13))
@@ -401,7 +407,8 @@ struct WorkflowCreatedCard: View {
   private var host: HostModel { model.host }
   private var library: WorkflowLibrary { WorkflowLibrary.of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch SavedWorkflow(tool) {
       case .refused(let problems): refused(problems)
@@ -416,13 +423,13 @@ struct WorkflowCreatedCard: View {
     VStack(alignment: .leading, spacing: 8) {
       CardHeading(
         title: Text("The workflow wasn't saved"), note: Text("\(model.agentName) can fix these and save it again."))
-      ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in
+      ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
           Image(icon: .close).font(Typography.icon(13)).foregroundStyle(Palette.dangerStrong)
           Text(verbatim: problem).threadFont(13.5, relativeTo: .footnote).foregroundStyle(Palette.ink)
         }
         .padding(.leading, 29)
-      }
+      } }
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -482,14 +489,14 @@ struct WorkflowCreatedCard: View {
               .padding(.top, -6)
           }
           steps(workflow)
-          ForEach(Array(workflow.backArrows.enumerated()), id: \.offset) { _, arrow in
+          ForEach(Array(workflow.backArrows.enumerated()), id: \.offset) { _, arrow in WithPerceptionTracking {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
               Image(icon: .undo).font(Typography.icon(13))
                 .foregroundStyle(WorkflowInk.amber)
               Text(verbatim: workflow.backLine(arrow) + ".").foregroundStyle(.secondary)
             }
             .threadFont(13.5, relativeTo: .footnote)
-          }
+          } }
           CardRule()
           facts(workflow)
           if let file = entry.file {
@@ -537,7 +544,7 @@ struct WorkflowCreatedCard: View {
       }
       if model.status?.isRunning != true { WaitingLine() }
     }
-    .sheet(isPresented: $viewingFile) { WorkflowFileSheet(host: host, entry: entry) }
+    .sheet(isPresented: $viewingFile) { WithPerceptionTracking { WorkflowFileSheet(host: host, entry: entry) } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Workflow to approve")
   }
@@ -546,7 +553,7 @@ struct WorkflowCreatedCard: View {
   /// first line of what it does.
   private func steps(_ workflow: Workflow) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         let last = index == workflow.steps.count - 1
         HStack(alignment: .top, spacing: 10) {
           Text(index + 1, format: .number).font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
@@ -565,8 +572,8 @@ struct WorkflowCreatedCard: View {
               } else if step.youReview {
                 TaskChip(text: Text("You review"), tone: .amber)
               }
-              ForEach(step.tools.mcp, id: \.self) { TaskChip(text: Text(verbatim: $0), icon: .server) }
-              ForEach(step.tools.skills, id: \.self) { TaskChip(text: Text(verbatim: $0), icon: .book) }
+              ForEach(step.tools.mcp, id: \.self) { WithPerceptionTracking(content: TaskChip(text: Text(verbatim: $0), icon: .server) ) }
+              ForEach(step.tools.skills, id: \.self) { WithPerceptionTracking(content: TaskChip(text: Text(verbatim: $0), icon: .book) ) }
             }
             .threadFont(15, relativeTo: .callout)
             if let line = step.prompt.split(whereSeparator: \.isNewline).first {
@@ -578,7 +585,7 @@ struct WorkflowCreatedCard: View {
           Spacer(minLength: 0)
         }
         .clipped()
-      }
+      } }
     }
   }
 

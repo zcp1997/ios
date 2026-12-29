@@ -151,7 +151,8 @@ struct InstalledShelf: View {
 
   private var needle: String { query.trimmingCharacters(in: .whitespaces).lowercased() }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fleet = MarketFleet(over: models)
     let plugins = found(.plugin)
     let servers = found(.server)
@@ -166,7 +167,7 @@ struct InstalledShelf: View {
       group(Text("Plugins"), plugins)
       if !servers.isEmpty || matchesKettu {
         Section {
-          ForEach(servers) { ShelfRow(item: $0) }
+          ForEach(servers) { WithPerceptionTracking(content: ShelfRow(item: $0) ) }
           if matchesKettu { KettuToolsRow(models: models) }
         } header: {
           CountedHeader(title: Text("MCP servers"), count: servers.count + (matchesKettu ? 1 : 0)).id("shelf-server")
@@ -192,7 +193,7 @@ struct InstalledShelf: View {
   @ViewBuilder private func group(_ title: Text, _ items: [ShelfItem]) -> some View {
     if !items.isEmpty {
       Section {
-        ForEach(items) { ShelfRow(item: $0) }
+        ForEach(items) { WithPerceptionTracking(content: ShelfRow(item: $0) ) }
       } header: {
         CountedHeader(title: title, count: items.count)
       }
@@ -204,7 +205,7 @@ struct InstalledShelf: View {
   @ViewBuilder private func needs(_ needs: [MarketNeed]) -> some View {
     if !needs.isEmpty {
       Section {
-        ForEach(needs) { need in
+        ForEach(needs) { need in WithPerceptionTracking {
           HStack(spacing: 12) {
             Button {
               need.open(app)
@@ -227,7 +228,7 @@ struct InstalledShelf: View {
             }
             .buttonStyle(.primary(.small)).fixedSize()
           }
-        }
+        } }
       } header: {
         HStack(spacing: 6) {
           Text("Needs you").foregroundStyle(Palette.att)
@@ -256,7 +257,7 @@ struct InstalledShelf: View {
               .buttonStyle(.primary(.small)).fixedSize().disabled(fleet.updating)
           }
         }
-        ForEach(finds, id: \.host.id) { model in
+        ForEach(finds, id: \.host.id) { model in WithPerceptionTracking {
           let agents = model.ownAgents.formatted(.list(type: .and))
           line(
             icon: .search, title: Text("\(model.ownCount) your agents set up themselves"),
@@ -267,7 +268,7 @@ struct InstalledShelf: View {
             Button("Review") { open = MarketOpen(model: model, sheet: .importAll) }
               .buttonStyle(.secondary(.small)).fixedSize()
           }
-        }
+        } }
       }
     }
   }
@@ -345,7 +346,8 @@ struct ShelfRow: View {
   let item: ShelfItem
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       RowLink {
         page
@@ -408,7 +410,8 @@ private struct KettuToolsRow: View {
     return !model.agents.allSatisfy { off.contains($0.id) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let model = models.first {
       HStack(spacing: 12) {
         RowLink {
@@ -463,7 +466,8 @@ private struct KettuToolsRow: View {
 struct MarketThemesPage: View {
   let model: MarketplaceModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form { InstalledThemesSection(model: model, needle: "") }
       .formPage(Text("Themes"), computer: model.host)
       .marketToasts(quiet: false)

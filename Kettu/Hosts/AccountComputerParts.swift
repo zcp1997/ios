@@ -51,7 +51,8 @@ struct AccountComputerRow: View {
   let connect: () -> Void
   let answer: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let away = computer.signal == .offline
     HStack(spacing: 12) {
       HostIcon(computer.info, size: 22).frame(width: 22).foregroundStyle(Palette.iconInk).opacity(away ? 0.45 : 1)
@@ -85,7 +86,7 @@ struct AccountComputerRow: View {
 /// Connecting several of the account's computers at once: each pairs on its own, and the code
 /// shown is worked out from all of them, so one Codes match confirms them all. Under it each
 /// computer shows its own code too, for confirming where only that computer's code shows.
-@Observable
+@Perceptible
 final class GroupPairingModel {
   struct Member: Identifiable {
     let host: AccountHost
@@ -113,10 +114,10 @@ final class GroupPairingModel {
 
   let group: PairGroup
   private(set) var members: [Member]
-  @ObservationIgnored private weak var app: AppModel?
-  @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+  @PerceptionIgnored private weak var app: AppModel?
+  @PerceptionIgnored private var tasks: [Task<Void, Never>] = []
   /// A gallery's group, whose steps are drawn and never run.
-  @ObservationIgnored private var staged = false
+  @PerceptionIgnored private var staged = false
 
   init?(hosts: [AccountHost], app: AppModel) {
     guard let group = PairGroup(hosts: hosts.map(\.relayId)) else { return nil }
@@ -202,7 +203,8 @@ struct GroupPairSheet: View {
   @State var model: GroupPairingModel
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         Section {
@@ -236,9 +238,9 @@ struct GroupPairSheet: View {
           .formBareRow()
         }
         Section {
-          ForEach(model.members) { member in
+          ForEach(model.members) { member in WithPerceptionTracking {
             GroupMemberRow(member: member) { model.match(member) }
-          }
+          } }
         } header: {
           Text("Each computer")
         } footer: {
@@ -266,7 +268,8 @@ private struct GroupMemberRow: View {
   let member: GroupPairingModel.Member
   let match: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       MarkTile { HostIcon(member.host.info, size: 20) }
       VStack(alignment: .leading, spacing: 2) {

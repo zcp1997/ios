@@ -10,7 +10,8 @@ struct WorktreeStateCard: View {
   let model: SessionModel
   let worktree: SessionWorktree
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch worktree.state {
     case "creating", "setup": PreparingCard(model: model, creating: worktree.state == "creating")
     case "setup-failed": SetupFailedCard(model: model, failure: worktree.failure)
@@ -27,7 +28,8 @@ struct WorktreeStateCard: View {
 
 /// Under the first message while it waits for the worktree.
 struct WorktreeWaitNote: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       Image(icon: .clock).font(Typography.icon(12)).accessibilityHidden(true)
       Text("Waits for the worktree")
@@ -40,7 +42,7 @@ struct WorktreeWaitNote: View {
 }
 
 /// The setup command's output, read every 2 s while it runs and is shown.
-@Observable
+@Perceptible
 private final class SetupLog {
   var text: String?
   var error: String?
@@ -69,18 +71,19 @@ private struct PreparingCard: View {
     return Date(timeIntervalSince1970: model.host.clock.local(created) / 1000)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     WorktreeCard {
       HStack(spacing: 8) {
         ProgressView().controlSize(.small).frame(width: 18)
         Text(creating ? "Creating the worktree…" : "Preparing the worktree…")
         Spacer(minLength: 8)
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
           Text(verbatim: Elapsed.text(max(0, context.date.timeIntervalSince(since))))
             .threadFont(13, relativeTo: .footnote)
             .monospacedDigit()
             .foregroundStyle(Palette.threadFaint)
-        }
+        } }
       }
       .threadFont(15, .medium, relativeTo: .callout)
       .foregroundStyle(Palette.threadInk)
@@ -109,7 +112,7 @@ private struct PreparingCard: View {
     .task(id: creating) {
       if !creating { await log.follow(model, live: true) }
     }
-    .sheet(isPresented: $showingOutput) { SetupOutputSheet(model: model, live: true) }
+    .sheet(isPresented: $showingOutput) { WithPerceptionTracking { SetupOutputSheet(model: model, live: true) } }
   }
 }
 
@@ -117,7 +120,8 @@ private struct PreparingCard: View {
 private struct WorktreeCard<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) { content }
       .padding(.horizontal, 14)
       .padding(.top, 12)
@@ -141,7 +145,8 @@ private struct SetupFailedCard: View {
     return Text("The setup command exited with code \(code).")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     WorktreeCard {
       HStack(spacing: 8) {
         Image(icon: .alertCircle).font(Typography.icon(18)).foregroundStyle(Palette.dangerStrong)
@@ -207,7 +212,7 @@ private struct SetupFailedCard: View {
       .disabled(busy != nil || !model.host.state.isConnected)
       .padding(.top, 11)
     }
-    .sheet(isPresented: $showingOutput) { SetupOutputSheet(model: model, live: false) }
+    .sheet(isPresented: $showingOutput) { WithPerceptionTracking { SetupOutputSheet(model: model, live: false) } }
   }
 
   private func outputButton(_ label: some View) -> some View {
@@ -255,7 +260,8 @@ private struct MissingNote: View {
   let branch: String
   let missing: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let name = Text(verbatim: branch).font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(
       Palette.threadText)
     HStack(alignment: .top, spacing: 10) {
@@ -288,7 +294,8 @@ private struct SetupOutputSheet: View {
   @State private var log = SetupLog()
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       ScrollView {
         Group {
@@ -331,7 +338,8 @@ struct WorktreeGoneBar: View {
   let summary: SessionSummary
   let archive: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NoComposerBar(icon: .branch) {
       Text("This session's worktree and its branch were removed, so it can't continue.")
     } action: {
@@ -350,7 +358,8 @@ struct SignInNeededCard: View {
   let model: SessionModel
   let agentId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let agent = model.host.harnessName(agentId)
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 10) {
@@ -386,7 +395,8 @@ struct SignedOutLine: View {
   let model: SessionModel
   let agentId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     QuietLine(icon: .logout, text: Text("Signed out on \(model.host.displayName)"))
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .ignore)
@@ -401,7 +411,8 @@ struct NoComposerBar<Lead: View, Message: View, Action: View>: View {
   @ViewBuilder let message: () -> Message
   @ViewBuilder var action: () -> Action
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let inner = RoundedRectangle(cornerRadius: 24, style: .continuous)
     HStack(spacing: 10) {
       lead().frame(width: 20)
@@ -443,14 +454,16 @@ extension NoComposerBar where Lead == NoComposerIcon {
 struct NoComposerIcon: View {
   let icon: ImageResource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon).font(Typography.icon(17)).foregroundStyle(Palette.ink3).accessibilityHidden(true)
   }
 }
 
 /// In the composer's place while a program outside Kettu, such as a terminal, has the session open.
 struct HeldOutsideBar: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NoComposerBar(icon: .terminal) {
       Text(
         "This session is open in a terminal. Exit it there with \(Text(verbatim: "/exit").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Palette.ink)), and its conversation shows up here."
@@ -465,7 +478,8 @@ struct AwayBar: View {
   let since: Date?
   var continueOnAnother: (() -> Void)? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 8) {
       NoComposerBar(icon: .wifiOff) {
         if let since {

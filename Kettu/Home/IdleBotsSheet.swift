@@ -25,11 +25,12 @@ struct IdleBotsSheet: View {
   private var items: [HostBot] { HostBot.idle(on: hosts, routines: app.requests.routines) }
   private var picked: [HostBot] { items.filter { selectedIds.contains($0.id) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
-        Section {
-          ForEach(items) { item in
+        SwiftUI.Section {
+          ForEach(items) { item in WithPerceptionTracking {
             let picked = selectedIds.contains(item.id)
             Button {
               if picked { selectedIds.remove(item.id) } else { selectedIds.insert(item.id) }
@@ -59,14 +60,14 @@ struct IdleBotsSheet: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-          }
+          } }
         } header: {
           Text("Idle for 30+ days")
         } footer: {
           Text("Deleting removes the Bot and its workspace files while keeping historical work sessions.")
         }
 
-        Section {
+        SwiftUI.Section {
           Button(role: .destructive) {
             deleteSelected()
           } label: {

@@ -39,7 +39,8 @@ struct MenuCard<Content: View, Header: View, Footer: View>: View {
     (hasHeader ? 56 : 0) + (hasFooter ? 56 : 0)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     cardBody
       .background(alignment: .bottom) {
         if glow { UltraFloor().frame(height: 150).transition(.opacity) }
@@ -175,10 +176,11 @@ struct MenuAdaptiveScroll<Content: View>: View {
     self.content = content()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .vertical) {
       VStack(alignment: .leading, spacing: 0) { content }
-      ScrollViewReader { proxy in
+      ScrollViewReader { proxy in WithPerceptionTracking {
         ScrollView {
           VStack(alignment: .leading, spacing: 0) { content }
         }
@@ -188,7 +190,7 @@ struct MenuAdaptiveScroll<Content: View>: View {
             proxy.scrollTo(scrollToID, anchor: .center)
           }
         }
-      }
+      } }
     }
   }
 }
@@ -211,7 +213,8 @@ private struct ProvideMenuSafeTop: ViewModifier {
 
   init() {}
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .environment(\.menuSafeTop, safeTop)
       .measureMenuSafeTop($safeTop)
@@ -251,9 +254,10 @@ struct UltraFloor: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // 20fps 驱动光波慢漂移，视觉同样柔顺且大幅削减 ProMotion 120Hz 下的模糊与合成开销。
-    TimelineView(.periodic(from: .now, by: reduceMotion ? 3600 : 0.05)) { context in
+    TimelineView(.periodic(from: .now, by: reduceMotion ? 3600 : 0.05)) { context in WithPerceptionTracking {
       let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate / 4 * 2 * .pi
       ZStack {
         Ridge(t: t, scale: 1)
@@ -268,7 +272,7 @@ struct UltraFloor: View {
       .offset(x: 14 * sin(t / 3))
       .blur(radius: 12)
       .opacity(0.45)
-    }
+    } }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
@@ -313,7 +317,8 @@ struct MenuRow<Lead: View, Trail: View>: View {
   @ViewBuilder var lead: Lead
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 11) {
       lead.foregroundStyle(Palette.iconInk).frame(width: 20)
       if shimmer {
@@ -351,7 +356,8 @@ struct MenuIcon: View {
   let icon: ImageResource
   init(_ icon: ImageResource) { self.icon = icon }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon).font(Typography.icon(18)).foregroundStyle(Palette.iconInk)
   }
 }
@@ -365,7 +371,8 @@ struct MenuButton<Lead: View, Trail: View>: View {
   @ViewBuilder var lead: Lead
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       MenuRow(title: title, on: on, tint: tint) {
         lead
@@ -387,7 +394,8 @@ extension MenuButton where Trail == EmptyView {
 struct MenuFoot: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(Typography.pill)
       .foregroundStyle(Palette.ink3)
@@ -401,7 +409,8 @@ struct MenuFoot: View {
 
 /// The hairline between two groups of a `MenuCard`, edge to edge.
 struct MenuRule: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Rectangle().fill(Palette.line).frame(height: 0.5).padding(.vertical, 6).padding(.horizontal, 12)
   }
 }

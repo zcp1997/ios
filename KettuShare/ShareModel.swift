@@ -1,6 +1,6 @@
 import ImageIO
 import KettuKit
-import Observation
+import Perception
 import UIKit
 import UniformTypeIdentifiers
 import os
@@ -24,7 +24,7 @@ nonisolated enum SharedItem: Sendable {
   }
 }
 
-@Observable
+@Perceptible
 final class ShareModel {
   /// The computers a share can go to, and their recent sessions.
   let choices: ShareChoices
@@ -60,7 +60,7 @@ final class ShareModel {
   private(set) var saving = false
   var failure: String?
   /// The copies of what was shared, until the store has its own.
-  @ObservationIgnored private let folder = FileManager.default.temporaryDirectory.appending(
+  @PerceptionIgnored private let folder = FileManager.default.temporaryDirectory.appending(
     path: "Shared-\(UUID().uuidString)")
 
   init(choices: ShareChoices) {

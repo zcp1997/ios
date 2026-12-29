@@ -15,7 +15,8 @@ struct UsageTiles: View {
   @State private var width: CGFloat = 0
   @State private var ringPlaces = RingPlaces()
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Side by side as long as their words fit: without the icons in a narrow window, and one
     // under the other where the text is large for the width.
     ViewThatFits(in: .horizontal) {
@@ -213,13 +214,13 @@ struct UsageTiles: View {
 
   private var rings: some View {
     ViewThatFits(in: .horizontal) {
-      ForEach([8, 6, 4, 3, 2], id: \.self) { count in
+      ForEach([8, 6, 4, 3, 2], id: \.self) { count in WithPerceptionTracking {
         if quota.rings.count > count {
           ringRow(Array(quota.rings.prefix(count - 1)), more: quota.rings.count - count + 1)
         } else {
           ringRow(quota.rings, more: 0)
         }
-      }
+      } }
     }
   }
 
@@ -228,7 +229,7 @@ struct UsageTiles: View {
       if rings.isEmpty {
         UsageRings(rings: [], mark: nil)
       }
-      ForEach(rings) { ring in
+      ForEach(rings) { ring in WithPerceptionTracking {
         VStack(spacing: 2) {
           UsageRings(rings: ring.rings, mark: ring.agentId, showsRemaining: displayMode.showsRemaining)
           Text(verbatim: percent(ring)).font(Typography.scaled(11, relativeTo: .caption2)).monospacedDigit()
@@ -241,7 +242,7 @@ struct UsageTiles: View {
           ringPlaces.all[ring.id] = $0
         }
         .onDisappear { ringPlaces.all[ring.id] = nil }
-      }
+      } }
       if more > 0 {
         RingsMore(count: more)
       }
@@ -275,7 +276,8 @@ private struct TileFit: ViewModifier {
   let least: CGFloat
   @Environment(\.tileWraps) private var wraps
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.lineLimit(wraps ? nil : 1).minimumScaleFactor(wraps ? 1 : least)
       .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: wraps)
   }
@@ -286,7 +288,8 @@ private struct RingsMore: View {
   let count: Int
   @Environment(\.tileWraps) private var wraps
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: "+\(count)").font(Typography.scaled(12, .medium, relativeTo: .caption))
       .foregroundStyle(Palette.ink3).fixedSize().frame(minWidth: wraps ? 0 : 34, minHeight: 34)
   }
@@ -296,14 +299,16 @@ private struct RingsMore: View {
 private struct TileWords: ViewModifier {
   @Environment(\.tileWraps) private var wraps
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.font(Typography.facts).foregroundStyle(Palette.ink3).lineLimit(wraps ? nil : 2).lineSpacing(-1)
       .minimumScaleFactor(wraps ? 1 : 0.8).multilineTextAlignment(.leading)
   }
 }
 
 private struct TileFoot: ViewModifier {
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.font(Typography.scaled(12.5, relativeTo: .caption)).tracking(-0.12).monospacedDigit()
       .foregroundStyle(Palette.ink3).modifier(TileFit(least: 0.75)).padding(.top, 4)
   }
@@ -315,7 +320,8 @@ struct UsageRings: View {
   let mark: String?
   var showsRemaining = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       let center = CGPoint(x: size.width / 2, y: size.height / 2)
       let line: CGFloat = 3

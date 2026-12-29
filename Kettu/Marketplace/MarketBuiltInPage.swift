@@ -13,7 +13,8 @@ struct MarketBuiltInPage: View {
   private var admin: HostAdminModel { host.admin }
   private var kettuServer: McpStatus.Server? { model.status?.servers.first(where: \.builtIn) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       kettuMcpSection
       builtInSkillsSection
@@ -67,7 +68,7 @@ struct MarketBuiltInPage: View {
         .padding(.vertical, 4)
       }
 
-      ForEach(agents, id: \.id) { agent in
+      ForEach(agents, id: \.id) { agent in WithPerceptionTracking {
         Toggle(
           isOn: Binding(
             get: { !off.contains(agent.id) },
@@ -80,7 +81,7 @@ struct MarketBuiltInPage: View {
           }
         }
         .disabled(admin.settings == nil || !host.state.isConnected)
-      }
+      } }
     } header: {
       Text("Kettu MCP server")
     } footer: {
@@ -121,7 +122,7 @@ struct MarketBuiltInPage: View {
 
     if !items.isEmpty {
       Section {
-        ForEach(items) { skill in
+        ForEach(items) { skill in WithPerceptionTracking {
           let isOn = !skill.disabledByGroup && skill.enabled
 
           HStack(spacing: 12) {
@@ -151,7 +152,7 @@ struct MarketBuiltInPage: View {
             .disabled(skill.disabledByGroup)
           }
           .padding(.vertical, 2)
-        }
+        } }
       } header: {
         MarketCountHeader(title: Text("Built-in skills"), count: items.count)
       } footer: {
@@ -217,7 +218,8 @@ struct McpTerminalPage: View {
   let model: MarketplaceModel
   @State private var sheet: MarketSheet?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       McpTerminalGroup(model: model, sheet: $sheet)
     }

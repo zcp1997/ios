@@ -20,7 +20,8 @@ struct DocumentViewer: View {
   var onScroll: ((CGFloat) -> Void)?
   @State private var blocks: [DocumentBlock] = []
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       let (titleHeading, rest) = DocumentBlock.titleHeading(blocks)
       VStack(alignment: .leading, spacing: 0) {
@@ -73,7 +74,8 @@ struct DocumentViewer: View {
 
 /// The white sheet a document is printed on.
 private struct DocumentPaper: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
     shape.fill(Color(light: 0xFFFFFF, dark: 0x1D1E22))
       .shadow(color: .black.opacity(0.1), radius: 10, y: 6)
@@ -104,7 +106,8 @@ private struct DocumentTitleView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let keys = mathKeys
     Group {
@@ -165,10 +168,11 @@ struct DocumentContent: View {
     return offsets
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let offsets = formulaOffsets
     LazyVStack(alignment: .leading, spacing: 10) {
-      ForEach(blocks) { block in
+      ForEach(blocks) { block in WithPerceptionTracking {
         switch block.kind {
         case .text(let blocks):
           MarkdownText(
@@ -179,7 +183,7 @@ struct DocumentContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
         }
-      }
+      } }
     }
   }
 }
@@ -333,7 +337,8 @@ struct DocumentTableView: View {
     return keys
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let columnCount = max(table.header.count, table.rows.map(\.count).max() ?? 0)
     if columnCount > 0 {
@@ -359,21 +364,21 @@ struct DocumentTableView: View {
               grid: grid, onReply: onReply)
           } else {
             grid {
-              ForEach(0..<columnCount, id: \.self) { col in
+              ForEach(0..<columnCount, id: \.self) { col in WithPerceptionTracking {
                 let cell = col < table.header.count ? table.header[col] : AttributedString()
                 plainCell(cell, isHeader: true, alignment: alignments[col], font: headerUIFont)
-              }
-              ForEach(0..<table.rows.count, id: \.self) { rowIndex in
+              } }
+              ForEach(0..<table.rows.count, id: \.self) { rowIndex in WithPerceptionTracking {
                 let row = table.rows[rowIndex]
-                ForEach(0..<columnCount, id: \.self) { col in
+                ForEach(0..<columnCount, id: \.self) { col in WithPerceptionTracking {
                   let cell = col < row.count ? row[col] : AttributedString()
                   plainCell(cell, isHeader: false, alignment: alignments[col], font: bodyUIFont)
-                }
-              }
+                } }
+              } }
               Rectangle().fill(Palette.line)
-              ForEach(0..<table.rows.count, id: \.self) { rowIndex in
+              ForEach(0..<table.rows.count, id: \.self) { rowIndex in WithPerceptionTracking {
                 Rectangle().fill(rowIndex == table.rows.count - 1 ? Palette.line : Palette.lineSubtle)
-              }
+              } }
             }
           }
         }
@@ -499,7 +504,7 @@ struct DocumentTableView: View {
   /// Soft horizontal alpha mask driven by `onScrollGeometryChange`, fading overhanging left/right
   /// content cleanly over any surface or theme background.
   private var horizontalEdgeMask: some View {
-    GeometryReader { proxy in
+    GeometryReader { proxy in WithPerceptionTracking {
       let width = max(1, proxy.size.width)
       let fadeFraction = min(0.18, 24 / width)
       let stops: [Gradient.Stop] =
@@ -527,7 +532,7 @@ struct DocumentTableView: View {
           ]
         }
       LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
-    }
+    } }
   }
 
   /// Lightweight SwiftUI `Text` renderer used when `selectable == false` (such as thumbnails),
@@ -832,10 +837,11 @@ private final class SelectableTableView: UIView {
     self.coordinator = coordinator
     super.init(frame: .zero)
     backgroundColor = .clear
-    registerForTraitChanges([KettuThemeGenerationTrait.self]) { (self: SelectableTableView, _: UITraitCollection) in
-      self.colorRules()
-    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(themeChanged), name: ThemeStore.drawnAgain, object: nil)
   }
+
+  @objc private func themeChanged() { colorRules() }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -944,7 +950,8 @@ struct ArtifactImage: View {
     return UIImage(data: data)?.preparingForDisplay()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let image {
         Image(uiImage: image)

@@ -93,7 +93,8 @@ struct HomeBotRow: View {
   private var bot: BotView { item.bot }
   private var host: HostModel { item.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let line = HomeBotLine(item)
     let chats = bot.openChats.count
     let key = bot.chatsFoldKey(on: host.id)
@@ -246,7 +247,8 @@ struct HomeBotChatRow: View {
   @State private var renaming: BotChat?
   @State private var deleting: BotChat?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = chat.sessionId.flatMap { item.host.summary($0) }
     let choices = item.bot.choices(for: chat, sessionId: chat.sessionId)
     let offline = !item.host.state.isConnected
@@ -287,7 +289,7 @@ struct HomeBotChatRow: View {
   }
 
   @ViewBuilder private func menu(_ choices: BotChatChoices, offline: Bool) -> some View {
-    Section {
+    SwiftUI.Section {
       if choices.rename {
         Button {
           renaming = chat
@@ -304,7 +306,7 @@ struct HomeBotChatRow: View {
       }
     }
     .disabled(offline)
-    Section {
+    SwiftUI.Section {
       if choices.archive {
         Button(action: archive) {
           Label("Archive", image: .archive)
@@ -354,11 +356,12 @@ struct HomeBotMenu: View {
   let item: HostBot
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bot = item.bot
     let host = item.host
     let live = host.state.isConnected
-    Section {
+    SwiftUI.Section {
       if bot.canStartChat {
         Button {
           Task {
@@ -384,7 +387,7 @@ struct HomeBotMenu: View {
         Label(String(localized: "About Bot %@", defaultValue: "About \(bot.name)"), image: .info)
       }
     }
-    Section {
+    SwiftUI.Section {
       PinSystemMenuItem(target: PinPickerTarget(subject: .bot(host, bot)), disabled: !live)
       if !host.supportsSidebarPins {
         Button {

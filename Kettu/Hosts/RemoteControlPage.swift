@@ -17,7 +17,8 @@ struct RemoteControlPage: View {
   private var model: String { UIDevice.current.model }
   private var isUsingDirect: Bool { if case .direct? = host.reach { true } else { false } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings, let status = admin.remote {
         access(settings, status)
@@ -132,9 +133,9 @@ struct RemoteControlPage: View {
 
   private func devices(_ status: RemoteAccessStatus) -> some View {
     Section {
-      ForEach(status.devices) { device in
+      ForEach(status.devices) { device in WithPerceptionTracking {
         NavigationLink(value: AppRoute.manage(host.id, .device(device.id))) { row(device, status) }
-      }
+      } }
       if status.devices.isEmpty { Text("No devices yet.").foregroundStyle(Palette.ink3) }
     } header: {
       if isOwner {
@@ -350,7 +351,8 @@ struct SettingRow: View {
   let editable: Bool
   let set: (Bool) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if editable {
       Toggle(isOn: Binding(get: { on }, set: set)) { label }
     } else {

@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 import Testing
 
 @testable import KettuKit
@@ -32,7 +32,7 @@ struct TokenUnitTests {
     #expect(store.unit == .locale)
 
     nonisolated(unsafe) var told = false
-    withObservationTracking {
+    withPerceptionTracking {
       _ = store.unit
     } onChange: {
       told = true

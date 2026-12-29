@@ -9,7 +9,8 @@ import SwiftUI
 struct PluginDenialLine: View {
   let entry: PluginDenialEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Image(icon: .shield).font(Typography.icon(14)).foregroundStyle(Palette.dangerStrong)
         .frame(width: Typography.iconSpace(14))
@@ -39,7 +40,8 @@ struct SentExpansion: View {
   @Environment(\.openInPlace) private var openInPlace
   @State private var open = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .trailing, spacing: 6) {
       Button {
         openInPlace { open.toggle() }
@@ -62,16 +64,16 @@ struct SentExpansion: View {
           if let run {
             block(title: Text("What the agent got"), text: run.sent)
           }
-          ForEach(attached, id: \.pluginId) { plugin in
-            ForEach(Array(plugin.items.enumerated()), id: \.offset) { _, item in
+          ForEach(attached, id: \.pluginId) { plugin in WithPerceptionTracking {
+            ForEach(Array(plugin.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
               if let failed = item.failed {
                 Text("\(plugin.plugin) couldn't add \(item.title ?? String(localized: "an item")): \(failed)")
                   .foregroundStyle(Palette.danger)
               } else {
                 block(title: Text(verbatim: item.title ?? plugin.plugin), text: item.text)
               }
-            }
-          }
+            } }
+          } }
         }
         .threadFont(13, relativeTo: .footnote)
         .padding(.horizontal, 12)
@@ -151,7 +153,8 @@ struct PluginLinkSheet: View {
   @State private var copied = false
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       switch result {
       case .card(let card): self.card(card)
@@ -204,15 +207,15 @@ struct PluginLinkSheet: View {
       let others = Array((card.badges ?? []).dropFirst())
       if !others.isEmpty {
         HStack(spacing: 6) {
-          ForEach(Array(others.enumerated()), id: \.offset) { _, other in
+          ForEach(Array(others.enumerated()), id: \.offset) { _, other in WithPerceptionTracking {
             Pill(Text(verbatim: other.text), tone: PluginLinkSheet.tone(other.tone), outline: true)
-          }
+          } }
         }
         .padding(.top, 12)
       }
       if let fields = card.fields, !fields.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(Array(fields.enumerated()), id: \.offset) { _, field in
+          ForEach(Array(fields.enumerated()), id: \.offset) { _, field in WithPerceptionTracking {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
               Text(verbatim: field.label).foregroundStyle(Palette.ink3)
               Spacer(minLength: 6)
@@ -221,7 +224,7 @@ struct PluginLinkSheet: View {
                 .foregroundStyle(Palette.ink2).multilineTextAlignment(.trailing)
             }
             .font(.system(size: 13.5))
-          }
+          } }
         }
         .padding(.top, 12)
         .overlay(alignment: .top) { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5) }

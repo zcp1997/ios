@@ -17,7 +17,8 @@
 
     enum Look: String { case full, clear, tinted }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       ZStack {
         Wallpaper(dark: scheme == .dark || look == .tinted).ignoresSafeArea()
         if let faces {
@@ -207,16 +208,16 @@
       case "live": live(["push", "bot", "question", "destructive"])
       case "live-commands": live(CardFixtures.commands.indices.map { "command-\($0)" })
       case "island-commands":
-        ForEach(CardFixtures.commands.indices, id: \.self) { index in openIsland("command-\(index)") }
+        ForEach(CardFixtures.commands.indices, id: \.self) { index in WithPerceptionTracking { openIsland("command-\(index)") } }
       case "live-feedback": live(["feedback-sending", "feedback", "feedback-gone"])
       case "island-feedback":
-        ForEach(["feedback-sending", "feedback", "feedback-gone", "command-60-clear"], id: \.self) { state in
+        ForEach(["feedback-sending", "feedback", "feedback-gone", "command-60-clear"], id: \.self) { state in WithPerceptionTracking {
           openIsland(state)
-        }
+        } }
       case "sessions-commands":
-        ForEach(CardFixtures.commands, id: \.self) { command in
+        ForEach(CardFixtures.commands, id: \.self) { command in WithPerceptionTracking {
           home(.medium) { SessionsMediumCard(snapshot: asking(command)) }
-        }
+        } }
       case "live-more": live(["face", "error", "ended", "feedback", "limit"])
       case "live-rest": live(["bot-ended", "hidden", "paused", "review"])
       case "live-background": live(["background", "background-bot", "background-open", "background-hidden"])
@@ -336,7 +337,7 @@
     }
 
     private func live(_ states: [String]) -> some View {
-      ForEach(states, id: \.self) { state in
+      ForEach(states, id: \.self) { state in WithPerceptionTracking {
         if let shown = CardFixtures.live(state) {
           onDark { LiveCard(shown: shown).padding(.horizontal, 16).padding(.vertical, 13) }
             .frame(width: 370)
@@ -344,17 +345,17 @@
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(alignment: .bottomTrailing) { Height() }
         }
-      }
+      } }
     }
 
     private var follows: some View {
-      ForEach(CardFixtures.follows, id: \.0.name) { what, state in
+      ForEach(CardFixtures.follows, id: \.0.name) { what, state in WithPerceptionTracking {
         onDark { FollowCard(what: what, state: state).padding(.horizontal, 16).padding(.vertical, 13) }
           .frame(width: 370)
           .background(Color(red: 18 / 255, green: 19 / 255, blue: 25 / 255).opacity(0.78))
           .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
           .overlay(alignment: .bottomTrailing) { Height() }
-      }
+      } }
     }
 
     private func compact(@ViewBuilder _ left: () -> some View, @ViewBuilder _ right: () -> some View) -> some View {
@@ -378,7 +379,7 @@
           "ended", "bot-ended", "error", "limit", "paused",
         ],
         id: \.self
-      ) { state in
+      ) { state in WithPerceptionTracking {
         if let shown = CardFixtures.live(state) {
           HStack(spacing: 14) {
             compact {
@@ -395,8 +396,8 @@
               .background(.black)
           }
         }
-      }
-      ForEach(CardFixtures.follows, id: \.0.name) { what, state in
+      } }
+      ForEach(CardFixtures.follows, id: \.0.name) { what, state in WithPerceptionTracking {
         HStack(spacing: 14) {
           compact {
             FollowWho(what: what, state: state)
@@ -408,13 +409,13 @@
           onDark { FollowHow(state: state, isSession: what.isSession) }.foregroundStyle(.white)
             .frame(width: 35, height: 37).background(.black)
         }
-      }
+      } }
     }
 
     @ViewBuilder private var openIslands: some View {
       ForEach(
         ["push", "background", "bot", "question", "running", "running-many", "running-bot", "bot-ended"], id: \.self
-      ) { state in openIsland(state) }
+      ) { state in WithPerceptionTracking { openIsland(state) } }
       let (what, state) = CardFixtures.follows[1]
       opened {
         HStack(spacing: 7) {
@@ -468,19 +469,21 @@
   private struct Height: View {
     var most: CGFloat = 160
 
-    var body: some View {
-      GeometryReader { room in
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
+      GeometryReader { room in WithPerceptionTracking {
         if room.size.height > most {
           Text(verbatim: "\(Int(room.size.height))").font(.caption.bold()).foregroundStyle(.red)
         }
-      }
+      } }
     }
   }
 
   private struct Wallpaper: View {
     let dark: Bool
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       LinearGradient(
         colors: dark
           ? [Color(hex: 0x16233F), Color(hex: 0x1B1A34), Color(hex: 0x2A1A26)]

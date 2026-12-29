@@ -8,11 +8,12 @@ struct NewSessionHero: View {
   @State private var seed = Int.random(in: 0..<1000)
   @ScaledMetric(relativeTo: .title2) private var fox: CGFloat = 30
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       Image(.onboardingSiteFox).resizable().interpolation(.high).frame(width: fox, height: fox)
         .accessibilityHidden(true)
-      TimelineView(.everyMinute) { context in
+      TimelineView(.everyMinute) { context in WithPerceptionTracking {
         Text(verbatim: NewSessionGreeting.line(at: context.date, app: app, seed: seed))
           .font(Typography.prose(26, relativeTo: .title2))
           .tracking(-0.4)
@@ -21,7 +22,7 @@ struct NewSessionHero: View {
           .minimumScaleFactor(0.8)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
-      }
+      } }
       .accessibilityAddTraits(.isHeader)
     }
     .padding(.horizontal, 16)
@@ -36,7 +37,8 @@ struct PlainHead: View {
 
   init(_ title: Text) { self.title = title }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     title.font(Typography.scaled(15, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
       .lineLimit(1)
       .frame(minHeight: 32)
@@ -130,11 +132,12 @@ struct PickUpList: View {
       .map(\.self)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = items
     if !items.isEmpty {
       PlainHead(Text("Pick up where you left off"))
-      ForEach(items) { item in
+      ForEach(items) { item in WithPerceptionTracking {
         Button {
           app.open(SessionRef(hostId: item.host.id, sessionId: item.summary.id), regular: app.usesSplitSelection)
         } label: {
@@ -153,7 +156,7 @@ struct PickUpList: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
   }
 

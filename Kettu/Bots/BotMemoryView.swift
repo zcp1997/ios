@@ -57,7 +57,8 @@ struct BotMemoryView: View {
     "\(trimmedQuery)\n\(botStatus.backendId):\(botStatus.state)\n\(online)\n\(bot.id)"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
       if botStatus.isExternal { externalSource }
       if botStatus.isDegraded {
@@ -94,17 +95,17 @@ struct BotMemoryView: View {
       }
     }
     .botList()
-    .navigationDestination(item: $editingEntryId) { entryId in
+    .navigationDestination(item: $editingEntryId) { entryId in WithPerceptionTracking {
       MemoryEntryPage(host: host, scope: scope, id: entryId, startEditing: true)
-    }
-    .navigationDestination(item: $openedEntryId) { entryId in
+    } }
+    .navigationDestination(item: $openedEntryId) { entryId in WithPerceptionTracking {
       BotMemoryEntryView(host: host, bot: bot, entryId: entryId)
-    }
-    .sheet(isPresented: $addingMemory) {
+    } }
+    .sheet(isPresented: $addingMemory) { WithPerceptionTracking {
       NavigationStack {
         MemoryEntryPage(host: host, scope: scope, id: nil)
       }
-    }
+    } }
     .alert(
       pendingDelete.map { String(localized: "Delete \u{201C}\($0.title)\u{201D}?") } ?? "",
       isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -179,7 +180,7 @@ struct BotMemoryView: View {
       if entries.isEmpty {
         noMatch
       } else {
-        ForEach(entries) { entryRow($0) }
+        ForEach(entries) { WithPerceptionTracking(content: entryRow($0) ) }
         if trimmedQuery.isEmpty && memory.hasMore(scope) {
           loadMoreButton(loading: memory.isLoadingMore(scope)) {
             Task { await memory.loadMore(scope) }
@@ -192,7 +193,7 @@ struct BotMemoryView: View {
   @ViewBuilder private var proposalsSection: some View {
     if !proposals.isEmpty {
       BotListHeader(title: Text("Waiting for your OK"), count: proposals.count, warm: true)
-      ForEach(proposals) { proposal in
+      ForEach(proposals) { proposal in WithPerceptionTracking {
         BotWaitCard {
           BotRowTile(raised: true) { source(sessionId: proposal.sessionId, agentId: nil, size: 18) }
         } content: {
@@ -213,7 +214,7 @@ struct BotMemoryView: View {
           .padding(.top, 5)
         }
         .font(Typography.scaled(13.5, relativeTo: .footnote))
-      }
+      } }
     }
   }
 
@@ -228,7 +229,7 @@ struct BotMemoryView: View {
     } else if externalSearch.items.isEmpty {
       noMatch
     } else {
-      ForEach(externalSearch.items) { entryRow($0) }
+      ForEach(externalSearch.items) { WithPerceptionTracking(content: entryRow($0) ) }
       if externalSearch.hasMore {
         loadMoreButton(loading: externalSearch.loadingMore) {
           Task { await loadMoreExternalSearch() }
@@ -442,7 +443,8 @@ struct BotMemoryEntryView: View {
     return entry.isReadOnly || (!caps.update && !caps.delete)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let entry {
         let canEdit = memory.canUpdate(.bot, entry: entry)
@@ -542,9 +544,9 @@ struct BotMemoryEntryView: View {
             }
           }
         }
-        .navigationDestination(isPresented: $editing) {
+        .navigationDestination(isPresented: $editing) { WithPerceptionTracking {
           MemoryEntryPage(host: host, scope: scope, id: entry.id, startEditing: true)
-        }
+        } }
         .alert("Delete \u{201C}\(entry.title)\u{201D}?", isPresented: $confirmDelete) {
           Button("Delete", role: .destructive) { remove(entry) }
           Button("Cancel", role: .cancel) {}

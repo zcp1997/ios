@@ -5,7 +5,8 @@ import SwiftUI
 struct LocalNetworkNoteView: View {
   let onContinue: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     StartPage {
       VStack(alignment: .leading, spacing: 0) {
         StartHead(

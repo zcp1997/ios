@@ -11,7 +11,8 @@ struct PluginHomeSections: View {
   let plugin: InstalledKettuPlugin
   @Binding var sheet: MarketSheet?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PluginReloadSection(model: model, plugin: plugin)
     PluginHeldBanner(plugin: plugin, sheet: $sheet)
     PluginSkippedBanner(skipped: plugin.skipped ?? [])
@@ -32,7 +33,8 @@ struct PluginReloadSection: View {
   let model: MarketplaceModel
   let plugin: InstalledKettuPlugin
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if plugin.development {
       let busy = model.busy.contains(MarketplaceModel.pluginBusy(plugin.id))
       Section {
@@ -70,7 +72,8 @@ struct PluginReloadSection: View {
 private struct PluginSkippedBanner: View {
   let skipped: [PluginSkippedSkill]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !skipped.isEmpty {
       Section {
         Banner(tone: .neutral, icon: .info) {
@@ -91,7 +94,8 @@ private struct PluginSkippedBanner: View {
 private struct PluginWarningsNote: View {
   let warnings: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !warnings.isEmpty {
       Section {
         MarketNote(text: Text("Left out: \(warnings.prefix(3).joined(separator: "; "))"))
@@ -109,7 +113,8 @@ struct PluginSettingsSection: View {
   @State private var secret: PluginSetting?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let settings = plugin.contents.settings
     Group {
       if !settings.isEmpty {
@@ -127,7 +132,7 @@ struct PluginSettingsSection: View {
             }
             .formBareRow()
           }
-          ForEach(settings) { setting in
+          ForEach(settings) { setting in WithPerceptionTracking {
             PluginSettingRow(
               model: model, plugin: plugin, setting: setting,
               onOpenSecret: { secret = setting },
@@ -137,7 +142,7 @@ struct PluginSettingsSection: View {
             .drawer(isPresented: Binding(get: { secret?.id == setting.id }, set: { if !$0 { secret = nil } })) {
               PluginSecretSheet(model: model, pluginId: plugin.id, setting: setting)
             }
-          }
+          } }
         } header: {
           Text("Settings")
         } footer: {
@@ -159,7 +164,8 @@ private struct PluginSettingRow: View {
   let onOpenSecret: () -> Void
   let onFailure: (String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch setting.type {
     case "boolean":
       Toggle(isOn: Binding(get: { boolValue }, set: { save(.bool($0)) })) {
@@ -231,7 +237,8 @@ private struct PluginSettingRow: View {
 private struct PluginSettingTitle: View {
   let setting: PluginSetting
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let locale = WorkflowLocale.code
     VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 5) {
@@ -256,7 +263,8 @@ private struct PluginTextSettingRow: View {
   @State private var draft = ""
   @FocusState private var focused: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let title = setting.shownTitle(locale: WorkflowLocale.code)
     LabeledContent {
       TextField(title, text: $draft)
@@ -311,7 +319,8 @@ struct PluginSecretSheet: View {
   private var isSet: Bool { plugin?.secretIsSet(setting.key) ?? false }
   private var trimmed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let title = setting.shownTitle(locale: WorkflowLocale.code)
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
@@ -387,13 +396,14 @@ struct PluginChannelsSection: View {
   let model: MarketplaceModel
   let plugin: InstalledKettuPlugin
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let channels = plugin.contents.channels
     if !channels.isEmpty {
       let locale = WorkflowLocale.code
-      ForEach(channels) { channel in
+      ForEach(channels) { channel in WithPerceptionTracking {
         PluginChannelGroup(model: model, plugin: plugin, channel: channel, locale: locale)
-      }
+      } }
     }
   }
 }
@@ -408,9 +418,10 @@ private struct PluginChannelGroup: View {
     Set(model.effectiveChannelKinds(for: plugin, channel: channel.id))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
-      ForEach(PluginNoticeKind.allCases) { kind in
+      ForEach(PluginNoticeKind.allCases) { kind in WithPerceptionTracking {
         Toggle(
           isOn: Binding(
             get: { selected.contains(kind.rawValue) },
@@ -418,7 +429,7 @@ private struct PluginChannelGroup: View {
         ) {
           Text(kind.title)
         }
-      }
+      } }
     } header: {
       Text(verbatim: channel.shownTitle(locale: locale))
     } footer: {
@@ -459,14 +470,15 @@ struct PluginBotChannelsSection: View {
   let plugin: InstalledKettuPlugin
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let channels = plugin.declaredBotChannels
     if !channels.isEmpty {
       let locale = WorkflowLocale.code
       Section {
-        ForEach(channels) { channel in
+        ForEach(channels) { channel in WithPerceptionTracking {
           PluginBotChannelRow(channel: channel, locale: locale)
-        }
+        } }
         Button {
           app.section = .home
           app.popToRoot()
@@ -497,7 +509,8 @@ private struct PluginBotChannelRow: View {
   let channel: PluginBotChannelDecl
   let locale: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Label {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
@@ -548,7 +561,8 @@ struct PluginWhereSection: View {
     plugin.id == RemoteDesktopBinaryConstants.pluginId && !model.host.remoteDesktopUnsupported
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let contents = plugin.contents
     let locale = WorkflowLocale.code
     let hasWhere =
@@ -592,13 +606,13 @@ struct PluginWhereSection: View {
               PluginToolAgentsSheet(model: model, plugin: plugin)
             }
           }
-          ForEach(contents.views) { view in
+          ForEach(contents.views) { view in WithPerceptionTracking {
             TwoLineLabel(
               title: Text(verbatim: view.shownTitle(locale: locale)),
               note: view.shownDescription(locale: locale).map { Text(verbatim: $0) }
                 ?? (view.page == true ? Text("Plugin page") : Text("Session side panel")),
               icon: .panel)
-          }
+          } }
           if !contents.mentions.isEmpty {
             TwoLineLabel(
               title: Text("@ mentions"),
@@ -653,13 +667,14 @@ private struct PluginToolAgentsSheet: View {
     model.effectiveToolAgents(for: plugin)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "\(model.pluginName(plugin)) · Agent tools"),
         note: String(localized: "Choose which agents receive this plugin's tools in new sessions."))
       MarketSheetCard {
-        ForEach(model.agents, id: \.id) { agent in
+        ForEach(model.agents, id: \.id) { agent in WithPerceptionTracking {
           AgentLine(agent: agent, note: MarketAgentNote.of(agent, model: model)) {
             Toggle(
               agent.name,
@@ -668,7 +683,7 @@ private struct PluginToolAgentsSheet: View {
             .toggleStyle(.soft)
             .labelsHidden()
           }
-        }
+        } }
       }
       if let failure = model.toolAgentsError(for: plugin.id) {
         Text(verbatim: failure)
@@ -695,13 +710,14 @@ struct PluginInstalledItemsSection: View {
   let model: MarketplaceModel
   let plugin: InstalledKettuPlugin
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rows = PluginItemRow.rows(of: plugin.contents)
     if !rows.isEmpty {
       Section {
-        ForEach(rows) { row in
+        ForEach(rows) { row in WithPerceptionTracking {
           PluginInstalledItemLink(model: model, plugin: plugin, row: row)
-        }
+        } }
       } header: {
         Text("In this plugin")
       } footer: {
@@ -718,7 +734,8 @@ private struct PluginInstalledItemLink: View {
   let plugin: InstalledKettuPlugin
   let row: PluginItemRow
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if row.kind == .server, let serverId = keptServerId {
       NavigationLink {
         McpServerPage(model: model, serverId: serverId)

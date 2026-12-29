@@ -19,7 +19,8 @@ struct HostUpdatesPage: View {
   private var actionBusy: Bool { busy || admin.pendingUpdateAction != nil }
   private var deviceModel: String { UIDevice.current.model }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if admin.details?.updates == false {
         Section {
@@ -111,9 +112,9 @@ struct HostUpdatesPage: View {
       }
     }
     .ignoresSafeArea(.keyboard, edges: .bottom)
-    .navigationDestination(item: $log) { agentId in
+    .navigationDestination(item: $log) { agentId in WithPerceptionTracking {
       HarnessLogPage(host: host, harnessId: agentId)
-    }
+    } }
     .confirmation($confirm)
     .failureAlert($failure)
   }
@@ -140,7 +141,7 @@ struct HostUpdatesPage: View {
 
   /// 重启并安装更新时的跨断连展示卡片，避免主机退出安装时误示离线报错。
   private var restartingCard: some View {
-    TimelineView(.periodic(from: .now, by: 5)) { context in
+    TimelineView(.periodic(from: .now, by: 5)) { context in WithPerceptionTracking {
       let session = admin.updateRestartSession
       let target = session?.targetVersion ?? admin.updates?.targetVersion
       let timedOut = admin.updateTracker.isRestartTimedOut(now: context.date)
@@ -169,7 +170,7 @@ struct HostUpdatesPage: View {
           }
         }
       }
-    }
+    } }
   }
 
   /// 重启重连后确认版本号升级的一次性完成提示横幅。
@@ -542,12 +543,12 @@ struct HostUpdatesPage: View {
         }
         if let items = notes[noteLanguage] ?? notes["en"], !items.isEmpty {
           VStack(alignment: .leading, spacing: 3) {
-            ForEach(items, id: \.self) { item in
+            ForEach(items, id: \.self) { item in WithPerceptionTracking {
               HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(verbatim: "•")
                 Text(item)
               }
-            }
+            } }
           }
           .font(.subheadline)
           .foregroundStyle(.secondary)
@@ -798,7 +799,7 @@ struct HostUpdatesPage: View {
       if rows.isEmpty && queued.isEmpty {
         Text("Every harness is up to date.").font(Typography.facts).foregroundStyle(Palette.ink3)
       }
-      ForEach(rows) { row in
+      ForEach(rows) { row in WithPerceptionTracking {
         programRow(row)
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canSkip(row) {
@@ -810,7 +811,7 @@ struct HostUpdatesPage: View {
               .tint(Palette.iconInk)
             }
           }
-      }
+      } }
       if !queued.isEmpty {
         let names = queued.map { [$0.offer?.name, $0.offer?.to].compactMap { $0 }.joined(separator: " ") }
           .formatted(.list(type: .and))

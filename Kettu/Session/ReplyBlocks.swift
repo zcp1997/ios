@@ -7,7 +7,8 @@ private struct BareBlock<Picture: View, Tools: View>: View {
   @ViewBuilder let picture: () -> Picture
   @ViewBuilder let tools: () -> Tools
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     picture()
       .frame(maxWidth: .infinity)
       .padding(.vertical, 4)
@@ -25,7 +26,8 @@ struct DiagramStreamingView: View {
   let code: String
   @State private var showSource = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
@@ -71,7 +73,8 @@ private struct DiagramFailureView: View {
   @State private var showSource = false
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
@@ -209,7 +212,8 @@ private struct SourceBlock<Trail: View>: View {
   var failure: Text?
   @ViewBuilder let trail: () -> Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
@@ -242,7 +246,8 @@ private struct SourceBlock<Trail: View>: View {
 private struct BlockSource: View {
   let code: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       Text(verbatim: code)
         .font(Typography.mono(12.5, relativeTo: .footnote))
@@ -263,7 +268,8 @@ private struct BlockButton: View {
   var tint: Color = Palette.threadMuted
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       Image(icon: icon).font(Typography.icon(15)).foregroundStyle(tint)
         .frame(width: 30, height: 30)
@@ -297,7 +303,8 @@ struct MermaidBlockView: View {
     .sensoryFeedback(.selection, trigger: copied)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let drawn = BlockRenderer.shared.drawn[key]
     let failed: String? = if case .failed(let message, _) = drawn { message } else { nil }
     Group {
@@ -333,11 +340,11 @@ struct MermaidBlockView: View {
       }
     }
     .task(id: key) { await BlockRenderer.shared.keepAlive(key) }
-    .fullScreenCover(isPresented: $viewing) {
+    .fullScreenCover(isPresented: $viewing) { WithPerceptionTracking {
       if case .image(let image, _, _, _) = drawn {
         DiagramViewer(image: image, code: code, title: Text("Diagram"))
       }
-    }
+    } }
   }
 }
 
@@ -359,7 +366,8 @@ private struct DiagramViewer: View {
   @State private var photoPermissionDenied = false
   @State private var saveError: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Group {
         if source {
@@ -501,7 +509,8 @@ struct MathBlockView: View {
       .accessibilityHidden(true)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     Group {
       switch BlockRenderer.shared.drawn[key] {
@@ -573,7 +582,8 @@ struct MathSource: View {
   let tex: String
   let start: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let (fine, wrong) = Self.split(tex, at: start)
     Text("\(Text(verbatim: fine))\(Text(verbatim: wrong).foregroundStyle(Palette.dangerStrong))")
       .font(Typography.mono(13, relativeTo: .footnote))
@@ -606,7 +616,8 @@ struct SvgBlockView: View {
     return paperOverride ?? SvgBackdrop.needsLightPaper(code)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let drawn = BlockRenderer.shared.drawn[key]
     Group {
       if case .failed(let message, _) = drawn {

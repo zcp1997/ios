@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// One computer on fixtures for Artifacts, for what a test host cannot make: pages published
   /// with an access code and visitors, a canvas an agent is drawing on, a page asking to read files,

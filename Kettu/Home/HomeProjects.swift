@@ -310,8 +310,9 @@ struct HomeProjectContextMenu: View {
   private var host: HostModel { item.host }
   private var live: Bool { host.state.isConnected }
 
-  var body: some View {
-    Section {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    SwiftUI.Section {
       if includeOpenProject {
         Button {
           item.openProjectPage(in: app)
@@ -333,7 +334,7 @@ struct HomeProjectContextMenu: View {
       .disabled(!item.hasUnread)
     }
 
-    Section {
+    SwiftUI.Section {
       PinSystemMenuItem(target: PinPickerTarget(subject: .project(host, item.project)), disabled: !live)
       if let project = item.project {
         FollowMenuItem(subject: .project(hostId: host.id, path: project.path))
@@ -387,7 +388,7 @@ struct HomeProjectContextMenu: View {
     }
 
     if let project = item.project {
-      Section {
+      SwiftUI.Section {
         if let session = item.panelSession {
           Button {
             app.open(.sessionPanel(SessionRef(hostId: host.id, sessionId: session.id), .files))
@@ -410,7 +411,7 @@ struct HomeProjectContextMenu: View {
         }
       }
 
-      Section {
+      SwiftUI.Section {
         Button(action: onRequestArchive) {
           Label("Archive project…", image: .archive)
         }

@@ -44,7 +44,8 @@ struct TaskPanelPage: View {
 
   private var worktree: String? { model.summary.map { $0.worktreePath ?? $0.projectPath } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch panel {
       case .files:
@@ -68,7 +69,7 @@ struct TaskPanelPage: View {
   private var documentsList: some View {
     let rounds = Self.documents(model.view)
     return List {
-      ForEach(rounds) { round in
+      ForEach(rounds) { round in WithPerceptionTracking {
         if let document = round.document, let view = model.view {
           Button {
             app.openDocument(of: TaskRef(hostId: model.host.id, taskId: model.taskId), roundId: round.id)
@@ -85,7 +86,7 @@ struct TaskPanelPage: View {
           .buttonStyle(.plain)
           .plainRow()
         }
-      }
+      } }
     }
     .plainList()
     .overlay {

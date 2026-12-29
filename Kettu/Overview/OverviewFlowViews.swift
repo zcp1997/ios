@@ -24,7 +24,8 @@ struct OverviewMiniFlowchart: View {
       ?? task.steps.last(where: { $0.state == .done })?.id
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let layout = OverviewFlowSummaryLayout.of(
       task,
       mode: mode,
@@ -37,7 +38,7 @@ struct OverviewMiniFlowchart: View {
       ZStack(alignment: .topLeading) {
         if layout.hasTopology {
           edgeCanvas(layout)
-          ForEach(layout.edges.filter { $0.label != nil && $0.labelCenter != nil }) { edge in
+          ForEach(layout.edges.filter { $0.label != nil && $0.labelCenter != nil }) { edge in WithPerceptionTracking {
             if let label = edge.label, let center = edge.labelCenter {
               Text(verbatim: label)
                 .font(.system(size: 10.5, weight: edge.went ? .medium : .regular))
@@ -46,13 +47,13 @@ struct OverviewMiniFlowchart: View {
                 .background(Palette.app)
                 .position(center)
             }
-          }
+          } }
         }
 
-        ForEach(layout.nodes) { node in
+        ForEach(layout.nodes) { node in WithPerceptionTracking {
           nodePill(node)
             .position(x: node.x + node.width / 2, y: node.y + node.height / 2)
-        }
+        } }
       }
       .frame(width: max(1, layout.width), height: max(1, layout.height), alignment: .topLeading)
       .padding(.vertical, 2)
@@ -271,7 +272,8 @@ struct OverviewVerticalFlowchart: View {
   @Environment(\.colorScheme) private var scheme
   @State private var measuredWidth: CGFloat = 353
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let availW = max(280, measuredWidth - 16)
     let metrics = TaskFlowLayout.Metrics.adaptive(
       forAvailableWidth: availW,
@@ -287,20 +289,20 @@ struct OverviewVerticalFlowchart: View {
     ScrollView(.horizontal, showsIndicators: false) {
       ZStack(alignment: .topLeading) {
         verticalArrows(layout)
-        ForEach(layout.edges) { edge in
+        ForEach(layout.edges) { edge in WithPerceptionTracking {
           verticalLabel(edge, several: layout.edges.count { !$0.back && $0.from == edge.from } > 1)
-        }
-        ForEach(layout.outs) { out in
+        } }
+        ForEach(layout.outs) { out in WithPerceptionTracking {
           verticalOutStub(out)
-        }
-        ForEach(layout.nodes, id: \.id) { node in
+        } }
+        ForEach(layout.nodes, id: \.id) { node in WithPerceptionTracking {
           verticalNode(node, hideNarrowAgents: hideNarrowAgents)
             .position(x: node.x + node.width / 2, y: node.y + node.height / 2)
-        }
-        ForEach(layout.ends, id: \.end) { end in
+        } }
+        ForEach(layout.ends, id: \.end) { end in WithPerceptionTracking {
           verticalEndCircle(end: end.end, reached: view.end == end.end)
             .position(x: end.x, y: end.y)
-        }
+        } }
       }
       .frame(width: layout.width, height: layout.height, alignment: .topLeading)
       .scaleEffect(scale, anchor: .topLeading)
@@ -600,7 +602,8 @@ struct OverviewVerticalFlowchart: View {
 }
 
 private struct OverviewDottedGround: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       guard size.width > 0, size.height > 0 else { return }
       var path = Path()

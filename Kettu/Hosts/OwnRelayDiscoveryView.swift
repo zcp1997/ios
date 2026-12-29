@@ -59,7 +59,8 @@ struct OwnRelayDiscoveryView: View {
     "\(app.ownRelayDiscoveryRevision):\(app.hosts.count)"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if savedRelays.isEmpty {
         OwnRelayDiscoveryConfigForm(
@@ -105,7 +106,7 @@ struct OwnRelayDiscoveryView: View {
         multiResult = nil
       }
     }
-    .sheet(item: $editor) { target in
+    .sheet(item: $editor) { target in WithPerceptionTracking {
       NavigationStack {
         Form {
           OwnRelayDiscoveryConfigForm(
@@ -135,7 +136,7 @@ struct OwnRelayDiscoveryView: View {
           }
         }
       }
-    }
+    } }
     .drawer(item: $pairing) { host in
       AccountPairSheet(host: host) { failure in
         if let failure {
@@ -144,9 +145,9 @@ struct OwnRelayDiscoveryView: View {
       }
     }
     .onChange(of: pairing == nil) { _, closed in if closed { Task { await loadHosts() } } }
-    .sheet(item: $group, onDismiss: { Task { await loadHosts() } }) { model in
+    .sheet(item: $group, onDismiss: { Task { await loadHosts() } }) { model in WithPerceptionTracking {
       GroupPairSheet(model: model)
-    }
+    } }
     .accountPairingAlert($notAdded) { alert in
       Task {
         await loadHosts()
@@ -176,9 +177,9 @@ struct OwnRelayDiscoveryView: View {
 
   @ViewBuilder private var savedRelaysSection: some View {
     Section {
-      ForEach(savedRelays) { summary in
+      ForEach(savedRelays) { summary in WithPerceptionTracking {
         savedRelayRow(summary)
-      }
+      } }
       Button {
         editor = .add
       } label: {
@@ -302,18 +303,19 @@ private struct OwnRelayDiscoveryHostListSection: View {
     return String(localized: "your saved relays")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       switch result {
       case .listed:
-        ForEach(computers) { computer in
+        ForEach(computers) { computer in WithPerceptionTracking {
           AccountComputerRow(
             computer: computer,
             waiting: waits(computer),
             connect: { if let host = computer.host { onConnect(host) } },
             answer: { if case .added(let id) = computer.state { onAnswer(id) } }
           )
-        }
+        } }
         if computers.isEmpty {
           Text("No discoverable computers are online on \(relayTargetName) right now.")
             .foregroundStyle(Palette.ink3)
@@ -428,7 +430,8 @@ private struct OwnRelayDiscoveryConfigForm: View {
     return pinFor == origin ? pin : nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       TextField(text: $alias, prompt: Text("e.g. Home NAS, Office VPS")) {
         Text("Display name")

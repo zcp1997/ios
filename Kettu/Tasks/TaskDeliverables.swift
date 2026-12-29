@@ -19,11 +19,12 @@ struct TaskDeliverableRows: View {
     let id: String
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach(Array(deliverables.enumerated()), id: \.offset) { index, item in
+      ForEach(Array(deliverables.enumerated()), id: \.offset) { index, item in WithPerceptionTracking {
         row(item, first: index == 0)
-      }
+      } }
       if let branch {
         TaskDeliveredRow(
           icon: .branch, color: Palette.iconInk, line: line(first: deliverables.isEmpty), block: block,
@@ -34,7 +35,7 @@ struct TaskDeliverableRows: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .sheet(item: $openedFile) { DeliveredFileSheet(host: host, path: $0.id) }
+    .sheet(item: $openedFile) { WithPerceptionTracking(content: DeliveredFileSheet(host: host, path: $0.id) ) }
     .task(id: deliverables) {
       for case .pullRequest(let url) in deliverables {
         if let reference = URL(string: url).flatMap(GitHubReference.init(link:)) { host.references.read(reference) }
@@ -133,7 +134,8 @@ private struct TaskDeliveredRow<Title: View, End: View>: View {
 
   private var hasSubtitle: Bool { subtitle != nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let iconWidth = Typography.iconSpace(18)
     let spacing: CGFloat = block ? 9 : 10
     HStack(alignment: hasSubtitle ? .top : .center, spacing: spacing) {

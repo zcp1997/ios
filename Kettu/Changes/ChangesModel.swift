@@ -1,6 +1,6 @@
 import KettuHighlight
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// One file's change, compared on the device and colored on both sides, with the words a changed
@@ -78,7 +78,7 @@ nonisolated struct DiffDocument: Sendable {
 }
 
 /// The files of one change, the working tree's or a commit's, and their diffs as they are read.
-@Observable
+@Perceptible
 final class DiffSet {
   enum Diff {
     case loading
@@ -102,9 +102,9 @@ final class DiffSet {
   /// Incremented on every `replace(_:)` so stale async diff/coloring tasks never overwrite a newer
   /// version and an open `DiffPage` reloads after a refresh.
   private(set) var generation: UInt64 = 0
-  @ObservationIgnored private var loadTokens: [String: UInt64] = [:]
-  @ObservationIgnored private var nextLoadToken: UInt64 = 0
-  @ObservationIgnored private var coloringTasks: [String: Task<DiffDocument, Never>] = [:]
+  @PerceptionIgnored private var loadTokens: [String: UInt64] = [:]
+  @PerceptionIgnored private var nextLoadToken: UInt64 = 0
+  @PerceptionIgnored private var coloringTasks: [String: Task<DiffDocument, Never>] = [:]
 
   init(host: HostModel, projectPath: String, commit: CommitSummary? = nil) {
     self.host = host
@@ -196,7 +196,7 @@ final class DiffSet {
 /// The Changes page's state: the branch and its pull request, the uncommitted files and the
 /// diffs read for them, and the fetch, pull or push under way. What it last read is kept, so the
 /// page shows it, and when it was read, while the host is away.
-@Observable
+@Perceptible
 final class ChangesModel {
   let host: HostModel
   let projectPath: String
@@ -225,7 +225,7 @@ final class ChangesModel {
   private(set) var commits: [String: CommitDetails] = [:]
   /// The files left out of the next commit; every other file is ticked, a new one included.
   var unticked: Set<String> = []
-  @ObservationIgnored private var refreshSequence: UInt64 = 0
+  @PerceptionIgnored private var refreshSequence: UInt64 = 0
 
   private struct Saved {
     var status: GitStatus
@@ -234,7 +234,7 @@ final class ChangesModel {
     var readAt: Date
   }
 
-  @ObservationIgnored private static var saved: [String: Saved] = [:]
+  @PerceptionIgnored private static var saved: [String: Saved] = [:]
 
   /// Diffs read at once, for their counts; the rest are read when opened.
   static let eagerDiffs = 30

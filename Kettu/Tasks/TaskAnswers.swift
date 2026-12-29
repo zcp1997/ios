@@ -55,8 +55,9 @@ struct TaskLeftNotes: View {
     }.sorted()
   }
 
-  var body: some View {
-    ForEach(keys, id: \.self) { key in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(keys, id: \.self) { key in WithPerceptionTracking {
       Banner(tone: .bad, icon: .alert) {
         VStack(alignment: .leading, spacing: 6) {
           Text("This step no longer waits. Your note is still here:")
@@ -67,7 +68,7 @@ struct TaskLeftNotes: View {
       }
       .padding(.horizontal, 16)
       .padding(.bottom, 8)
-    }
+    } }
   }
 }
 
@@ -76,7 +77,8 @@ struct TaskHandedFiles: View {
   let round: RoundView
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let files = round.handedFiles
     if !files.isEmpty {
       TaskDeliverableRows(deliverables: files, host: host) { _, _ in }

@@ -10,7 +10,8 @@ struct RolesPage: View {
   @State private var editing: RoleEdit?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let custom = (roles?.roles ?? []).filter { $0.origin == .user }
     let plugins = (roles?.roles ?? []).filter { $0.origin != .user }
     Form {
@@ -32,7 +33,7 @@ struct RolesPage: View {
       } else {
         if !custom.isEmpty {
           Section {
-            ForEach(custom) { role in
+            ForEach(custom) { role in WithPerceptionTracking {
               SetAction {
                 editing = RoleEdit(role: role, taken: taken)
               } row: {
@@ -44,21 +45,21 @@ struct RolesPage: View {
                 Button("Duplicate", image: .copy) { editing = RoleEdit(copying: role, taken: taken) }
                 Button("Delete role", image: .trash, role: .destructive) { remove(role) }
               }
-            }
+            } }
           } header: {
             SetHead(Text("Custom roles"), count: custom.count)
           }
         }
         if !plugins.isEmpty {
           Section {
-            ForEach(plugins) { role in
+            ForEach(plugins) { role in WithPerceptionTracking {
               SetAction {
                 editing = RoleEdit(copying: role, taken: taken)
               } row: {
                 SetRow(Text(verbatim: role.title), note: Self.plugin(role), lead: .icon(.user)) {}
               }
               .accessibilityHint(Text("Makes a copy of your own"))
-            }
+            } }
           } header: {
             SetHead(Text("Roles from plugins"), count: plugins.count)
           } footer: {
@@ -66,13 +67,13 @@ struct RolesPage: View {
           }
         }
         Section {
-          ForEach(RoleStarter.all) { starter in
+          ForEach(RoleStarter.all) { starter in WithPerceptionTracking {
             SetRow(Text(starter.title), note: Text(starter.line), lead: .icon(starter.icon)) {
               Button("Use") { editing = RoleEdit(starter: starter, taken: taken) }
                 .buttonStyle(.secondary(.small))
                 .accessibilityLabel(Text("Use \(String(localized: starter.title))"))
             }
-          }
+          } }
         } header: {
           Text("Starter templates")
         }
@@ -90,9 +91,9 @@ struct RolesPage: View {
     }
     .refreshable { await read() }
     .task(id: host.state.isConnected) { await follow() }
-    .sheet(item: $editing) { edit in
+    .sheet(item: $editing) { edit in WithPerceptionTracking {
       RoleEditor(host: host, edit: edit) { await read() }.kettuSheet()
-    }
+    } }
     .failureAlert($failure)
   }
 
@@ -242,7 +243,8 @@ private struct RoleEditor: View {
       && bytes <= RoleDraft.maxBodyBytes && (edit.slug == nil || draft != edit.draft)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         Section {
@@ -418,12 +420,13 @@ private struct RoleNeedsPage: View {
   @Binding var chosen: [String]
   @State private var typed = ""
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let names = known + chosen.filter { !known.contains($0) }
     Form {
       if !names.isEmpty {
         Section {
-          ForEach(names, id: \.self) { name in
+          ForEach(names, id: \.self) { name in WithPerceptionTracking {
             let on = chosen.contains(name)
             Button {
               if on { chosen.removeAll { $0 == name } } else { chosen.append(name) }
@@ -431,7 +434,7 @@ private struct RoleNeedsPage: View {
               SetRow(Text(verbatim: name)) { SetPick(on: on) }
             }
             .accessibilityAddTraits(on ? .isSelected : [])
-          }
+          } }
         } footer: {
           FormFootnoteMark { Text("Kettu checks they are there before a session starts with this role.") }
         }

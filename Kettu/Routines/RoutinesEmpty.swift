@@ -6,12 +6,13 @@ import SwiftUI
 struct RoutinesEmpty: View {
   let start: (RoutineExample?) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DeskNote(Text("A routine sends a prompt to an agent on a schedule, while Kettu is open on the computer."))
       DeskHeader(Text("Start from one"))
       DeskCard {
-        ForEach(RoutineExample.all) { example in
+        ForEach(RoutineExample.all) { example in WithPerceptionTracking {
           Button {
             start(example)
           } label: {
@@ -20,7 +21,7 @@ struct RoutinesEmpty: View {
               note: Text(verbatim: "\(example.when) · \(example.scopeText)")
             ) { DeskChevron() }
           }
-        }
+        } }
         Button {
           start(nil)
         } label: {

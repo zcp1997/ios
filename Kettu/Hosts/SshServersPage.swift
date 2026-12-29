@@ -16,7 +16,8 @@ struct SshServersPage: View {
     _model = State(initialValue: SshServersModel(host: host))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if model.unsupported {
         Section { NeedsNewerKettu(host: host, icon: .server) }
@@ -84,9 +85,9 @@ struct SshServersPage: View {
           ) {}
         }
       }
-      ForEach(shown) { server in
+      ForEach(shown) { server in WithPerceptionTracking {
         SshServerRow(model: model, server: server) { trusting = $0 }
-      }
+      } }
     } header: {
       SetHead(title: Text("Servers"), count: all.count) {
         if !all.isEmpty { tally(all).fontWeight(.regular) }
@@ -115,7 +116,7 @@ struct SshServersPage: View {
 
   private var inUse: some View {
     Section {
-      ForEach(model.leases) { lease in SshLeaseRow(model: model, lease: lease) }
+      ForEach(model.leases) { lease in WithPerceptionTracking { SshLeaseRow(model: model, lease: lease) } }
     } header: {
       SetHead(title: Text("In use now"), count: model.leases.count) {
         SetHeadButton(title: Text("End all")) {
@@ -131,7 +132,7 @@ struct SshServersPage: View {
 
   private var ports: some View {
     Section {
-      ForEach(model.forwards) { forward in
+      ForEach(model.forwards) { forward in WithPerceptionTracking {
         SetRow(
           Text(verbatim: forward.serverAlias),
           note: Text(
@@ -140,7 +141,7 @@ struct SshServersPage: View {
         ) {
           Button("Close") { model.close(forward) }.buttonStyle(.secondary(.small))
         }
-      }
+      } }
     } header: {
       SetHead(Text("Open ports"), count: model.forwards.count)
     }
@@ -184,7 +185,8 @@ private struct SshServerRow: View {
   let server: SshVaultServer
   let settle: (SshProbeResult) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let health = model.health(server)
     VStack(spacing: 8) {
       SetPush {
@@ -268,7 +270,8 @@ struct SshProblem {
 struct SshDot: View {
   let ms: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Circle().fill(Palette.ok).frame(width: 7, height: 7)
       if let ms { Text("\(ms) ms").monospacedDigit() } else { Text("Ready") }
@@ -281,7 +284,8 @@ struct SshLeaseRow: View {
   let model: SshServersModel
   let lease: SshAccessLease
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let session = model.host.summaries[lease.sessionId]
     SetRow(
       Text(verbatim: session?.title ?? lease.serverAliases.joined(separator: ", ")), note: line(named: session != nil),
@@ -318,7 +322,8 @@ struct SshKeyDrawer: View {
 
   private var changed: Bool { probe.status == .mismatch }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let server = model.server(probe.serverId)
     VStack(spacing: 0) {
       SetDrawerBar(
@@ -363,7 +368,8 @@ struct SshKeyBody: View {
 
   private var changed: Bool { probe.status == .mismatch }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       card.padding(.horizontal, 16)
       if !changed {
@@ -481,7 +487,8 @@ private struct SshAddDrawer: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       SetDrawerBar(
         title: probe == nil ? Text("Add server") : Text("First time connecting to this server"),
@@ -564,7 +571,8 @@ private struct SshConfigPicks: View {
   @State private var adding = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let list = found ?? []
     let free = list.filter { !$0.alreadyAdded }
     Form {
@@ -580,7 +588,7 @@ private struct SshConfigPicks: View {
         }
       } else {
         Section {
-          ForEach(list) { row($0) }
+          ForEach(list) { WithPerceptionTracking(content: row($0) ) }
         } header: {
           SetHead(title: Text("In ~/.ssh/config"), count: list.count) {
             if !free.isEmpty {

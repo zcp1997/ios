@@ -30,22 +30,23 @@ func isGithubAddress(_ text: String) -> Bool {
 struct PluginHolds: View {
   let contents: PluginContents
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let adds = addLines
     if !adds.isEmpty {
       Section("What it adds") {
-        ForEach(adds, id: \.id) { line in
+        ForEach(adds, id: \.id) { line in WithPerceptionTracking {
           PluginLine(icon: line.icon, title: line.title, note: line.note)
-        }
+        } }
       }
     }
     if !contents.servers.isEmpty {
       Section("Where it connects") {
-        ForEach(contents.servers, id: \.name) { server in
+        ForEach(contents.servers, id: \.name) { server in WithPerceptionTracking {
           PluginLine(
             icon: .mcp, title: Text("MCP server \(server.name)"),
             note: server.isRemote ? Text("Connects to \(server.place)") : Text("Runs \(server.runs)"))
-        }
+        } }
       }
     }
     if contents.script != nil { script }
@@ -119,7 +120,7 @@ struct PluginHolds: View {
       if rows.isEmpty {
         PluginLine(icon: .info, title: Text("Asks for nothing beyond its own settings and storage"))
       } else {
-        ForEach(rows) { PluginPermissionLine(permission: $0) }
+        ForEach(rows) { WithPerceptionTracking(content: PluginPermissionLine(permission: $0) ) }
       }
     } header: {
       Text("What its script may do")
@@ -176,7 +177,8 @@ struct PluginConsentSheet: View {
     return false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         switch phase {
@@ -257,7 +259,7 @@ struct PluginConsentSheet: View {
     PluginHolds(contents: contents)
     if !replaces, !others.isEmpty {
       Section {
-        ForEach(others) { other in
+        ForEach(others) { other in WithPerceptionTracking {
           Toggle(
             isOn: Binding(
               get: { also.contains(other.id) },
@@ -269,7 +271,7 @@ struct PluginConsentSheet: View {
             }
           }
           .disabled(busy)
-        }
+        } }
       } header: {
         Text("Install on these too")
       } footer: {
@@ -380,7 +382,8 @@ struct PluginUpdateSheet: View {
   private var host: HostModel { model.host }
   private var plugin: InstalledKettuPlugin? { model.kettuPlugins.plugin(pluginId) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         if let plugin, let held = plugin.held {
@@ -449,7 +452,7 @@ struct PluginUpdateSheet: View {
       if held.script && plugin.contents.script == nil {
         PluginLine(icon: .code, title: Text("Now runs a script"), high: false)
       }
-      ForEach(PluginPermission.listed(held.permissions)) { PluginPermissionLine(permission: $0) }
+      ForEach(PluginPermission.listed(held.permissions)) { WithPerceptionTracking(content: PluginPermissionLine(permission: $0) ) }
     } header: {
       if let version = held.version { Text("New in \(version)") } else { Text("New in this update") }
     } footer: {
@@ -460,9 +463,9 @@ struct PluginUpdateSheet: View {
     let kept = PluginPermission.listed(held.unchanged)
     if !kept.isEmpty {
       Section {
-        DisclosureGroup(isExpanded: $showsUnchanged) {
-          ForEach(kept) { PluginPermissionLine(permission: $0) }
-        } label: {
+        DisclosureGroup(isExpanded: $showsUnchanged) { WithPerceptionTracking(content:
+          ForEach(kept) { WithPerceptionTracking(content: PluginPermissionLine(permission: $0) ) }
+        ) } label: {
           Text("Unchanged permissions · ^[\(kept.count) permission](inflect: true)")
         }
       }
@@ -503,7 +506,8 @@ struct AddPluginSheet: View {
 
   private var link: String { url.trimmingCharacters(in: .whitespaces) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "Add a plugin from GitHub"),

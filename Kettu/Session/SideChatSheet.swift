@@ -28,16 +28,17 @@ struct SideChatSheet: View {
   private var agentId: String? { other ? picked ?? chat?.answerAgent : model.session?.agentId }
   private var agentName: String { model.host.agentName(agentId) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       head
       if other && !chose && entries.isEmpty && chat?.answerAgent == nil {
         pickAgent
       } else {
-        ScrollViewReader { proxy in
+        ScrollViewReader { proxy in WithPerceptionTracking {
           ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-              if entries.isEmpty { intro } else { ForEach(entries) { entry($0) } }
+              if entries.isEmpty { intro } else { ForEach(entries) { WithPerceptionTracking(content: entry($0) ) } }
               Color.clear.frame(height: 1).id("end")
             }
             .padding(.horizontal, 18)
@@ -52,7 +53,7 @@ struct SideChatSheet: View {
           }
           .onChange(of: entries.last?.answer) { proxy.scrollTo("end", anchor: .bottom) }
           .onAppear { proxy.scrollTo("end", anchor: .bottom) }
-        }
+        } }
         input
       }
     }

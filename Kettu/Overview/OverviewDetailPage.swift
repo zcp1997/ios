@@ -27,7 +27,8 @@ struct OverviewDetailPage: View {
   @State private var waitingPanelBottom: CGFloat = 0
   @FocusState private var replyFocused: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch route {
       case .workflow(let hostId, let taskId):
@@ -130,7 +131,7 @@ struct OverviewDetailPage: View {
       return "\(k)|\(documentExcerpts[k] != nil)"
     }()
 
-    return ScrollViewReader { scrollProxy in
+    return ScrollViewReader { scrollProxy in WithPerceptionTracking {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           if let view = loadedTaskView {
@@ -250,7 +251,7 @@ struct OverviewDetailPage: View {
           }
         }
       }
-    }
+    } }
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if let view = loadedTaskView {
@@ -509,7 +510,7 @@ struct OverviewDetailPage: View {
             .foregroundStyle(Palette.ink)
 
           VStack(spacing: 8) {
-            ForEach(facts.step.outcomes, id: \.name) { outcome in
+            ForEach(facts.step.outcomes, id: \.name) { outcome in WithPerceptionTracking {
               Button {
                 submitOutcome(host: host, taskId: view.summary.id, roundId: roundId, outcome: outcome.name)
               } label: {
@@ -526,7 +527,7 @@ struct OverviewDetailPage: View {
               }
               .buttonStyle(RowPressStyle())
               .disabled(!connected || busy)
-            }
+            } }
           }
         }
 
@@ -706,10 +707,10 @@ struct OverviewDetailPage: View {
         .font(Typography.scaled(16, .semibold, relativeTo: .headline))
         .foregroundStyle(Palette.ink)
       VStack(spacing: 0) {
-        ForEach(Array(deliverables.enumerated()), id: \.offset) { idx, item in
+        ForEach(Array(deliverables.enumerated()), id: \.offset) { idx, item in WithPerceptionTracking {
           if idx > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 44) }
           deliverableRow(host: host, item: item)
-        }
+        } }
       }
       .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
       .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line, lineWidth: 0.5))

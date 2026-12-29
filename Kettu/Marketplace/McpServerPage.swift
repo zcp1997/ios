@@ -20,7 +20,8 @@ struct McpServerRoute: View {
     _model = State(initialValue: MarketplaceModel.of(host))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if model.kept != nil {
         McpServerPage(model: model, serverId: serverId)
@@ -60,7 +61,8 @@ struct McpServerPage: View {
     model.kettuPlugins.plugin(ofItem: serverId)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let server {
         page(server)
@@ -72,12 +74,12 @@ struct McpServerPage: View {
     .kettuNavigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
     .marketSheets(model, $sheet)
-    .navigationDestination(item: $openSession) { ref in
+    .navigationDestination(item: $openSession) { ref in WithPerceptionTracking {
       if let host = app.host(ref.hostId) { SessionScreen(model: host.session(ref.sessionId)) }
-    }
-    .navigationDestination(isPresented: $openTerminalPage) {
+    } }
+    .navigationDestination(isPresented: $openTerminalPage) { WithPerceptionTracking {
       McpTerminalPage(model: model)
-    }
+    } }
     .marketToasts(quiet: sheet != nil, bottom: 16)
     .task(id: serverId) {
       await loadLastCall()
@@ -192,7 +194,7 @@ struct McpServerPage: View {
       }
 
       if !isAll {
-        ForEach(costs, id: \.agentId) { cost in
+        ForEach(costs, id: \.agentId) { cost in WithPerceptionTracking {
           Toggle(
             isOn: Binding(
               get: { server.agents.includes(cost.agentId) },
@@ -214,7 +216,7 @@ struct McpServerPage: View {
               }
             }
           }
-        }
+        } }
         NavigationLink {
           McpProjectsPage(model: model, serverId: server.id)
         } label: {
@@ -339,7 +341,7 @@ struct McpServerPage: View {
         .font(Typography.scaled(13.5, relativeTo: .footnote))
         .foregroundStyle(Palette.ink3)
       } else {
-        ForEach(tools.prefix(5)) { tool in
+        ForEach(tools.prefix(5)) { tool in WithPerceptionTracking {
           Toggle(
             isOn: Binding(
               get: { !offSet.contains(tool.name) },
@@ -358,7 +360,7 @@ struct McpServerPage: View {
               }
             }
           }
-        }
+        } }
         if tools.count > 5 {
           NavigationLink {
             McpServerToolsPage(model: model, serverId: server.id, insight: insight, changes: changes)
@@ -638,7 +640,8 @@ private struct McpInstalledHero: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(alignment: .center, spacing: 14) {
         McpTiles.kept(server, model: model, size: .hero)
@@ -699,7 +702,8 @@ private struct McpServerToolsPage: View {
   let changes: McpToolChanges?
   @State private var sheet: MarketSheet?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let server = model.keptServer(serverId) {
       Form {
         McpToolsTab(model: model, server: server, insight: insight, changes: changes, sheet: $sheet)
@@ -724,14 +728,15 @@ private struct McpServerActivityPage: View {
   @State private var tab: McpServerTab = .calls
   @State private var sheet: MarketSheet?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let server = model.keptServer(serverId) {
       let tabs: [McpServerTab] =
         server.spec.isRemote ? [.calls, .overview, .settings] : [.calls, .logs, .overview, .settings]
       Form {
         Section {
           Picker(String(localized: "Section"), selection: $tab) {
-            ForEach(tabs, id: \.self) { option in
+            ForEach(tabs, id: \.self) { option in WithPerceptionTracking {
               switch option {
               case .calls: Text("Calls").tag(option)
               case .logs: Text("Logs").tag(option)
@@ -739,7 +744,7 @@ private struct McpServerActivityPage: View {
               case .settings: Text("Settings").tag(option)
               case .tools: Text("Tools").tag(option)
               }
-            }
+            } }
           }
           .pickerStyle(.segmented)
           .formBareRow()
@@ -813,7 +818,8 @@ struct McpOverviewTab: View {
   private var host: HostModel { model.host }
   private var library: McpLibrary { McpLibrary.of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     status
     if !server.spec.isRemote {
       McpRunningGroup(model: model, server: server, open: open)
@@ -890,7 +896,7 @@ struct McpOverviewTab: View {
           Label("Projects", image: .folder)
         }
       }
-      ForEach(costs, id: \.agentId) { cost in
+      ForEach(costs, id: \.agentId) { cost in WithPerceptionTracking {
         Toggle(
           isOn: Binding(
             get: { server.agents.includes(cost.agentId) },
@@ -917,7 +923,7 @@ struct McpOverviewTab: View {
           }
         }
         .accessibilityLabel(Text("Give it to \(host.agentName(cost.agentId))"))
-      }
+      } }
     } header: {
       Text("Who gets it")
     } footer: {
@@ -954,13 +960,13 @@ struct McpOverviewTab: View {
       if from.isEmpty {
         LabeledContent("Source") { Text(sourceWords) }
       } else {
-        ForEach(Array(from.enumerated()), id: \.offset) { _, source in
+        ForEach(Array(from.enumerated()), id: \.offset) { _, source in WithPerceptionTracking {
           VStack(alignment: .leading, spacing: 2) {
             Text("Imported from \(McpWords.owner(agentId: source.agentId, app: source.app, host: host))")
               .foregroundStyle(Palette.ink)
             McpPath(path: source.path).foregroundStyle(Palette.ink3)
           }
-        }
+        } }
       }
       if let version = server.version {
         LabeledContent("Version") { Text(verbatim: version) }
@@ -988,7 +994,8 @@ private struct McpRunningGroup: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let running = (instances ?? []).filter(\.running)
     Section {
       if running.isEmpty {
@@ -999,7 +1006,7 @@ private struct McpRunningGroup: View {
           FormLoadingRow()
         }
       }
-      ForEach(running) { instance in row(instance) }
+      ForEach(running) { instance in WithPerceptionTracking { row(instance) } }
     } header: {
       HStack {
         CountedHeader(title: Text("Running"), count: running.count)
@@ -1065,7 +1072,8 @@ private struct McpProjectsPage: View {
   private var host: HostModel { model.host }
   private var server: MarketServer? { model.keptServer(serverId) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let mode = server?.projects?.mode ?? "all"
     let paths = server?.projects?.paths ?? []
     Form {
@@ -1081,7 +1089,7 @@ private struct McpProjectsPage: View {
           if host.projects.isEmpty {
             Text("No projects on this computer yet.").foregroundStyle(Palette.ink3)
           }
-          ForEach(host.projects) { project in
+          ForEach(host.projects) { project in WithPerceptionTracking {
             Toggle(
               isOn: Binding(
                 get: { paths.contains(project.path) },
@@ -1095,7 +1103,7 @@ private struct McpProjectsPage: View {
                 McpPath(path: project.path).foregroundStyle(Palette.ink3)
               }
             }
-          }
+          } }
         } header: {
           Text(mode == "only" ? "Only these" : "All but these")
         }

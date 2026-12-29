@@ -17,7 +17,8 @@ struct UsageBreakdownCard: View {
   private var rows: [UsageBoard.Row] { board.rows[group] ?? [] }
   private var unsplit: Bool { group == .type && (board.kind == .requests || board.kind == .turns) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rows = rows
     let top = group == .type ? rows.count : rows.count > 6 ? 5 : 6
     let first = Array(rows.prefix(top))
@@ -43,12 +44,12 @@ struct UsageBreakdownCard: View {
         summary(rows, first: first, rest: rest, total: total, chosen: chosen)
         VStack(spacing: 0) {
           header
-          ForEach(Array(first.enumerated()), id: \.element.id) { index, row in
+          ForEach(Array(first.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
             line(row, color: color(row, index), total: total, chosen: chosen)
-          }
+          } }
           if !rest.isEmpty {
             if all {
-              ForEach(rest) { line($0, color: Palette.usageRest, total: total, chosen: chosen) }
+              ForEach(rest) { WithPerceptionTracking(content: line($0, color: Palette.usageRest, total: total, chosen: chosen) ) }
               Button {
                 withAnimation(.snappy(duration: 0.25)) { all = false }
               } label: {
@@ -245,7 +246,8 @@ struct UsageBreakdownCard: View {
 struct UsageDonut: View {
   let parts: [(value: Double, color: Color)]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       let total = parts.reduce(0) { $0 + $1.value }
       guard total > 0 else { return }

@@ -16,7 +16,8 @@ struct MarketHeadCard<By: View, Facts: View>: View {
   @ViewBuilder var by: By
   @ViewBuilder var facts: Facts
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 14) {
         MarketTile(art: art, size: .xlarge)
@@ -62,7 +63,8 @@ struct MarketByLine: View {
   /// Kettu's own icon before the part at this index, the publisher's.
   var markAt: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Too narrow, the last of three or more parts goes before the publisher is cut.
     ViewThatFits(in: .horizontal) {
       line(parts).fixedSize(horizontal: true, vertical: false)
@@ -74,11 +76,11 @@ struct MarketByLine: View {
 
   private func line(_ shown: [Text]) -> some View {
     HStack(spacing: 5) {
-      ForEach(Array(shown.enumerated()), id: \.offset) { index, part in
+      ForEach(Array(shown.enumerated()), id: \.offset) { index, part in WithPerceptionTracking {
         if index > 0 { Text(verbatim: "·") }
         if index == markAt { KettuPublisherMark() }
         part
-      }
+      } }
       if official {
         if !shown.isEmpty { Text(verbatim: "·") }
         MarketVerified()
@@ -98,12 +100,13 @@ struct MarketFactGrid: View {
   var columns = 2
   let facts: [Fact]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LazyVGrid(
       columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .topLeading), count: columns),
       alignment: .leading, spacing: 13.5
     ) {
-      ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+      ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in WithPerceptionTracking {
         // The spacing stands in for the frame's 1.4 line height.
         VStack(alignment: .leading, spacing: 4) {
           fact.name.font(Typography.scaled(12.5, relativeTo: .caption)).foregroundStyle(Palette.ink3).lineLimit(1)
@@ -111,7 +114,7 @@ struct MarketFactGrid: View {
             .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-      }
+      } }
     }
     .padding(.top, 15.5)
     .padding(.bottom, 1.5)
@@ -125,7 +128,8 @@ struct MarketInstalledState: View {
   var title: Text = Text("Installed")
   var note: Text?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       Image(icon: .check).font(Typography.icon(20, .semibold)).foregroundStyle(Palette.success)
         .frame(width: 40, height: 40)
@@ -152,7 +156,8 @@ struct MarketBarAction: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       ZStack {
         if busy {
@@ -218,7 +223,8 @@ struct MarketBeforeInstallRow: View {
   let title: Text
   var detail: Text?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       Image(icon: icon)
         .font(Typography.icon(20))
@@ -248,7 +254,8 @@ struct MarketServerNeedsSection: View {
   let spec: McpSpec
   var website: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if let flow = spec.oauthFlow {
         MarketBeforeInstallRow(
@@ -301,7 +308,8 @@ struct MarketSkillFilesSection: View {
     max(0, files.files.count - 1)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if !previewText.isEmpty {
         Text(verbatim: previewText)
@@ -351,7 +359,8 @@ struct SkillFilesViewerPage: View {
     self.truncated = truncated
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if !skillMd.isEmpty {
         Section {
@@ -371,7 +380,7 @@ struct SkillFilesViewerPage: View {
       }
       if !files.isEmpty {
         Section {
-          ForEach(files) { entry in
+          ForEach(files) { entry in WithPerceptionTracking {
             HStack {
               Text(verbatim: entry.path)
                 .font(Typography.mono(13, relativeTo: .footnote))
@@ -382,7 +391,7 @@ struct SkillFilesViewerPage: View {
                 .foregroundStyle(Palette.ink3)
                 .monospacedDigit()
             }
-          }
+          } }
         } header: {
           MarketCountHeader(title: Text("Files"), count: files.count)
         }

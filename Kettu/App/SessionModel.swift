@@ -1,10 +1,10 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import os
 
 /// A session open on screen: the device's copy of its thread, kept current by patches.
-@Observable
+@Perceptible
 final class SessionModel {
   unowned let host: HostModel
   let id: String
@@ -31,7 +31,7 @@ final class SessionModel {
   private(set) var endsInError = false
   /// The thread's entries in order and its rows, by turn: a batch makes again only the rows of the
   /// turns it changed.
-  @ObservationIgnored private var turns = ThreadTurns<ConversationItem, TurnFacts>(
+  @PerceptionIgnored private var turns = ThreadTurns<ConversationItem, TurnFacts>(
     starts: { entry in
       // A card's answer draws no message, so it starts no turn of rows.
       if case .user(let user) = entry { user.approval != true } else { false }
@@ -96,9 +96,9 @@ final class SessionModel {
   /// Notice banner state for an active next-turn or handoff provider switch.
   private(set) var providerSwitchNotice: SessionProviderNotice? = nil
   /// Monotonic counter guarding optimistic provider state against stale responses.
-  @ObservationIgnored private var providerSwitchToken = 0
+  @PerceptionIgnored private var providerSwitchToken = 0
   /// When this device saw the thread's tool calls start and end.
-  @ObservationIgnored private(set) var toolTimes = ToolTimes()
+  @PerceptionIgnored private(set) var toolTimes = ToolTimes()
   /// When the thread shown was last current, while it is not live: the time this device saved it,
   /// for a thread drawn from the cache, or when the connection dropped. Nil once the host's
   /// snapshot has replaced it.
@@ -112,7 +112,7 @@ final class SessionModel {
   /// Monotonic counter incremented when disk-backed `.file` media in this session should revalidate.
   /// Only views rendering `.file` media observe this property.
   private(set) var mediaGeneration: UInt64 = 0
-  @ObservationIgnored private var mediaRefreshTask: Task<Void, Never>?
+  @PerceptionIgnored private var mediaRefreshTask: Task<Void, Never>?
   /// The host's earlier page is on its way.
   private(set) var loadingOlder = false
   /// Steps whose whole entry is being read, and those whose read failed.
@@ -120,26 +120,26 @@ final class SessionModel {
   private(set) var wholeFailed: Set<String> = []
   /// Per-row expand/collapse overrides for tool steps and multi-step work groups; kept
   /// `@ObservationIgnored` at the container level so toggling one row invalidates only that row.
-  @ObservationIgnored private let disclosures = SessionDisclosureStore()
+  @PerceptionIgnored private let disclosures = SessionDisclosureStore()
   var draft = "" {
     didSet { if draft != oldValue { keepDraft() } }
   }
   /// What goes with the draft.
   let attachments: DraftAttachments
-  @ObservationIgnored var appliedShares: Set<UUID> = []
+  @PerceptionIgnored var appliedShares: Set<UUID> = []
   /// The send of the draft that got no answer, which the same message sent again goes on from; kept
   /// as long as the draft holds something.
-  @ObservationIgnored private var pendingSend: PendingSend?
+  @PerceptionIgnored private var pendingSend: PendingSend?
   /// Messages sent from the box and not answered yet, as they are kept on disk.
-  @ObservationIgnored private var inFlight: [SessionDraft.Held] = []
+  @PerceptionIgnored private var inFlight: [SessionDraft.Held] = []
   /// Messages that were on their way when the app last closed, until the computer says whether they
   /// arrived.
   private(set) var unconfirmed: [SessionDraft.Held] = []
-  @ObservationIgnored private var arrivalCheck: Task<Void, Never>?
+  @PerceptionIgnored private var arrivalCheck: Task<Void, Never>?
   /// Asks the computer whether that send arrived.
-  @ObservationIgnored private var sendCheck: Task<Void, Never>?
+  @PerceptionIgnored private var sendCheck: Task<Void, Never>?
   /// The agent that send switches to.
-  @ObservationIgnored private var pendingSwitch: String?
+  @PerceptionIgnored private var pendingSwitch: String?
   /// 队列立即发送协调器，确保在途期间防止连点重复派发，并在失败时保留队列条目。
   let queueSend = QueueSendNowCoordinator()
   /// Coordinates editing queued prompts back into the composer without dropping non-text payloads.
@@ -154,9 +154,9 @@ final class SessionModel {
   var switchSummarize = false
   /// A held agent switch sent to the host, waiting for the session event to confirm it before
   /// draining another held message.
-  @ObservationIgnored private var awaitingHeldSwitch: SessionDraft.Held.Switch?
-  @ObservationIgnored private var heldBaseProvider: SessionProviderView?
-  @ObservationIgnored private var heldConfig: [ConfigOption] = []
+  @PerceptionIgnored private var awaitingHeldSwitch: SessionDraft.Held.Switch?
+  @PerceptionIgnored private var heldBaseProvider: SessionProviderView?
+  @PerceptionIgnored private var heldConfig: [ConfigOption] = []
   /// The last request that failed, said over the composer or the dock until it is closed.
   var actionFailure: ActionFailure?
   /// Tracks whether an older host rejected direct `bot_work` approval with `restricted` without a usable fallback.
@@ -211,7 +211,7 @@ final class SessionModel {
   /// True while `sessions.putBack` is in flight, disabling the Put back button.
   private(set) var puttingBack = false
   /// Prevents duplicate concurrent sends while restoring an archived session on reply.
-  @ObservationIgnored private var restoringArchivedSend = false
+  @PerceptionIgnored private var restoringArchivedSend = false
   /// Pending Edit from here confirmation facts presented as a sheet on `SessionScreen`.
   var pendingEditFacts: EditFromFacts?
   /// Coordinates offline-held messages so each message stays persisted until confirmed by the host.
@@ -283,7 +283,7 @@ final class SessionModel {
   }
 
   /// The requests of the dock answered on this device a moment ago.
-  @ObservationIgnored private var ownAnswers = OwnAnswers()
+  @PerceptionIgnored private var ownAnswers = OwnAnswers()
 
   func answeredInDock(_ id: String) { ownAnswers.note(id, at: Date.now.timeIntervalSinceReferenceDate) }
 
@@ -299,36 +299,36 @@ final class SessionModel {
     let text: String
   }
 
-  @ObservationIgnored private var seq = 0
+  @PerceptionIgnored private var seq = 0
   /// 本地挂起中的乐观发送气泡队列，待主机回声后无感原位替换或失败时撤回。
-  @ObservationIgnored private var optimisticSends = OptimisticSendQueue()
+  @PerceptionIgnored private var optimisticSends = OptimisticSendQueue()
   /// Logical tick captured when `reconnecting()` begins before `HostModel` requests a reconnect snapshot.
-  @ObservationIgnored private var pendingReconnectSnapshotTick: UInt64?
+  @PerceptionIgnored private var pendingReconnectSnapshotTick: UInt64?
   /// Batches that wait for a snapshot, or for a thread that is not live to be live again.
-  @ObservationIgnored private var early: [PatchBatch] = []
+  @PerceptionIgnored private var early: [PatchBatch] = []
   /// The thread went stale only because the connection dropped, so a resumed session makes it
   /// live again.
-  @ObservationIgnored private var droppedLive = false
+  @PerceptionIgnored private var droppedLive = false
   /// A snapshot is on its way, so batches wait for it instead of applying to the thread shown,
   /// which may be behind them.
-  @ObservationIgnored private var awaitingSnapshot = false
+  @PerceptionIgnored private var awaitingSnapshot = false
   /// The snapshot being read, which another ask for one waits for.
-  @ObservationIgnored private var opening: Task<Bool, Never>?
+  @PerceptionIgnored private var opening: Task<Bool, Never>?
   /// Monotonic counter invalidating superseded snapshot loads across rapid session switches and reconnects.
-  @ObservationIgnored private var readGeneration = 0
+  @PerceptionIgnored private var readGeneration = 0
   /// The thread missed patches while no screen showed it, so it is read again before it is shown,
   /// and patches meanwhile are dropped.
-  @ObservationIgnored private var needsRead = false
+  @PerceptionIgnored private var needsRead = false
   /// The claim a tap holds on the session until its screen appears, so the thread is asked for at
   /// the tap instead of after the screen's first layout.
-  @ObservationIgnored private var tapClaim: UUID?
+  @PerceptionIgnored private var tapClaim: UUID?
   /// When the session was last tapped, for the time it took to show.
-  @ObservationIgnored private var tappedAt: ContinuousClock.Instant?
+  @PerceptionIgnored private var tappedAt: ContinuousClock.Instant?
   /// From the tap to the first frame that draws the live thread, for Instruments.
-  @ObservationIgnored private var firstFrame: OSSignpostIntervalState?
+  @PerceptionIgnored private var firstFrame: OSSignpostIntervalState?
   /// The session's screens alive, in front or under a screen pushed over them; while one is, the
   /// thread stays.
-  @ObservationIgnored private var screensAlive = 0
+  @PerceptionIgnored private var screensAlive = 0
 
   init(host: HostModel, id: String) {
     self.host = host
@@ -1062,15 +1062,15 @@ final class SessionModel {
 
   /// A finger, or its momentum, moves the thread. What the host sends is then taken in a few times a
   /// second rather than as it comes, since each update costs the scroll a frame.
-  @ObservationIgnored var isScrolling = false {
+  @PerceptionIgnored var isScrolling = false {
     didSet { if !isScrolling { applyHeldBatches() } }
   }
   /// The batches that wait while the thread scrolls.
-  @ObservationIgnored private var heldBatches: [PatchBatch] = []
+  @PerceptionIgnored private var heldBatches: [PatchBatch] = []
   /// The entries of an earlier page that was read and waits to be put in, and whether the host
   /// changed one of them since.
-  @ObservationIgnored private var pageEntries: Set<String> = []
-  @ObservationIgnored private var pageEntryChanged = false
+  @PerceptionIgnored private var pageEntries: Set<String> = []
+  @PerceptionIgnored private var pageEntryChanged = false
 
   /// Takes in the batches the host sent, at once or a moment later while the thread scrolls.
   func receive(_ batches: [PatchBatch]) {

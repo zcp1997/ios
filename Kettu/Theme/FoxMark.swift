@@ -10,11 +10,12 @@ struct FoxMark: View {
     _size = ScaledMetric(wrappedValue: size, relativeTo: style)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
-      ForEach(Array(FoxPaths.parts.enumerated()), id: \.offset) { _, part in
+      ForEach(Array(FoxPaths.parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
         VectorShape(path: part.path, viewBox: FoxPaths.viewBox).fill(part.color)
-      }
+      } }
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)

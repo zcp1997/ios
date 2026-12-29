@@ -17,7 +17,8 @@ struct NeedPage: View {
     var id: Bool { allow }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = app.requests.items(in: app)
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 14) {
@@ -28,7 +29,7 @@ struct NeedPage: View {
           .padding(.horizontal, 2)
           .accessibilityAddTraits(.isHeader)
         if inSplitLayout {
-          ForEach(items) { NeedCard(item: $0) }
+          ForEach(items) { WithPerceptionTracking(content: NeedCard(item: $0) ) }
         } else if !items.isEmpty {
           waitingRow(items)
         }
@@ -147,7 +148,8 @@ private struct NeedCard: View {
   let item: NeedItem
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let store = app.requests
     let view = store.view(item)
     VStack(alignment: .leading, spacing: 8) {

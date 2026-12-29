@@ -1,6 +1,5 @@
 import Foundation
 import Security
-import Synchronization
 
 // Binary Data Lane protocol codecs (`rd/control` length-prefixed UTF-8 JSON and `rd/video`
 // 24-byte Big-Endian packet framing), immediate receive-ack scheduling, and

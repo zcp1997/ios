@@ -26,7 +26,8 @@ struct ImportSessionsPage: View {
     var id: String { path }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         Text("Sessions you started in a terminal. They go on here; the originals stay.")
@@ -45,9 +46,9 @@ struct ImportSessionsPage: View {
             Text("Nothing left to import from this computer.").foregroundStyle(Palette.ink3)
           }
         }
-        ForEach(groups(found)) { group in
+        ForEach(groups(found)) { group in WithPerceptionTracking {
           section(group)
-        }
+        } }
         if cursor != nil {
           Section {
             Button {
@@ -101,7 +102,7 @@ struct ImportSessionsPage: View {
         FilterChip(title: Text("All \(max(total, found.count))"), on: filter == .all, large: true) {
           filter = .all
         }
-        ForEach(harnesses, id: \.key) { harness, count in
+        ForEach(harnesses, id: \.key) { harness, count in WithPerceptionTracking {
           let on = filter == .harness(harness)
           Button {
             filter = .harness(harness)
@@ -120,7 +121,7 @@ struct ImportSessionsPage: View {
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: "\(host.agentName(harness)) \(count)"))
           .accessibilityAddTraits(on ? .isSelected : [])
-        }
+        } }
         FilterChip(title: Text("This week"), on: filter == .week, large: true) { filter = .week }
       }
       .padding(.vertical, 2)
@@ -152,7 +153,7 @@ struct ImportSessionsPage: View {
     let ids = Set(group.sessions.map(\.id))
     let all = ids.isSubset(of: picked)
     return Section {
-      ForEach(group.sessions) { row($0) }
+      ForEach(group.sessions) { WithPerceptionTracking(content: row($0) ) }
     } header: {
       HStack(spacing: 6) {
         ProjectIconMark(

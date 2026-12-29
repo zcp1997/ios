@@ -9,7 +9,8 @@ struct NetworkPage: View {
 
   private var model: String { UIDevice.current.model }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = app.hosts
     Form {
       if hosts.isEmpty {
@@ -26,7 +27,7 @@ struct NetworkPage: View {
           .formBareRow()
         }
         Section {
-          ForEach(hosts) { host in
+          ForEach(hosts) { host in WithPerceptionTracking {
             NavigationLink(value: AppRoute.manage(host.id, .connection)) {
               LabeledContent {
                 if host.isAway || host.wasRemoved {
@@ -46,7 +47,7 @@ struct NetworkPage: View {
                 }
               }
             }
-          }
+          } }
         } header: {
           Text("This \(model) reaches")
         }
@@ -105,7 +106,7 @@ struct NetworkPage: View {
 }
 
 /// How long each computer takes to answer this device, measured when the page opens and on asking.
-@MainActor @Observable
+@MainActor @Perceptible
 final class RouteTiming {
   private(set) var measuring = false
   private var times: [String: Int] = [:]
@@ -227,7 +228,8 @@ struct RelayStop: Identifiable, Hashable {
 
 /// What the lines' colors mean.
 private struct NetworkLegend: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 14) {
       mark(NetworkMap.direct, Text("Direct"))
       mark(Palette.control, Text("Relay"))
@@ -269,20 +271,21 @@ private struct NetworkMap: View {
     var at: CGFloat = 0.5
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let plan = plan()
     ZStack(alignment: .topLeading) {
-      ForEach(plan.lines) { line in
+      ForEach(plan.lines) { line in WithPerceptionTracking {
         Self.curve(line.from, line.to)
           .stroke(
             line.color,
             style: StrokeStyle(lineWidth: line.color == Self.direct ? 2.6 : 2, lineCap: .round, dash: line.dash))
-      }
-      ForEach(plan.lines.filter { $0.label != nil }) { line in
+      } }
+      ForEach(plan.lines.filter { $0.label != nil }) { line in WithPerceptionTracking {
         label(line)
-      }
-      ForEach(plan.relays) { box(relay: $0.stop).frame(width: $0.width).position($0.center) }
-      ForEach(plan.computers) { box(host: $0.host).frame(width: $0.width).position($0.center) }
+      } }
+      ForEach(plan.relays) { WithPerceptionTracking(content: box(relay: $0.stop).frame(width: $0.width).position($0.center) ) }
+      ForEach(plan.computers) { WithPerceptionTracking(content: box(host: $0.host).frame(width: $0.width).position($0.center) ) }
       device.frame(width: plan.deviceWidth).position(plan.device)
     }
     .frame(height: plan.height)
@@ -461,7 +464,8 @@ private struct NetworkBox<Icon: View>: View {
   @ViewBuilder let icon: Icon
   @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 52
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     HStack(spacing: 9) {
       icon

@@ -28,7 +28,8 @@ struct McpToolReviewSheet: View {
   private var removed: [McpToolDiff] { (diffs ?? []).filter { $0.kind == .removed } }
   private var holds: Bool { (guardKind ?? changes?.guardKind) != .note }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         SheetHeader(
@@ -73,14 +74,14 @@ struct McpToolReviewSheet: View {
         .padding(.vertical, 32)
     } else {
       VStack(spacing: 0) {
-        ForEach(Array((waiting + removed).enumerated()), id: \.element.id) { index, diff in
+        ForEach(Array((waiting + removed).enumerated()), id: \.element.id) { index, diff in WithPerceptionTracking {
           ToolChangeItem(
             diff: diff, checked: diff.kind == .removed ? nil : checked.contains(diff.name), first: index == 0,
             tags: tags[diff.name] ?? []
           ) { on in
             if on { checked.insert(diff.name) } else { checked.remove(diff.name) }
           }
-        }
+        } }
       }
       .kitCard(padding: nil)
       .padding(.horizontal, 16)
@@ -118,7 +119,7 @@ struct McpToolReviewSheet: View {
   }
 
   private var footer: some View {
-    GeometryReader { geometry in
+    GeometryReader { geometry in WithPerceptionTracking {
       HStack(spacing: 8) {
         Button {
           dismiss()
@@ -139,7 +140,7 @@ struct McpToolReviewSheet: View {
         .buttonStyle(.primary(.large, fill: true))
         .disabled(checked.isEmpty || accepting || !host.state.isConnected)
       }
-    }
+    } }
     .frame(height: 48)
     .padding(.horizontal, 16)
     .padding(.top, 12)
@@ -199,7 +200,8 @@ private struct ToolChangeItem: View {
   var tags: [String] = []
   let toggle: (Bool) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       if let checked {
         Button {
@@ -223,7 +225,7 @@ private struct ToolChangeItem: View {
           .truncationMode(.middle)
         HStack(spacing: 5) {
           ChangeTag(kind: diff.kind)
-          ForEach(tags, id: \.self) { McpToolTag(tag: $0) }
+          ForEach(tags, id: \.self) { WithPerceptionTracking(content: McpToolTag(tag: $0) ) }
         }
         .padding(.top, 5)
         if diff.kind == .removed {
@@ -238,11 +240,11 @@ private struct ToolChangeItem: View {
             VStack(alignment: .leading, spacing: 0) {
               if !description.isEmpty {
                 DiffLabel(text: Text("Description"))
-                ForEach(Array(description.enumerated()), id: \.offset) { _, line in DiffLine(line: line, mono: false) }
+                ForEach(Array(description.enumerated()), id: \.offset) { _, line in WithPerceptionTracking { DiffLine(line: line, mono: false) } }
               }
               if !parameters.isEmpty {
                 DiffLabel(text: Text("Parameters")).padding(.top, description.isEmpty ? 0 : 4)
-                ForEach(Array(parameters.enumerated()), id: \.offset) { _, line in DiffLine(line: line, mono: true) }
+                ForEach(Array(parameters.enumerated()), id: \.offset) { _, line in WithPerceptionTracking { DiffLine(line: line, mono: true) } }
               }
               Color.clear.frame(height: 5)
             }
@@ -268,7 +270,8 @@ private struct ToolChangeItem: View {
 private struct CheckBox: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
     ZStack {
       if on {
@@ -287,7 +290,8 @@ private struct CheckBox: View {
 private struct ChangeTag: View {
   let kind: McpToolDiff.Kind
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let (text, ink, ground): (Text, Color, Color) =
       switch kind {
       case .added: (Text("New"), Palette.primaryInk, Palette.primaryBg)
@@ -307,7 +311,8 @@ private struct ChangeTag: View {
 private struct DiffLabel: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .textCase(.uppercase)
       .font(Typography.scaled(11, .medium, relativeTo: .caption2))
@@ -325,7 +330,8 @@ private struct DiffLine: View {
   let line: McpToolDiff.Line
   let mono: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Text(verbatim: line.added ? "+" : "-")
         .font(Typography.mono(12, relativeTo: .footnote, weight: .semibold))

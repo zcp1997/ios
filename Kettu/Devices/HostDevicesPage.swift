@@ -14,7 +14,8 @@ struct HostDevicesPage: View {
 
   private var model: MobileDevicesModel { .of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if model.offered == false {
         Section {
@@ -49,7 +50,7 @@ struct HostDevicesPage: View {
     .onDisappear { host.deviceListWatcher.release(watch) }
     .task(id: host.state.isConnected) { await model.load() }
     .refreshable { await model.load() }
-    .navigationDestination(item: $shown) { SurfacesPage(session: host.session($0), initialFocus: .device) }
+    .navigationDestination(item: $shown) { WithPerceptionTracking(content: SurfacesPage(session: host.session($0), initialFocus: .device) ) }
     .drawer(item: $choosing) { device in
       SessionForDevice(host: host, device: device) { session in open(device, in: session) }
     }
@@ -61,7 +62,7 @@ struct HostDevicesPage: View {
     let free = model.devices.filter { $0.sessionId == nil }
     if !held.isEmpty {
       Section {
-        ForEach(held) { device in
+        ForEach(held) { device in WithPerceptionTracking {
           Button {
             guard let id = device.sessionId else { return }
             model.select(device.id, in: id)
@@ -74,7 +75,7 @@ struct HostDevicesPage: View {
             }
           }
           .buttonStyle(.plain)
-        }
+        } }
       } header: {
         Text("Open now")
       }
@@ -95,7 +96,7 @@ struct HostDevicesPage: View {
   @ViewBuilder private func group(_ title: Text, _ devices: [MobileDevice]) -> some View {
     if !devices.isEmpty {
       Section {
-        ForEach(devices) { device in
+        ForEach(devices) { device in WithPerceptionTracking {
           HStack(spacing: 12) {
             TwoLineLabel(title: Text(verbatim: device.name), note: Text(verbatim: line(device)), icon: mark(device))
             Spacer(minLength: 8)
@@ -107,7 +108,7 @@ struct HostDevicesPage: View {
                 .disabled(starting != nil || !host.state.isConnected)
             }
           }
-        }
+        } }
       } header: {
         title
       }
@@ -166,13 +167,14 @@ private struct SessionForDevice: View {
   let choose: (String) -> Void
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let sessions = host.visibleSessions.sorted { $0.updatedAt > $1.updatedAt }.prefix(12)
     VStack(spacing: 0) {
       DrawerBar(title: Text("Open \(device.name) in"))
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(sessions) { session in
+          ForEach(sessions) { session in WithPerceptionTracking {
             Button {
               putAway()
               choose(session.id)
@@ -192,7 +194,7 @@ private struct SessionForDevice: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-          }
+          } }
           if sessions.isEmpty {
             Text("Start a session on \(host.displayName) first; a device opens in one.")
               .foregroundStyle(Palette.ink3).padding(20)

@@ -12,7 +12,8 @@ struct KnownHostsNotice: View {
   /// Why the last action did not work, and the issue shown when it said so.
   @State private var failure: (issue: KnownHostStore.Issue?, text: Text)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NoticeFrame {
       Image(icon: .alert).font(Typography.icon(18)).foregroundStyle(Palette.att).accessibilityHidden(true)
     } content: {

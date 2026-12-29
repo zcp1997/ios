@@ -55,7 +55,7 @@ struct UsageReading {
 
 /// The page's filters and figures. Each computer keeps its own usage, so the page reads every one
 /// shown and adds the answers up; what the views draw is worked out here, once per change.
-@Observable
+@Perceptible
 final class UsagePageModel {
   /// What this device last read of a host, shown while the host is offline.
   struct Saved {
@@ -67,13 +67,13 @@ final class UsagePageModel {
   /// How the page's own read of an agent's plan limits goes.
   typealias LimitRead = PlanLimitReadTracker.State
 
-  @ObservationIgnored static var saved: [String: Saved] = [:]
-  @ObservationIgnored private static var keptRange = UsageRange.days(30)
-  @ObservationIgnored private static var keptMetric = UsageMetric.tokens
-  @ObservationIgnored private static var keptGroup = UsageGroup.model
+  @PerceptionIgnored static var saved: [String: Saved] = [:]
+  @PerceptionIgnored private static var keptRange = UsageRange.days(30)
+  @PerceptionIgnored private static var keptMetric = UsageMetric.tokens
+  @PerceptionIgnored private static var keptGroup = UsageGroup.model
   /// Shared across page visits and windows so automatic limit refreshes coalesce, stay
   /// rate-limited per account/agent key, and broadcast completion to every active Usage view.
-  @ObservationIgnored private static let sharedReads = PlanLimitReadStore()
+  @PerceptionIgnored private static let sharedReads = PlanLimitReadStore()
   /// How long a host's read may take before the page goes on without it.
   private static let patience = Duration.seconds(5)
 
@@ -90,7 +90,7 @@ final class UsagePageModel {
   private(set) var board: UsageBoard?
   private(set) var tile: UsageTile?
   /// The answers `board` was made of, added up, for the export.
-  @ObservationIgnored private(set) var page: UsagePage?
+  @PerceptionIgnored private(set) var page: UsagePage?
   private(set) var status: UsageStatus?
   /// The first read of the agents' logs is under way; kept beside `importing`, whose progress moves
   /// many times a second, for a view that only asks whether there is any.
@@ -110,22 +110,22 @@ final class UsagePageModel {
   /// The hosts whose figures are not in the sums.
   private(set) var missing: [String] = []
 
-  @ObservationIgnored private var hosts: [HostModel] = []
-  @ObservationIgnored private var readings: [String: UsageReading] = [:]
-  @ObservationIgnored private var statuses: [String: UsageStatus] = [:]
+  @PerceptionIgnored private var hosts: [HostModel] = []
+  @PerceptionIgnored private var readings: [String: UsageReading] = [:]
+  @PerceptionIgnored private var statuses: [String: UsageStatus] = [:]
   /// Per host: the read under way, and whether it is to read again once it ends because the
   /// filters or the host's usage changed meanwhile. A host has one read at a time.
-  @ObservationIgnored private var readers: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var stale: Set<String> = []
-  @ObservationIgnored private var late: Set<String> = []
-  @ObservationIgnored private var failures: [String: String] = [:]
+  @PerceptionIgnored private var readers: [String: Task<Void, Never>] = [:]
+  @PerceptionIgnored private var stale: Set<String> = []
+  @PerceptionIgnored private var late: Set<String> = []
+  @PerceptionIgnored private var failures: [String: String] = [:]
   /// Per host: the range catching up last read it for, so it does so once per range.
-  @ObservationIgnored private var caughtUp: [String: DayRange] = [:]
-  @ObservationIgnored private var latest: String?
-  @ObservationIgnored private var syncs: Set<String> = []
+  @PerceptionIgnored private var caughtUp: [String: DayRange] = [:]
+  @PerceptionIgnored private var latest: String?
+  @PerceptionIgnored private var syncs: Set<String> = []
   /// The connected hosts whose plan limits were asked while the page shows.
-  @ObservationIgnored private var limitsAsked: Set<String> = []
-  @ObservationIgnored private var expired = ExpiredPlanReads()
+  @PerceptionIgnored private var limitsAsked: Set<String> = []
+  @PerceptionIgnored private var expired = ExpiredPlanReads()
 
   init() {
     range = Self.keptRange

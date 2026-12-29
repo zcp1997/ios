@@ -5,7 +5,8 @@ import SwiftUI
 struct GitHubMark: View {
   var size: CGFloat = 16
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VectorShape(path: githubMark, viewBox: CGRect(x: 0, y: 0, width: 16, height: 16))
       .frame(width: size, height: size)
       .accessibilityHidden(true)
@@ -27,7 +28,8 @@ struct StarButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let phase = app.star.phase(app)
     let browser = app.star.via(app) == nil
     Button {
@@ -68,14 +70,15 @@ struct StarGlyph: View {
   @State private var seen: Int?
   @State private var thrown = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: on ? .starFill : .star)
       .font(Typography.icon(size))
       .foregroundStyle(Palette.attDot)
       .scaleEffect(thrown && !reduceMotion ? 1.25 : 1)
       .overlay {
         if !reduceMotion {
-          ForEach(0..<8, id: \.self) { index in
+          ForEach(0..<8, id: \.self) { index in WithPerceptionTracking {
             let angle = Double(index) * .pi / 4 + (index.isMultiple(of: 2) ? 0.2 : -0.1)
             let reach = thrown ? (index.isMultiple(of: 2) ? 20.0 : 14.0) : 0
             Image(icon: .star)
@@ -84,7 +87,7 @@ struct StarGlyph: View {
               .offset(x: cos(angle) * reach, y: sin(angle) * reach)
               .opacity(thrown ? 0 : 1)
               .opacity(seen.map { app.star.burst > $0 } ?? false ? 1 : 0)
-          }
+          } }
         }
       }
       .onAppear { seen = app.star.burst }
@@ -102,7 +105,8 @@ struct StarGlyph: View {
 struct StarCard: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let done = app.star.phase(app) == .starred
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
@@ -140,7 +144,7 @@ struct StarCard: View {
     .padding(.horizontal, 14)
     .padding(.bottom, 14)
     .background {
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         Ellipse()
           .fill(
             RadialGradient(
@@ -151,7 +155,7 @@ struct StarCard: View {
           .frame(width: 104, height: 104)
           .blur(radius: 8)
           .position(x: geo.size.width / 2, y: geo.size.height)
-      }
+      } }
       .background(Palette.card)
     }
     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -185,7 +189,8 @@ extension StarPrompt {
 struct StarLine: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let done = app.star.phase(app) == .starred
     HStack(spacing: 7) {
       GitHubMark(size: 14).foregroundStyle(Palette.ink3)
@@ -213,7 +218,8 @@ struct StarLine: View {
 /// The block at the end of onboarding: GitHub's mark, Kettu is free and open source, and Star.
 /// Not starring goes on as usual.
 struct StarBlock: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       GitHubMark(size: 17)
         .frame(width: 30, height: 30)

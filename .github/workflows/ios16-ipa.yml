@@ -69,4 +69,5 @@ jobs:
           path: |
             build/build.log
             build/errors.txt
+            Kettu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           if-no-files-found: ignore

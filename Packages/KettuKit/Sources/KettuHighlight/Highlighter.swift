@@ -1,6 +1,6 @@
 import Foundation
 import SwiftTreeSitter
-import Synchronization
+import KettuKit
 import TreeSitterBash
 import TreeSitterCSS
 import TreeSitterGo

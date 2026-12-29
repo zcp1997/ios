@@ -98,7 +98,8 @@ struct StorageView: View {
 
   private var total: Int64 { sizes.values.reduce(0, +) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         VStack(alignment: .leading, spacing: 0) {
@@ -114,12 +115,12 @@ struct StorageView: View {
           }
           bar.padding(.top, 10)
           HStack(spacing: 14) {
-            ForEach(StoredPart.allCases) { part in
+            ForEach(StoredPart.allCases) { part in WithPerceptionTracking {
               HStack(spacing: 5) {
                 Square(color: part.color)
                 Text(part.title).lineLimit(1)
               }
-            }
+            } }
           }
           .font(Typography.scaled(12.5, relativeTo: .caption))
           .foregroundStyle(Palette.ink3)
@@ -131,7 +132,7 @@ struct StorageView: View {
       }
 
       Section {
-        ForEach(StoredPart.allCases) { row($0) }
+        ForEach(StoredPart.allCases) { WithPerceptionTracking(content: row($0) ) }
       } footer: {
         FormFootnoteMark {
           Text("Clearing removes only this \(UIDevice.current.model)'s copy. Everything stays on your computers.")
@@ -145,17 +146,17 @@ struct StorageView: View {
 
   /// The parts side by side by size (`.st-bar`), each at least a sliver while it holds anything.
   private var bar: some View {
-    GeometryReader { geo in
+    GeometryReader { geo in WithPerceptionTracking {
       let parts = StoredPart.allCases.filter { (sizes[$0] ?? 0) > 0 }
       let gaps = CGFloat(max(parts.count - 1, 0)) * 2
       let width = max(geo.size.width - gaps, 0)
       HStack(spacing: 2) {
-        ForEach(parts) { part in
+        ForEach(parts) { part in WithPerceptionTracking {
           part.color.frame(width: max(5, width * CGFloat(sizes[part] ?? 0) / CGFloat(max(total, 1))))
-        }
+        } }
         Spacer(minLength: 0)
       }
-    }
+    } }
     .frame(height: 10)
     .background(Palette.ringTrack)
     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -204,7 +205,8 @@ struct StorageView: View {
 private struct Square: View {
   let color: Color
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(color).frame(width: 8, height: 8)
   }
 }

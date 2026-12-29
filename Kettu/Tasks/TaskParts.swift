@@ -8,7 +8,8 @@ import SwiftUI
 struct AutoSpark: View {
   var size: CGFloat = 13
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .sparkles).font(.system(size: size, weight: .medium)).foregroundStyle(TaskInk.auto)
       .accessibilityHidden(true)
   }
@@ -32,7 +33,8 @@ struct TaskChip: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Pill(text, tone: kitTone, icon: icon)
   }
 }

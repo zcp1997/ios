@@ -1,7 +1,7 @@
 import Foundation
-import Observation
+import Perception
 
-@Observable
+@Perceptible
 @MainActor
 private final class DisclosureOverrideCell {
   var value: Bool?

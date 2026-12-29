@@ -11,14 +11,15 @@ struct BotRoutinesPage: View {
 
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         if let routines {
           if routines.isEmpty {
             Text("No routines yet").foregroundStyle(Palette.ink3)
           } else {
-            ForEach(routines) { routine in card(routine) }
+            ForEach(routines) { routine in WithPerceptionTracking { card(routine) } }
           }
         } else if online {
           FormLoadingRow()
@@ -106,14 +107,15 @@ struct BotRunStrip: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let done = runs.count { $0.status == .succeeded }
     let failed = runs.count { $0.status == .failed || $0.status == .timedOut }
     VStack(spacing: 6) {
       HStack(spacing: 3) {
-        ForEach(runs.reversed()) { run in
+        ForEach(runs.reversed()) { run in WithPerceptionTracking {
           RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(color(run)).frame(maxWidth: 24)
-        }
+        } }
         if runs.count < 12 { Spacer(minLength: 0) }
       }
       .frame(height: 22)

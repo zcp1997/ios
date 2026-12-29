@@ -52,7 +52,8 @@
       ]
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       let (name, json) = pages[page % pages.count]
       let items = ConversationItem.build(Self.entries(json)[...])
       let model = host.session("gallery")
@@ -70,11 +71,11 @@
         .padding(.horizontal, 20)
         ScrollView {
           VStack(alignment: .leading, spacing: 12) {
-            ForEach(items, id: \.id) { item in
+            ForEach(items, id: \.id) { item in WithPerceptionTracking {
               ConversationItemView(item: item, model: model)
                 .environment(\.threadMarks, Self.marks(name, item))
                 .opacity(name == "worktree" && item.isUser ? 0.5 : 1)
-            }
+            } }
             if name == "worktree" { worktreeStates(model) }
           }
           .padding(.horizontal, 16)
@@ -100,9 +101,9 @@
     /// Each state a worktree is drawn in, one under another.
     @ViewBuilder private func worktreeStates(_ model: SessionModel) -> some View {
       WorktreeWaitNote()
-      ForEach(Self.worktreeStates, id: \.state) { worktree in
+      ForEach(Self.worktreeStates, id: \.state) { worktree in WithPerceptionTracking {
         WorktreeStateCard(model: model, worktree: worktree)
-      }
+      } }
     }
 
     private static var worktreeStates: [SessionWorktree] {

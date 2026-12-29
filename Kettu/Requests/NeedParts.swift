@@ -11,7 +11,8 @@ struct NeedHead: View {
   let view: TaskView?
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bot = item.bot(in: app)
     HStack(spacing: 10) {
       NeedMark(item: item, bot: bot, size: 20, bare: true)
@@ -27,14 +28,14 @@ struct NeedHead: View {
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      TimelineView(.periodic(from: .now, by: 30)) { context in
+      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
         Text(
           verbatim: item.host.state.isConnected
             ? RelativeTime.short(item.host.clock.local(item.askedAt), now: context.date)
             : RelativeTime.clock(item.askedAt)
         )
         .font(Typography.facts).foregroundStyle(Palette.ink3).monospacedDigit()
-      }
+      } }
       .fixedSize()
       if !open { Image(icon: .chevronDown).font(Typography.icon(12)).foregroundStyle(Palette.faint) }
     }
@@ -66,7 +67,8 @@ struct NeedMark: View {
   /// The agent's mark alone, without its disc.
   var bare = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot, let shown = bot.bot {
       BotAvatarView(avatar: shown.avatar, size: size, host: item.host, botId: shown.id, fallbackName: bot.name)
     } else {
@@ -94,7 +96,8 @@ struct NeedBody: View {
 
   private var host: HostModel { item.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch item.kind {
     case .session(let summary):
       if let suggestion = item.suggestion(asks) {
@@ -138,7 +141,8 @@ struct SuggestionBody: View {
   /// Opens the session; nil where the page offers it below.
   let open: (() -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 14) {
       AskCard(
         icon: .workflow,
@@ -196,7 +200,8 @@ struct TaskNeedBody: View {
   @State private var answered = 0
   @FocusState private var focused: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       AskCard(icon: icon, title: title) {
         facts
@@ -229,7 +234,7 @@ struct TaskNeedBody: View {
         if let question = TaskWords.question(view, step) {
           AskFact(icon: .help, text: Text(TaskText.inline(question)), lines: 12)
         }
-        ForEach(view.rounds(leadingTo: stepId)) { handed($0) }
+        ForEach(view.rounds(leadingTo: stepId)) { WithPerceptionTracking(content: handed($0) ) }
       }
     case .asking(_, _, _, let question?):
       AskFact(icon: .message, text: Text(TaskText.inline(question)), lines: 12)
@@ -245,13 +250,13 @@ struct TaskNeedBody: View {
   @ViewBuilder private func handed(_ round: RoundView) -> some View {
     if let said = round.note?.noteValue { AskFact(icon: .message, text: Text(TaskText.inline(said)), lines: 6) }
     if let document = round.document { AskFact(icon: .doc, text: Text(verbatim: document.title), lines: 2) }
-    ForEach(Array(round.handedFiles.prefix(4).enumerated()), id: \.offset) { _, item in
+    ForEach(Array(round.handedFiles.prefix(4).enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
       switch item {
       case .file(let title, _, _): AskFact(icon: .file, text: Text(verbatim: title), lines: 1)
       case .link(let title, _, _): AskFact(icon: .link, text: Text(verbatim: title), lines: 1)
       default: EmptyView()
       }
-    }
+    } }
   }
 
   private var icon: ImageResource {
@@ -305,7 +310,7 @@ struct TaskNeedBody: View {
         openTask
       } else {
         VStack(spacing: 6) {
-          ForEach(outcomes, id: \.name) { choice in
+          ForEach(outcomes, id: \.name) { choice in WithPerceptionTracking {
             let on = outcome == choice.name
             Button {
               outcome = choice.name
@@ -319,7 +324,7 @@ struct TaskNeedBody: View {
             }
             .buttonStyle(OptionStyle(selected: on, compact: true))
             .accessibilityAddTraits(on ? .isSelected : [])
-          }
+          } }
           TaskDockField(placeholder: String(localized: "A note with your answer (optional)"), text: draft)
             .padding(.top, 4)
           Button("Answer") {

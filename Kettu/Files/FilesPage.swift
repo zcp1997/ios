@@ -61,8 +61,9 @@ struct FilesPage: View {
 
   private var host: HostModel { session.host }
 
-  var body: some View {
-    ScrollViewReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView {
         VStack(spacing: 0) {
           filterField
@@ -76,7 +77,7 @@ struct FilesPage: View {
       .onChange(of: model.revealCount) {
         withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(model.selected, anchor: .center) }
       }
-    }
+    } }
     .kettuSafeAreaBar(edge: .top) {
       if model.offline {
         OfflineCapsule(host: host, since: host.cachedAt)
@@ -88,9 +89,9 @@ struct FilesPage: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) { moreMenu }
     }
-    .navigationDestination(item: $opened) { target in
+    .navigationDestination(item: $opened) { target in WithPerceptionTracking {
       FilePreview(host: host, projectPath: model.projectPath, target: target, change: model.changes[target.path])
-    }
+    } }
     .task { await model.load() }
     .task { await model.follow() }
     .task(
@@ -103,10 +104,10 @@ struct FilesPage: View {
       )
     ) { await model.update(for: model.query) }
     .onDisappear { model.stopWatching() }
-    .navigationDestination(isPresented: $terminalOpened) {
+    .navigationDestination(isPresented: $terminalOpened) { WithPerceptionTracking {
       SessionPanelPage(panel: .surfaces, session: session)
-    }
-    .sheet(item: $newItem) { target in
+    } }
+    .sheet(item: $newItem) { target in WithPerceptionTracking {
       NewFileItemSheet(
         model: model,
         folder: target.folder,
@@ -117,7 +118,7 @@ struct FilesPage: View {
           opened = FileTarget(path: createdPath, editOnOpen: true)
         }
       }
-    }
+    } }
     .alert(
       "Rename",
       isPresented: Binding(get: { renamingPath != nil }, set: { if !$0 { renamingPath = nil } })
@@ -166,13 +167,13 @@ struct FilesPage: View {
       Text("\(host.displayName) couldn't move it to the Trash. Deleting it for good can't be undone.")
     }
     .failureAlert($fileActionError)
-    .fullScreenCover(item: $viewing) { target in
+    .fullScreenCover(item: $viewing) { target in WithPerceptionTracking {
       MediaViewer(host: host, items: target.items, start: target.index) { path in
         viewing = nil
         opened = nil
         model.reveal(path)
       }
-    }
+    } }
   }
 
   // MARK: Parts
@@ -292,7 +293,7 @@ struct FilesPage: View {
         note(Text("No uncommitted changes."))
       } else {
         LazyVStack(spacing: 0) {
-          ForEach(model.changes.keys.sorted(), id: \.self) { path in fileRow(path, positions: []) }
+          ForEach(model.changes.keys.sorted(), id: \.self) { path in WithPerceptionTracking { fileRow(path, positions: []) } }
         }
         .padding(.top, 8)
       }
@@ -303,7 +304,7 @@ struct FilesPage: View {
       } else {
         let folders = model.changedFolders
         LazyVStack(spacing: 0) {
-          ForEach(rows) { row in
+          ForEach(rows) { row in WithPerceptionTracking {
             treeRow(row, changedFolders: folders)
             if row.isFolder, model.expanded.contains(row.path) {
               if let error = model.folderReadErrors[row.path] {
@@ -316,7 +317,7 @@ struct FilesPage: View {
                 )
               }
             }
-          }
+          } }
         }
         .padding(.top, 8)
       }
@@ -325,9 +326,9 @@ struct FilesPage: View {
         note(Text("No file matches “\(model.query.trimmingCharacters(in: .whitespaces))”."))
       } else {
         LazyVStack(spacing: 0) {
-          ForEach(filtered.matches, id: \.path) { match in
+          ForEach(filtered.matches, id: \.path) { match in WithPerceptionTracking {
             fileRow(match.path, positions: match.positions)
-          }
+          } }
         }
         .padding(.top, 8)
         if filtered.total > filtered.matches.count {
@@ -741,9 +742,9 @@ struct FilesPage: View {
           .padding(.top, 12)
           .padding(.bottom, 4)
           LazyVStack(spacing: 0) {
-            ForEach(groups, id: \.path) { group in
+            ForEach(groups, id: \.path) { group in WithPerceptionTracking {
               hitGroup(group.path, group.matches, query: query)
-            }
+            } }
           }
         }
       }
@@ -778,7 +779,7 @@ struct FilesPage: View {
       .frame(minHeight: rowHeight)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      ForEach(matches, id: \.line) { match in
+      ForEach(matches, id: \.line) { match in WithPerceptionTracking {
         Button {
           opened = FileTarget(path: match.path, line: match.line)
         } label: {
@@ -798,7 +799,7 @@ struct FilesPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Line \(match.line)"))
         .accessibilityValue(Text(match.text))
-      }
+      } }
     }
     .padding(.horizontal, 24)
     .padding(.top, 6)
@@ -825,7 +826,8 @@ private struct TreeName: View {
   var folder = false
   var ignored = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(name)
       .font(Typography.scaled(15.5, folder ? .medium : .regular, relativeTo: .body))
       .tracking(-0.2)
@@ -846,7 +848,8 @@ private struct LiftedRow: View {
   let change: ChangeStatus?
   var ignored = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       TreeMark(name: FilePath.name(path), ignored: ignored)
       TreeName(name: FilePath.name(path), change: change, ignored: ignored)
@@ -896,7 +899,8 @@ private struct NewFileItemSheet: View {
     !trimmed.isEmpty && validationError == nil && !creating
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     FittedSheet {
       SheetHeader(title: Text(isFolder ? "New folder" : "New file"))
     } content: {

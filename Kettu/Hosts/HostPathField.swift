@@ -26,7 +26,8 @@ struct HostPathPage: View {
   @FocusState private var focused: Bool
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField(kind == .folder ? "Folder" : "Program", text: $typed)
@@ -44,7 +45,7 @@ struct HostPathPage: View {
       }
       if !entries.isEmpty {
         Section {
-          ForEach(entries, id: \.path) { entry in
+          ForEach(entries, id: \.path) { entry in WithPerceptionTracking {
             Button {
               typed = entry.path
             } label: {
@@ -62,7 +63,7 @@ struct HostPathPage: View {
               }
               .contentShape(Rectangle())
             }
-          }
+          } }
         } header: {
           Text("On \(host.displayName)")
         }

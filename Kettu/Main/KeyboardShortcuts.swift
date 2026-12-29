@@ -41,7 +41,8 @@ struct KettuKeyboardShortcutsModifier: ViewModifier {
   let handlers: KeyboardShortcutHandlers
   @Binding var showingHelp: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .background {
         ZStack {
@@ -87,9 +88,9 @@ struct KettuKeyboardShortcutsModifier: ViewModifier {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
       }
-      .sheet(isPresented: $showingHelp) {
+      .sheet(isPresented: $showingHelp) { WithPerceptionTracking {
         KeyboardShortcutsOverlay()
-      }
+      } }
   }
 
   private func shortcut(
@@ -154,7 +155,8 @@ struct KeyboardShortcutsOverlay: View {
     Entry(keys: ["⇧", "⌘", "A"], label: "Open + menu"),
   ]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       ScrollView {
         if sizeClass == .regular {
@@ -206,7 +208,7 @@ struct KeyboardShortcutsOverlay: View {
         .foregroundStyle(Palette.ink3)
         .padding(.horizontal, 4)
       VStack(spacing: 0) {
-        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in WithPerceptionTracking {
           if index > 0 {
             Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14)
           }
@@ -217,14 +219,14 @@ struct KeyboardShortcutsOverlay: View {
               .lineLimit(1)
             Spacer(minLength: 8)
             HStack(spacing: 4) {
-              ForEach(Array(entry.keys.enumerated()), id: \.offset) { _, cap in
+              ForEach(Array(entry.keys.enumerated()), id: \.offset) { _, cap in WithPerceptionTracking {
                 KeyCap(label: cap)
-              }
+              } }
             }
           }
           .padding(.horizontal, 14)
           .frame(minHeight: 42)
-        }
+        } }
       }
       .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
       .overlay(
@@ -237,7 +239,8 @@ struct KeyboardShortcutsOverlay: View {
 private struct KeyCap: View {
   let label: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: label)
       .font(Typography.mono(12, relativeTo: .caption2).weight(.medium))
       .foregroundStyle(Palette.ink2)

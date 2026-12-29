@@ -56,7 +56,8 @@ struct Pill: View {
     self.init(Text(key), tone: tone, icon: icon, outline: outline)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let radius = Palette.radii(dark: colorScheme == .dark, protected: protectedSurface).pill
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     HStack(spacing: 4) {
@@ -92,7 +93,8 @@ struct KindTag: View {
     self.init(Text(key), icon: icon)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 3) {
       if let icon { Image(icon: icon).font(Typography.icon(11)) }
       text.lineLimit(1)
@@ -117,7 +119,8 @@ struct FilterChip: View {
   var desk = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 5) {
         if let icon { Image(icon: icon).font(Typography.icon(15)) }
@@ -169,7 +172,8 @@ struct Tile: View {
   /// White with the card's ring instead of the sunk gray.
   var white = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
     Image(icon: icon)
       .font(.system(size: size.side * 0.48))
@@ -191,7 +195,8 @@ struct MarkTile<Content: View>: View {
   var white = false
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
     content
       .foregroundStyle(Palette.ink2)
@@ -322,12 +327,13 @@ struct Segmented<Value: Hashable, Label: View>: View {
     reduceMotion ? nil : .timingCurve(0.25, 0.9, 0.3, 1.0, duration: 0.13)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let inner: CGFloat = glass ? 16 : 9
     // 5 段及以上在紧凑宽度下收紧水平内边距，允许字号略微自适应。
     let compact = !glass && small && options.count >= 5
     HStack(spacing: 0) {
-      ForEach(Array(options.enumerated()), id: \.element) { index, option in
+      ForEach(Array(options.enumerated()), id: \.element) { index, option in WithPerceptionTracking {
         let on = option == selection
         Button {
           selection = option
@@ -366,20 +372,20 @@ struct Segmented<Value: Hashable, Label: View>: View {
           }
         )
         .background(
-          GeometryReader { proxy in
+          GeometryReader { proxy in WithPerceptionTracking {
             Color.clear.preference(
               key: SegmentedSlotFramesKey.self,
               value: [index: proxy.frame(in: .named(trackSpace))]
             )
-          }
+          } }
         )
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
     .background {
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         Color.clear.preference(key: SegmentedTrackWidthKey.self, value: proxy.size.width)
-      }
+      } }
     }
     .background {
       if pillReady, selectedIndex != nil, trackWidth > 0 {
@@ -501,7 +507,8 @@ struct Banner<Content: View>: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.kettuProtectedSurface) private var protectedSurface
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let radius = Palette.radii(dark: colorScheme == .dark, protected: protectedSurface).banner
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       if let icon { Image(icon: icon).font(Typography.icon(17)) }
@@ -523,7 +530,8 @@ private struct KitCardModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.kettuProtectedSurface) private var protectedSurface
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let resolved = explicitRadius ?? Palette.radii(dark: colorScheme == .dark, protected: protectedSurface).card
     let shape = RoundedRectangle(cornerRadius: resolved, style: .continuous)
     content
@@ -562,7 +570,8 @@ struct SearchField: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.kettuProtectedSurface) private var protectedSurface
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let radius = Palette.radii(dark: colorScheme == .dark, protected: protectedSurface).control
     HStack(spacing: 7) {
       Image(icon: .search).font(Typography.icon(17)).foregroundStyle(Palette.ink3)

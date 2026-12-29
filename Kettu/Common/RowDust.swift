@@ -762,7 +762,8 @@ private struct DustRowModifier: ViewModifier {
   let part: DustPart
   let background: Color
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let phase = DustCoordinator.shared.phase(for: key)
     content
       .opacity(phase == .dissolving ? 0 : 1)

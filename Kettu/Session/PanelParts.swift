@@ -26,7 +26,8 @@ struct FileMark: View {
   private static let go = Color(light: 0x0089AD, dark: 0x4CC6E6)
   private static let rust = Color(light: 0xA9542F, dark: 0xE08A62)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch name.split(separator: ".").last.map { $0.lowercased() } ?? "" {
       case "ts", "tsx", "mts", "cts": letters("TS", Self.typeScript)
@@ -71,7 +72,8 @@ struct PanelEmpty<Actions: View>: View {
     self.actions = actions()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 6) {
       Image(icon: icon)
         .font(Typography.icon(30))

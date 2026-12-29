@@ -132,7 +132,8 @@ struct HomeRowEndView: View {
 
   init(_ end: HomeRowEnd) { self.end = end }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch end {
       case .none: EmptyView()
@@ -218,7 +219,8 @@ struct HomeRowFrame: ViewModifier {
   var dim = false
   var selected = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .frame(maxWidth: .infinity, alignment: .leading)
       .frame(minHeight: height)
@@ -258,7 +260,8 @@ struct HomeComputerHeader: View {
   let toggle: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) {
       Button(action: toggle) {
         HStack(spacing: 10) {
@@ -356,7 +359,8 @@ struct HomePinnedHeader: View {
   let running: Int
   let toggle: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: toggle) {
       HStack(spacing: byComputer ? 10 : 8) {
         if byComputer {
@@ -407,7 +411,8 @@ struct HomePartHeader: View {
   var hosts: [HostModel] = []
   var add: (HostModel) -> Void = { _ in }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       title.font(Typography.scaled(15, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
         .accessibilityAddTraits(.isHeader)
@@ -470,7 +475,8 @@ struct HomeNotice: View {
   var busy = false
   var lines = 1
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       Image(icon: icon).font(Typography.icon(18)).frame(width: HomeSize.mark)
       text.font(Typography.scaled(15, .medium, relativeTo: .subheadline)).lineLimit(lines)
@@ -495,7 +501,8 @@ struct HomeMissedComputer: View {
   let host: HostModel
   let first: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HomeComputerHeader(host: host, folded: false, first: first, waiting: 0, running: 0, stateBelow: true) {}
       .plainRow()
     HomeNotice(
@@ -521,7 +528,8 @@ struct ListGapNotice: View {
     self.named = named
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HomeNotice(
       icon: .alert,
       text: named ? Text("Couldn't load \(missing) from \(host.displayName)") : Text("Couldn't load \(missing)"),

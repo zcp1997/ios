@@ -22,15 +22,16 @@ private struct FolderRequestCard: View {
   @State private var answered = 0
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 7) {
         RequestHeading(agentId: agentId, text: heading)
         VStack(alignment: .leading, spacing: 3) {
-          ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+          ForEach(Array(lines.enumerated()), id: \.offset) { index, line in WithPerceptionTracking {
             RequestSubject(
               icon: lineIcons.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? icon, text: line, mono: true)
-          }
+          } }
         }
         RequestReason(reason)
       }
@@ -72,7 +73,8 @@ struct ProjectMcpCard: View {
   let model: SessionModel
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if answersInDock {
       HStack(alignment: .top, spacing: 9) {
         Image(icon: entry.whole ? .folder : .mcp).font(Typography.icon(19)).foregroundStyle(Palette.ink2)
@@ -128,7 +130,8 @@ struct ProjectMcpNotice: View {
   let entry: ProjectMcpEntry
   let agentName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Image(icon: .info).font(Typography.icon(14)).foregroundStyle(Palette.threadFaint)
         .frame(width: Typography.iconSpace(14))
@@ -159,7 +162,8 @@ struct ProjectHooksCard: View {
   let agentName: String
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     FolderRequestCard(
       agentId: model.agentId ?? "",
       heading: Text(
@@ -186,7 +190,8 @@ struct ProjectMcpLine: View {
   let entry: ProjectMcpEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       allowed ? .ok : .no, entry.decision?.title ?? "",
       subject: entry.whole ? names : String(localized: "MCP servers \(names)"),
@@ -202,7 +207,8 @@ struct ProjectHooksLine: View {
   let entry: ProjectHooksEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       allowed ? .ok : .no, entry.decision?.title ?? "", subject: String(localized: "Hooks \(events)"),
       device: model.otherDevice(entry.device))

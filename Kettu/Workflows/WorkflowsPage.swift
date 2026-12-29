@@ -14,7 +14,8 @@ struct WorkflowsPage: View {
 
   private var host: HostModel? { hosts.first { $0.id == hostId } ?? hosts.first }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let host { page(host) } else { Color.clear }
     }
@@ -130,7 +131,7 @@ struct WorkflowsPage: View {
         }
       }
       let used = host.tasks.values.reduce(into: [String: Int]()) { $0[$1.workflowId, default: 0] += 1 }
-      ForEach(library.entries) { entry in
+      ForEach(library.entries) { entry in WithPerceptionTracking {
         NavigationLink {
           WorkflowPage(host: host, workflowId: entry.id)
         } label: {
@@ -144,7 +145,7 @@ struct WorkflowsPage: View {
           }
           .opacity(entry.isEnabled ? 1 : 0.6)
         }
-      }
+      } }
     } header: {
       CountedHeader(title: Text("On this computer"), count: library.entries.count)
     }
@@ -265,11 +266,12 @@ private struct StepAgentsPage: View {
     _settings = State(initialValue: initialSettings)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let agents = settings.agents
     Form {
       Section {
-        ForEach(agents, id: \.agentId) { agent in
+        ForEach(agents, id: \.agentId) { agent in WithPerceptionTracking {
           Toggle(isOn: Binding(get: { agent.allowed }, set: { change([agent.agentId: $0]) })) {
             HStack(spacing: 12) {
               AgentMark(agent.agentId, size: 20).frame(width: 22)
@@ -283,7 +285,7 @@ private struct StepAgentsPage: View {
             }
           }
           .toggleStyle(.soft)
-        }
+        } }
         if agents.contains(where: { $0.allowed != $0.byDefault }) {
           Button("Use the defaults") {
             let changed = agents.filter { $0.allowed != $0.byDefault }.map { ($0.agentId, Bool?.none) }

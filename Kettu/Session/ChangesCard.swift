@@ -11,7 +11,8 @@ struct ChangesCard: View {
   @State private var opened: Set<String> = []
   @State private var all = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let ranked = files.sorted { $0.added + $0.removed > $1.added + $1.removed }
     let shown = all ? ranked : Array(ranked.prefix(3))
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -26,19 +27,19 @@ struct ChangesCard: View {
       }
       .padding(.horizontal, 12)
       .frame(minHeight: 40)
-      ForEach(shown) { file in
+      ForEach(shown) { file in WithPerceptionTracking {
         fileRow(file)
         if opened.contains(file.path) {
           VStack(spacing: 0) {
-            ForEach(Array(file.edits.enumerated()), id: \.offset) { _, edit in
+            ForEach(Array(file.edits.enumerated()), id: \.offset) { _, edit in WithPerceptionTracking {
               CompactDiff(
                 oldText: edit.oldText, newText: edit.newText,
                 oldStart: edit.oldStart, newStart: edit.newStart, inset: 14)
-            }
+            } }
             if !file.digested.isEmpty { digested(file) }
           }
         }
-      }
+      } }
       if ranked.count > 3 {
         Button {
           openInPlace { all.toggle() }
@@ -123,7 +124,8 @@ struct LineCounts: View {
   let removed: Int
   var size: CGFloat = 12.5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if added > 0 { Text(verbatim: "+\(added)").foregroundStyle(Palette.added) }
       if removed > 0 { Text(verbatim: "−\(removed)").foregroundStyle(Palette.removed) }
@@ -203,15 +205,16 @@ struct CompactDiff: View {
     segments.count > 1 || segments.contains { ($0.oldStart ?? 1) > 1 || ($0.newStart ?? 1) > 1 }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let codeTraits = TextSizeChoice.effectiveTraits(codeTextSize)
     let computed = segments.map { Self.diff(for: $0) }
     let showHeaders = showsHunkHeaders
     ScrollView(.horizontal, showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(computed.enumerated()), id: \.offset) { segIndex, diff in
-          ForEach(Array(diff.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in
+        ForEach(Array(computed.enumerated()), id: \.offset) { segIndex, diff in WithPerceptionTracking {
+          ForEach(Array(diff.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in WithPerceptionTracking {
             if showHeaders {
               Text(verbatim: hunk.header)
                 .font(Typography.codeMono(11, relativeTo: .caption2, traits: codeTraits))
@@ -225,9 +228,9 @@ struct CompactDiff: View {
               Text(verbatim: "⋯").foregroundStyle(Palette.ink3).padding(.leading, inset)
                 .frame(minWidth: width, alignment: .leading)
             }
-            ForEach(hunk.range, id: \.self) { line in row(diff.lines[line]) }
-          }
-        }
+            ForEach(hunk.range, id: \.self) { line in WithPerceptionTracking { row(diff.lines[line]) } }
+          } }
+        } }
       }
       .font(Typography.codeMono(12, relativeTo: .caption, traits: codeTraits))
     }

@@ -76,7 +76,8 @@ struct PublishCard: View {
       })
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if dock { dockBody } else { card }
   }
 
@@ -300,11 +301,11 @@ struct PublishCard: View {
       }
       if !entry.adds.isEmpty {
         PublishFact(label: Text("Adds")) {
-          ForEach(entry.adds, id: \.label) { group in
+          ForEach(entry.adds, id: \.label) { group in WithPerceptionTracking {
             Text(
               "\(Text(verbatim: group.title(workflow: entry.item.kind == "workflow"))) \(Text(verbatim: group.items.joined(separator: group.label == "steps" ? " → " : ", ")).font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(.secondary))"
             )
-          }
+          } }
         }
       }
       if publish, !entry.files.isEmpty { changes }
@@ -315,9 +316,9 @@ struct PublishCard: View {
       }
       if !entry.runs.isEmpty {
         PublishFact(label: Text("Runs")) {
-          ForEach(entry.runs, id: \.self) { line in
+          ForEach(entry.runs, id: \.self) { line in WithPerceptionTracking {
             Text(verbatim: line).font(Typography.mono(12.5, relativeTo: .footnote)).lineLimit(2)
-          }
+          } }
         }
       }
       if publish {
@@ -373,7 +374,7 @@ struct PublishCard: View {
       Text("From \(entry.folder)").font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(.tertiary)
         .lineLimit(1).truncationMode(.head)
       if let changes = entry.changes {
-        ForEach(changes, id: \.path) { change in
+        ForEach(changes, id: \.path) { change in WithPerceptionTracking {
           HStack(spacing: 6) {
             Text(verbatim: change.path).lineLimit(1).truncationMode(.middle)
             if let added = change.added, added > 0 { Text(verbatim: "+\(added)").foregroundStyle(Palette.ok) }
@@ -384,9 +385,9 @@ struct PublishCard: View {
             if change.status == "removed" { Text("removed").foregroundStyle(.tertiary) }
           }
           .font(Typography.mono(12.5, relativeTo: .footnote))
-        }
+        } }
       } else {
-        ForEach(entry.files, id: \.path) { file in
+        ForEach(entry.files, id: \.path) { file in WithPerceptionTracking {
           HStack {
             Text(verbatim: file.path).font(Typography.mono(12.5, relativeTo: .footnote)).lineLimit(1)
               .truncationMode(.middle)
@@ -394,7 +395,7 @@ struct PublishCard: View {
             Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))
               .threadFont(12.5, relativeTo: .caption).foregroundStyle(.tertiary)
           }
-        }
+        } }
       }
     }
     .padding(.top, 2)
@@ -443,7 +444,7 @@ struct PublishCard: View {
 
 /// What the user changed on a waiting card, by the request's id, shared by the card in the thread
 /// and the dock that sends it.
-@MainActor @Observable final class PublishDrafts {
+@MainActor @Perceptible final class PublishDrafts {
   struct Draft {
     var visibility: MarketPublishEntry.Visibility
     var notes: String
@@ -467,7 +468,8 @@ struct PublishCard: View {
 private struct PublishListing: View {
   let entry: MarketPublishEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 11) {
       MarketTile(art: .community(kind: entry.item.kind, slug: entry.item.slug, name: entry.item.name), size: .small)
       HStack(spacing: 6) {
@@ -501,9 +503,10 @@ private struct PublishListing: View {
 private struct WorksWith: View {
   let item: MarketPublishEntry.Item
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
-      ForEach(marks, id: \.self) { AgentMark($0, size: 13) }
+      ForEach(marks, id: \.self) { WithPerceptionTracking(content: AgentMark($0, size: 13) ) }
       Text(words).padding(.leading, 2)
     }
   }
@@ -526,7 +529,8 @@ private struct PublishField<Content: View>: View {
   let label: Text
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       label.threadFont(12.5, .medium, relativeTo: .caption).foregroundStyle(.secondary)
       content
@@ -539,7 +543,8 @@ private struct PublishFact<Content: View>: View {
   let label: Text
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       label.foregroundStyle(.secondary).frame(width: 82, alignment: .leading)
       VStack(alignment: .leading, spacing: 3) { content }
@@ -556,14 +561,15 @@ private struct PublishFact<Content: View>: View {
 private struct PublishFacts<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           row.overlay(alignment: .top) {
             if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
           }
-        }
+        } }
       }
     }
   }
@@ -634,7 +640,8 @@ struct PublishLine: View {
   @Environment(\.openInPlace) private var openInPlace
   @State private var open = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       AnsweredRequestLine(mark: mark, answer: title, subject: subject, device: model.otherDevice(entry.device)) {
         if case .failed(_, let problems) = entry.outcome, !problems.isEmpty {
@@ -663,14 +670,14 @@ struct PublishLine: View {
             Text(verbatim: message).threadFont(13.5, relativeTo: .footnote).foregroundStyle(.secondary)
           }
           if open {
-            ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in
+            ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
               VStack(alignment: .leading, spacing: 2) {
                 if let path = problem.path {
                   Text(verbatim: path).font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
                 }
                 Text(verbatim: problem.message).threadFont(14, relativeTo: .subheadline).foregroundStyle(Palette.ink)
               }
-            }
+            } }
           }
         }
         .textSelection(.enabled)

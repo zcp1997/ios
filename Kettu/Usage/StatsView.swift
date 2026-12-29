@@ -8,7 +8,8 @@ struct StatsView: View {
   let hosts: [HostModel]
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       if let progress = model.importing {
         UsageImporting(progress: progress, logs: model.status?.logs ?? [], names: UsageNames(hosts: hosts))
@@ -165,7 +166,8 @@ private struct UsageCountLogs: View {
   let model: UsagePageModel
   @State private var busy = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     UsageAction(title: Text("Count usage on \(host.displayName)"), busy: busy) {
       Task {
         busy = true
@@ -183,7 +185,8 @@ struct UsageRangeBar: View {
   let model: UsagePageModel
   let dates: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let custom = if case .custom = model.range, model.window == nil { true } else { false }
     HStack(spacing: 8) {
       Segmented(
@@ -225,7 +228,8 @@ struct UsageTools: View {
   let export: (UsageExport.Format) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  private var tracked: some View {
     let layout =
       typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
@@ -341,7 +345,8 @@ struct UsageTools: View {
 struct UsageWindowNote: View {
   let window: UsageWindow
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Image(icon: .info).font(Typography.icon(14)).foregroundStyle(Palette.faint)
       Text("\(Self.text(window.span)) (reset)").font(Typography.facts).foregroundStyle(Palette.ink3).monospacedDigit()
@@ -416,11 +421,12 @@ struct UsageFigureGrid: View {
   @State private var read: [UsageMetric: Int] = [:]
   @State private var width: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let columns = Array(
       repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
     LazyVGrid(columns: columns, spacing: 8) {
-      ForEach(UsageMetric.allCases, id: \.self) { figure($0) }
+      ForEach(UsageMetric.allCases, id: \.self) { WithPerceptionTracking(content: figure($0) ) }
       cache
     }
     .padding(.bottom, 8)
@@ -517,13 +523,13 @@ struct UsageFigureGrid: View {
       }
       Spacer(minLength: 6)
       HStack(spacing: 4) {
-        ForEach([2, 3, 4], id: \.self) { index in
+        ForEach([2, 3, 4], id: \.self) { index in WithPerceptionTracking {
           if index > 2 { Spacer(minLength: 0) }
           HStack(spacing: 3) {
             dot(index)
             Text(verbatim: UsageWords.part(index))
           }
-        }
+        } }
       }
       .font(Typography.scaled(11, relativeTo: .caption2)).tracking(-0.22).foregroundStyle(Palette.ink3)
       .lineLimit(1).minimumScaleFactor(0.75)
@@ -548,7 +554,8 @@ struct UsageFigureGrid: View {
 }
 
 private struct FigureLine: ViewModifier {
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.font(Typography.scaled(12.5, relativeTo: .caption)).tracking(-0.19).monospacedDigit()
       .foregroundStyle(Palette.ink3).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 9)
   }
@@ -561,7 +568,8 @@ private struct UsageFigureBox<Content: View>: View {
   let change: Double?
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 6) {
@@ -598,7 +606,8 @@ private struct UsageFigureBox<Content: View>: View {
 struct UsageMixBar: View {
   let values: [Double]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       let shown = values.enumerated().filter { $0.element > 0 }
       let total = shown.reduce(0) { $0 + $1.element }
@@ -627,16 +636,17 @@ struct UsageImporting: View {
   let logs: [UsageLogStatus]
   let names: UsageNames
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("Reading the agents’ logs: \(progress.doneFiles) of \(progress.files)")
         .font(Typography.scaled(15, .semibold, relativeTo: .subheadline)).tracking(-0.22).monospacedDigit()
         .foregroundStyle(Palette.ink).frame(minHeight: 22)
       let share = Double(min(max(0, progress.doneBytes), max(progress.bytes, 1))) / Double(max(progress.bytes, 1))
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         Capsule().fill(Palette.control.opacity(0.18))
           .overlay(alignment: .leading) { Capsule().fill(Palette.control).frame(width: proxy.size.width * share) }
-      }
+      } }
       .frame(height: 6)
       .padding(.vertical, 10)
       .animation(.easeOut(duration: 0.3), value: share)
@@ -666,9 +676,10 @@ struct UsageImporting: View {
 
 /// The figures and the trend before the first answer.
 struct UsageWaiting: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
-      ForEach(0..<4, id: \.self) { _ in
+      ForEach(0..<4, id: \.self) { _ in WithPerceptionTracking {
         VStack(alignment: .leading) {
           UsagePulse(width: 58)
           Spacer(minLength: 0)
@@ -681,7 +692,7 @@ struct UsageWaiting: View {
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(height: 152)
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
-      }
+      } }
     }
     .padding(.bottom, 8)
     VStack(alignment: .leading, spacing: 18) {

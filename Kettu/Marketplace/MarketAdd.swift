@@ -25,7 +25,8 @@ struct AddedServerSheet: View {
     return MarketText.title(named)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(title: String(localized: "Connect \(server.name)"))
       MarketSheetCard {
@@ -161,7 +162,8 @@ struct SkillFolderSheet: View {
   let model: MarketplaceModel
   var follow: (MarketSheet) -> Void = { _ in }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HostFolderBrowser(
       host: model.host, action: "Choose", verb: "Inspects",
       note: Text(
@@ -207,7 +209,8 @@ private struct UnifiedFolderAddPage: View {
   @State private var bundleError: String?
   @State private var preparingBundle = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch detected {
       case .checking:
@@ -361,16 +364,17 @@ struct MarketGitHubAddSheet: View {
 
   private var trimmed: String { url.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
       MarketSheetHead(
         title: String(localized: "Add from GitHub"),
         note: String(localized: "Paste a GitHub repository, folder or workflow file URL."))
 
       Picker(String(localized: "Type"), selection: $kind) {
-        ForEach(Kind.allCases, id: \.self) { option in
+        ForEach(Kind.allCases, id: \.self) { option in WithPerceptionTracking {
           Text(option.title).tag(option)
-        }
+        } }
       }
       .pickerStyle(.segmented)
 
@@ -457,7 +461,8 @@ private struct FolderSkillPage: View {
   @State private var chosen: Set<String> = []
   @State private var busy = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         if let skill {
@@ -488,7 +493,7 @@ private struct FolderSkillPage: View {
         }
       }
       Section {
-        ForEach(model.agents, id: \.id) { agent in
+        ForEach(model.agents, id: \.id) { agent in WithPerceptionTracking {
           let takes = MarketplaceModel.takesSkills(agent.id)
           Button {
             if chosen.contains(agent.id) { chosen.remove(agent.id) } else { chosen.insert(agent.id) }
@@ -509,7 +514,7 @@ private struct FolderSkillPage: View {
           .buttonStyle(.plain)
           .disabled(!takes)
           .opacity(takes ? 1 : 0.5)
-        }
+        } }
       } header: {
         Text("Agents")
       } footer: {

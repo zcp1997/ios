@@ -17,7 +17,8 @@ struct HomeProjectRow: View {
 
   private var host: HostModel { item.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let empty = item.nodes.isEmpty
     Button {
       if empty { item.openProjectPage(in: app) } else { toggle() }
@@ -59,9 +60,9 @@ struct HomeProjectRow: View {
     } message: {
       Text("Its sessions are archived and hidden from Home. The folder on \(host.displayName) stays.")
     }
-    .sheet(isPresented: $editing) {
+    .sheet(isPresented: $editing) { WithPerceptionTracking {
       if let project = item.project { EditProjectSheet(host: host, project: project) }
-    }
+    } }
   }
 
   @ViewBuilder private var icon: some View {
@@ -98,7 +99,8 @@ struct HomeNodeRow: View {
 
   private var host: HostModel { node.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let children = node.children
     let hasChildren = !children.isEmpty
     let expanded = hasChildren && app.folds.isOpen(node)
@@ -147,7 +149,7 @@ struct HomeNodeRow: View {
     }
     .plainRow()
     if let summary = node.session {
-      ForEach(swarmMembers) { member in
+      ForEach(swarmMembers) { member in WithPerceptionTracking {
         SwarmSessionMemberRow(
           member: member,
           selected: member.sessionId.map { app.selection == SessionRef(hostId: host.id, sessionId: $0) } ?? false,
@@ -156,10 +158,10 @@ struct HomeNodeRow: View {
           app.openSwarmSidebarMember(host: host, coordinator: summary, member: member)
         }
         .plainRow()
-      }
+      } }
     }
     if expanded {
-      ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+      ForEach(Array(children.enumerated()), id: \.element.id) { index, child in WithPerceptionTracking {
         HomeChildRow(
           node: node,
           child: child,
@@ -169,7 +171,7 @@ struct HomeNodeRow: View {
           selected: isChildSelected(child)
         )
         .plainRow()
-      }
+      } }
     }
   }
 
@@ -230,7 +232,8 @@ struct HomeNodeLabel: View {
   private var host: HostModel { node.host }
   private var top: Bool { place == .top }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: top ? 10 : 9) {
       mark.frame(width: top ? HomeSize.mark : 18)
       HStack(spacing: 6) {
@@ -292,7 +295,8 @@ struct HomeMoreRow: View {
   let dim: Bool
   let open: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: open) {
       HStack(spacing: 9) {
         Image(icon: .more).font(Typography.icon(17)).foregroundStyle(Palette.ink3).frame(width: 18)
@@ -314,7 +318,8 @@ struct HomeFirstBotRow: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       app.open(.newBot(NewBotRoute(hostId: host.id)))
     } label: {
@@ -342,7 +347,8 @@ struct HomeFirstProjectRow: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       app.addingProject = AddProjectTarget(hostId: host.id)
     } label: {
@@ -361,9 +367,10 @@ struct HomeFirstProjectRow: View {
 
 /// The list's shape while a computer sends it the first time.
 struct HomeLoading: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
-      ForEach(0..<2, id: \.self) { _ in
+      ForEach(0..<2, id: \.self) { _ in WithPerceptionTracking {
         HStack(spacing: 12) {
           RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Palette.subtle)
             .frame(width: HomeSize.face, height: HomeSize.face)
@@ -373,14 +380,14 @@ struct HomeLoading: View {
           }
         }
         .homeRow(HomeSize.bot)
-      }
-      ForEach(0..<5, id: \.self) { index in
+      } }
+      ForEach(0..<5, id: \.self) { index in WithPerceptionTracking {
         HStack(spacing: 10) {
           RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Palette.subtle).frame(width: 20, height: 20)
           bar([150, 230, 200, 120, 170][index])
         }
         .homeRow(leading: index == 1 || index == 2 ? HomeSize.session : HomeSize.edge)
-      }
+      } }
     }
     .plainRow()
     .accessibilityHidden(true)
@@ -395,14 +402,15 @@ struct HomeLoading: View {
 struct HomeNoComputer: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // At the largest text sizes, under the notice, the page is taller than the screen.
-    GeometryReader { proxy in
+    GeometryReader { proxy in WithPerceptionTracking {
       ScrollView {
         page.frame(maxWidth: .infinity, minHeight: proxy.size.height)
       }
       .scrollBounceBehavior(.basedOnSize)
-    }
+    } }
     .background(Palette.app)
   }
 

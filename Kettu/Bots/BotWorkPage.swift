@@ -13,7 +13,8 @@ struct BotWorkPage: View {
 
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot = host.bot(botId), bot.isExternal {
       ExternalJobsView(host: host, bot: bot)
         .background(Palette.app.ignoresSafeArea())
@@ -36,7 +37,7 @@ struct BotWorkPage: View {
       }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { bar }
-      .navigationDestination(item: $opened) { route in
+      .navigationDestination(item: $opened) { route in WithPerceptionTracking {
         switch route {
         case .task(let id): BotTaskDetailView(host: host, bot: bot, requestId: id)
         case .doneIssues: BotWorkRecordView(host: host, bot: bot, week: true)
@@ -44,7 +45,7 @@ struct BotWorkPage: View {
         case .memoryEntry(let id): BotMemoryEntryView(host: host, bot: bot, entryId: id)
         case .spaceFile(let entry): BotSpaceFilePreview(host: host, bot: bot, entry: entry)
         }
-      }
+      } }
     } else {
       BotMissing()
     }
@@ -101,7 +102,8 @@ struct BotListHeader<Tail: View>: View {
   var warm = false
   @ViewBuilder var tail: Tail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       title.font(Typography.scaled(14.5, .semibold, relativeTo: .subheadline))
         .foregroundStyle(warm ? Palette.att : Palette.ink)
@@ -128,7 +130,8 @@ struct BotRowTile<Mark: View>: View {
   var raised = false
   @ViewBuilder let mark: Mark
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
     mark
       .foregroundStyle(Palette.iconInk)
@@ -147,7 +150,8 @@ struct BotListRow<Tile: View, Lines: View>: View {
   @ViewBuilder let tile: Tile
   @ViewBuilder let lines: Lines
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       tile
       VStack(alignment: .leading, spacing: 3) {
@@ -177,7 +181,8 @@ struct BotWaitCard<Tile: View, Content: View>: View {
   @ViewBuilder let tile: Tile
   @ViewBuilder let content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     HStack(alignment: .top, spacing: 12) {
       tile
@@ -198,7 +203,8 @@ struct BotListFooter<Tail: View>: View {
   let text: Text
   @ViewBuilder let tail: Tail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       text.monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
       tail
@@ -219,7 +225,8 @@ struct BotDetailEmptyStage<Action: View>: View {
   var footnote: Text?
   @ViewBuilder var action: Action
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Image(icon: icon)
         .font(Typography.icon(24))

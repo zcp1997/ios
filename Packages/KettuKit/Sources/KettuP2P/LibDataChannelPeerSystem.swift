@@ -1,6 +1,5 @@
 import Foundation
 import KettuKit
-import Synchronization
 import libdatachannel
 import os
 

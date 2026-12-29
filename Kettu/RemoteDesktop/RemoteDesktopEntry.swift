@@ -12,7 +12,8 @@ struct ScreenSetupDrawer: View {
   private var status: RemoteDesktopHostStatus? { host.remoteDesktopStatus }
   private var isMac: Bool { HostSystem(host.adminIfCreated?.details?.system ?? host.info.system) == .macOS }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerBar(title: Text("Screen"))
       VStack(alignment: .leading, spacing: 0) {

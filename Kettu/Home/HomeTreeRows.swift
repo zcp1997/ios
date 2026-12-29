@@ -115,7 +115,8 @@ struct SessionTreeToggle: View {
   var isTask = false
   let toggle: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: toggle) {
       HStack(spacing: 3) {
         Image(icon: .subsession)
@@ -153,7 +154,7 @@ extension View {
   func sessionTreeStub(_ shown: Bool, metrics: SessionTreeMetrics) -> some View {
     background(alignment: .topLeading) {
       if shown {
-        GeometryReader { geo in
+        GeometryReader { geo in WithPerceptionTracking {
           if geo.size.height > metrics.parentStubTop {
             Path { p in
               p.move(to: CGPoint(x: metrics.parentRail, y: metrics.parentStubTop))
@@ -161,7 +162,7 @@ extension View {
             }
             .stroke(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, lineCap: .round))
           }
-        }
+        } }
         .accessibilityHidden(true)
       }
     }
@@ -174,8 +175,9 @@ private struct SessionTreeConnector: View {
   let place: SessionTreePlace
   let metrics: SessionTreeMetrics
 
-  var body: some View {
-    GeometryReader { geo in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geo in WithPerceptionTracking {
       let armY = geo.size.height / 2
       let corner: CGFloat = 4
       Path { p in
@@ -221,7 +223,7 @@ private struct SessionTreeConnector: View {
         }
       }
       .stroke(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
-    }
+    } }
     .accessibilityHidden(true)
   }
 }
@@ -240,7 +242,8 @@ struct HomeChildRow: View {
 
   private var host: HostModel { node.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch child.kind {
     case .session(let summary):
       HomeSessionRow(

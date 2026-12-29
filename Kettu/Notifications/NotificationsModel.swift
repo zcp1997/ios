@@ -1,6 +1,6 @@
 import ActivityKit
 import KettuKit
-import Observation
+import Perception
 import UIKit
 import UserNotifications
 import WidgetKit
@@ -10,7 +10,7 @@ import os
 /// each host's choices to every host whose welcome offers `Push.feature`, the keys that check what
 /// the hosts send, kept where the extensions read them, and the notifications on screen that no
 /// longer apply, cleared.
-@Observable
+@Perceptible
 final class NotificationsModel {
   static let shared = NotificationsModel()
 
@@ -28,11 +28,15 @@ final class NotificationsModel {
   /// Device-local notification sound preferences shared with `KettuNotifications` and hosts.
   private(set) var soundPreferences: NotificationSoundPreferences = NotificationsModel.loadSoundPreferences()
 
+  /// Whether this build has Live Activities at all; the iOS 16 one has no widgets to draw them.
+  static let hasLiveActivities =
+    Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool ?? false
+
   /// The Live Activity while requests wait or sessions run, on every host; this device's, not a host's.
   var liveActivity: Bool {
     get {
       access(keyPath: \.liveActivity)
-      return UserDefaults.standard.object(forKey: Self.liveActivityKey) as? Bool ?? true
+      return Self.hasLiveActivities && UserDefaults.standard.object(forKey: Self.liveActivityKey) as? Bool ?? true
     }
     set {
       withMutation(keyPath: \.liveActivity) { UserDefaults.standard.set(newValue, forKey: Self.liveActivityKey) }
@@ -154,22 +158,22 @@ final class NotificationsModel {
     }
   }
 
-  @ObservationIgnored private(set) weak var app: AppModel?
-  @ObservationIgnored private var waiting: [CheckedContinuation<AppModel, Never>] = []
-  @ObservationIgnored private var deviceToken: String?
-  @ObservationIgnored let activities = LiveActivities()
-  @ObservationIgnored private var lastAsks: PendingAsks?
-  @ObservationIgnored private var backgroundWaits = BackgroundWaits()
-  @ObservationIgnored private var lastControlNeedsCount: Int?
+  @PerceptionIgnored private(set) weak var app: AppModel?
+  @PerceptionIgnored private var waiting: [CheckedContinuation<AppModel, Never>] = []
+  @PerceptionIgnored private var deviceToken: String?
+  @PerceptionIgnored let activities = LiveActivities()
+  @PerceptionIgnored private var lastAsks: PendingAsks?
+  @PerceptionIgnored private var backgroundWaits = BackgroundWaits()
+  @PerceptionIgnored private var lastControlNeedsCount: Int?
   /// The target last sent to each host since launch, so a connection sends it only when it changed.
-  @ObservationIgnored private var sent: [String: NotificationsUpdate.Target] = [:]
-  @ObservationIgnored private var sentLiveActivitySound: [String: Bool] = [:]
-  @ObservationIgnored private var sentLiveActivitySounds: [String: [String: String]] = [:]
-  @ObservationIgnored private var inMemorySoundLedger = NotificationSoundLedger()
-  @ObservationIgnored private var followed: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var syncing: Task<Void, Never>?
+  @PerceptionIgnored private var sent: [String: NotificationsUpdate.Target] = [:]
+  @PerceptionIgnored private var sentLiveActivitySound: [String: Bool] = [:]
+  @PerceptionIgnored private var sentLiveActivitySounds: [String: [String: String]] = [:]
+  @PerceptionIgnored private var inMemorySoundLedger = NotificationSoundLedger()
+  @PerceptionIgnored private var followed: [String: Task<Void, Never>] = [:]
+  @PerceptionIgnored private var syncing: Task<Void, Never>?
   /// Serializes `push-hosts.json` writes and supports synchronous flushing before backgrounding.
-  @ObservationIgnored private let pushHostsQueue = DispatchQueue(label: "sh.kettu.ios.push-hosts", qos: .utility)
+  @PerceptionIgnored private let pushHostsQueue = DispatchQueue(label: "sh.kettu.ios.push-hosts", qos: .utility)
 
   private init() {}
 
@@ -317,7 +321,7 @@ final class NotificationsModel {
   #if DEBUG
     /// A gallery's permission from iOS and its computers' choices, in place of what iOS and the
     /// computers say.
-    @ObservationIgnored private var galleryAuthorization: UNAuthorizationStatus?
+    @PerceptionIgnored private var galleryAuthorization: UNAuthorizationStatus?
 
     func showGallery(authorization: UNAuthorizationStatus, states: [String: NotificationsState]) {
       galleryAuthorization = authorization
@@ -640,7 +644,7 @@ final class NotificationsModel {
     }
     if lastControlNeedsCount != needsCount {
       lastControlNeedsCount = needsCount
-      ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests")
+      if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests") }
     }
   }
 

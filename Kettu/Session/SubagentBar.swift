@@ -34,7 +34,8 @@ struct SubagentBar: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ComposerTray {
       let large = typeSize.isAccessibilitySize
       let layout = large ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 11))
@@ -72,9 +73,9 @@ struct SubagentBar: View {
   @ViewBuilder private var status: some View {
     if state.isLive, let startedAt = session.turnStartedAt {
       let since = Date(timeIntervalSince1970: host.clock.local(startedAt) / 1000)
-      TimelineView(.periodic(from: since, by: 1)) { context in
+      TimelineView(.periodic(from: since, by: 1)) { context in WithPerceptionTracking {
         statusText(Elapsed.text(context.date.timeIntervalSince(since)))
-      }
+      } }
     } else {
       statusText(state.isLive ? nil : took)
     }
@@ -133,7 +134,8 @@ private struct SubagentTrayRow: View {
   let session: SessionView
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let ran = SubagentRan(model)
     let layout =
       typeSize.isAccessibilitySize
@@ -188,7 +190,8 @@ struct SubagentInfoSheet: View {
 
   private var host: HostModel { session.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 12) {
         if let id = session.session?.agentId ?? session.summary?.agentId {

@@ -15,7 +15,8 @@ struct PermissionsPage: View {
     DevicePlatform.hostOS(admin.details?.system ?? host.info.system ?? "")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings {
         agents(settings)
@@ -207,13 +208,14 @@ private struct AllowedList<Item: Identifiable, Extra: View>: View {
   @State private var taking: Set<Item.ID> = []
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section { SetLeadText(text: lead) }
       Section {
         if let items {
           if items.isEmpty { SetRow(none).foregroundStyle(Palette.ink3) }
-          ForEach(items) { item in
+          ForEach(items) { item in WithPerceptionTracking {
             HStack(spacing: 12) {
               row(item)
               Button("Take back") { take(item) }
@@ -221,7 +223,7 @@ private struct AllowedList<Item: Identifiable, Extra: View>: View {
                 .fixedSize()
                 .disabled(taking.contains(item.id) || !host.state.isConnected)
             }
-          }
+          } }
         } else {
           LoadingRow(host: host)
         }
@@ -248,7 +250,8 @@ struct AllowedAppsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let use = admin.settings?.effectiveComputerUse
     AllowedList(
       title: Text("Apps"), host: host, lead: Text("Apps agents see and use without asking."),
@@ -327,7 +330,8 @@ struct AllowedDevicesPage: View {
 
   private var devices: MobileDevicesModel { .of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AllowedList(
       title: Text("Simulators and devices"), host: host, lead: Text("Phones and simulators agents use without asking."),
       none: Text("No device is always allowed"), items: ids.map { $0.map(Item.init) },
@@ -375,7 +379,8 @@ struct PagePermissionsPage: View {
     var id: String { consent.artifactId }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AllowedList(
       title: Text("Artifact pages"), host: host,
       lead: Text("Pages that read project files or ask your agent without asking."),
@@ -452,7 +457,8 @@ struct AllowedBotToolsPage: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AllowedList(
       title: Text("MCP tools for Bots"), host: host, lead: Text("MCP tools a Bot runs without asking."),
       none: Text("No tool is always allowed"), items: items,

@@ -58,7 +58,8 @@ struct KettuDividerRow: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       Button {
         guard !sentText.isEmpty else { return }

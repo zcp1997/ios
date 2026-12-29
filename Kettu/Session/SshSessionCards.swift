@@ -81,12 +81,13 @@ private struct SshTargetListView: View {
     max(0, targets.count - shown.count)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       WrapLayout(spacing: 6, lineSpacing: 6) {
-        ForEach(shown) { target in
+        ForEach(shown) { target in WithPerceptionTracking {
           SshTargetChip(target: target)
-        }
+        } }
       }
       if targets.count > collapseLimit {
         Button {
@@ -116,7 +117,8 @@ private struct SshTargetChip: View {
 
   private var isProd: Bool { target.tier == .production }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
     HStack(spacing: 5) {
       Text(verbatim: target.alias.isEmpty ? target.endpoint : target.alias)
@@ -152,14 +154,16 @@ private struct SshTargetChip: View {
 private struct SshAccessLevelPill: View {
   let level: SshAccessLevel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Pill(Text(verbatim: SshSessionCopy.levelLabel(level)), tone: level == .exec ? .warn : .ok)
   }
 }
 
 /// 等待审批状态小徽章。
 private struct SshWaitingPill: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       Circle().fill(Palette.attDot).frame(width: 6, height: 6)
       Text("Needs approval")
@@ -182,7 +186,8 @@ private struct SshCommandBlock: View {
   var onCopied: (() -> Void)?
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .top, spacing: 8) {
@@ -235,7 +240,8 @@ private struct SshCommandBlock: View {
 private struct SshHighRiskBanner: View {
   let matches: [SshHighRiskMatch]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .top, spacing: 7) {
@@ -250,7 +256,7 @@ private struct SshHighRiskBanner: View {
       }
       if !matches.isEmpty {
         WrapLayout(spacing: 5, lineSpacing: 5) {
-          ForEach(matches) { match in
+          ForEach(matches) { match in WithPerceptionTracking {
             Text(verbatim: match.label)
               .font(Typography.scaled(11, .medium, relativeTo: .caption2))
               .foregroundStyle(Palette.danger)
@@ -261,7 +267,7 @@ private struct SshHighRiskBanner: View {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                   .strokeBorder(Palette.dangerBorder, lineWidth: 0.5)
               )
-          }
+          } }
         }
       }
     }
@@ -280,7 +286,8 @@ private struct SshCanaryPickerBox: View {
   @Binding var selectedAlias: String
   var disabled: Bool = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     VStack(alignment: .leading, spacing: 8) {
       Toggle(isOn: $enabled) {
@@ -299,10 +306,10 @@ private struct SshCanaryPickerBox: View {
             .foregroundStyle(Palette.ink2)
           Spacer(minLength: 6)
           Picker("Canary server", selection: $selectedAlias) {
-            ForEach(targets) { target in
+            ForEach(targets) { target in WithPerceptionTracking {
               Text(verbatim: target.alias.isEmpty ? target.endpoint : target.alias)
                 .tag(target.alias)
-            }
+            } }
           }
           .pickerStyle(.menu)
           .labelsHidden()
@@ -323,7 +330,8 @@ private struct SshOutputPreviewBox: View {
   let text: String
   var maxHeight: CGFloat = 150
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     ScrollView {
       Text(verbatim: text)
@@ -347,7 +355,8 @@ private struct SshCardSurface<Content: View>: View {
   var danger: Bool = false
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     VStack(alignment: .leading, spacing: 10) {
       content
@@ -364,7 +373,8 @@ struct SshAccessEntryView: View {
   let entry: SshAccessEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if entry.outcome == nil {
       SshAccessCard(entry: entry, model: model)
     } else {
@@ -390,7 +400,8 @@ struct SshAccessCard: View {
 
   private var disabled: Bool { busy || !model.host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SshCardSurface(danger: entry.hasProduction) {
       SshAccessHeaderView(entry: entry, agentName: model.agentName, hostName: model.host.displayName)
 
@@ -486,7 +497,8 @@ private struct SshAccessHeaderView: View {
   let agentName: String
   let hostName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 9) {
       Tile(icon: .server, tone: entry.hasProduction ? .bad : nil, size: .small)
       VStack(alignment: .leading, spacing: 4) {
@@ -557,7 +569,8 @@ struct SshAccessLine: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .center, spacing: 8) {
         Button {
@@ -614,7 +627,7 @@ struct SshAccessLine: View {
 
       if expanded, !entry.targets.isEmpty {
         DoneLineBox {
-          ForEach(entry.targets) { target in
+          ForEach(entry.targets) { target in WithPerceptionTracking {
             HStack(spacing: 6) {
               Text(verbatim: target.alias.isEmpty ? target.endpoint : target.alias)
                 .font(Typography.mono(12, relativeTo: .caption).weight(.semibold))
@@ -638,7 +651,7 @@ struct SshAccessLine: View {
                   .foregroundStyle(Palette.danger)
               }
             }
-          }
+          } }
         }
       }
     }
@@ -671,7 +684,8 @@ struct SshExecEntryView: View {
   let entry: SshExecEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry.phase {
     case .pendingExec:
       SshExecApprovalCard(entry: entry, model: model)
@@ -722,7 +736,8 @@ struct SshExecApprovalCard: View {
     return String(localized: "Run on all \(entry.targets.count) servers")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SshCardSurface(danger: entry.isHighRisk || entry.hasProduction) {
       SshExecHeaderView(entry: entry, agentName: model.agentName, hostName: model.host.displayName)
 
@@ -806,7 +821,8 @@ private struct SshExecHeaderView: View {
   let agentName: String
   let hostName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 9) {
       Tile(icon: .terminal, tone: (entry.isHighRisk || entry.hasProduction) ? .bad : nil, size: .small)
       VStack(alignment: .leading, spacing: 4) {
@@ -853,7 +869,8 @@ struct SshExecRunningCard: View {
     return String(localized: "Running across servers (\(completed)/\(total))…")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 10) {
@@ -877,14 +894,14 @@ struct SshExecRunningCard: View {
       }
 
       if entry.phase == .rolling {
-        GeometryReader { proxy in
+        GeometryReader { proxy in WithPerceptionTracking {
           let width = GeometrySafety.nonNegativeFinite(proxy.size.width)
           let fillWidth = width * CGFloat(percent) / 100
           ZStack(alignment: .leading) {
             Capsule().fill(Palette.subtle)
             Capsule().fill(Palette.fox).frame(width: fillWidth)
           }
-        }
+        } }
         .frame(height: 5)
       }
     }
@@ -910,7 +927,8 @@ struct SshCanaryReviewCard: View {
   private var preview: String { SshSessionCopy.nodeOutputPreview(canary) }
   private var disabled: Bool { busy || !model.host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let codeText = canary?.exitCode.map(String.init) ?? "—"
     let msText = String(Int((canary?.durationMs ?? 0).rounded()))
     SshCardSurface(danger: failed) {
@@ -1075,7 +1093,8 @@ struct SshExecSettledLine: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       Button {
         guard !nodes.isEmpty else { return }
@@ -1110,9 +1129,9 @@ struct SshExecSettledLine: View {
 
       if expanded, !nodes.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(nodes) { node in
+          ForEach(nodes) { node in WithPerceptionTracking {
             SshExecNodeRow(node: node)
-          }
+          } }
         }
         .padding(.leading, 22)
       }
@@ -1137,7 +1156,8 @@ private struct SshExecNodeRow: View {
     SshSessionCopy.nodeOutputPreview(node, includeError: true)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     let ms = Int(node.durationMs.rounded())
     VStack(alignment: .leading, spacing: 6) {
@@ -1170,7 +1190,8 @@ struct SshAlertCard: View {
   let entry: SshAlertEntry
   let hostName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry.alertKind {
     case .hostKeyMismatch:
       SshHostKeyMismatchCard(entry: entry, hostName: hostName)
@@ -1185,7 +1206,8 @@ private struct SshHostKeyMismatchCard: View {
   let entry: SshAlertEntry
   let hostName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     let detailShape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     VStack(alignment: .leading, spacing: 10) {
@@ -1252,7 +1274,8 @@ private struct SshFingerprintDetailRow: View {
   let value: String
   let tint: Color
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 1) {
       label
         .font(Typography.scaled(11, .semibold, relativeTo: .caption2))
@@ -1271,7 +1294,8 @@ private struct SshUnverifiedHostCard: View {
   let entry: SshAlertEntry
   let hostName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     HStack(alignment: .top, spacing: 9) {
       Image(icon: .shield)
@@ -1305,7 +1329,7 @@ private struct SshUnverifiedHostCard: View {
 /// 底部 Dock：SSH 访问租约申请（支持选授权时长、允许访问、仅允许只读与拒绝）。
 struct SshAccessDock<Trail: View>: View {
   let entry: SshAccessEntry
-  @Bindable var drafts: RequestDrafts
+  @Perception.Bindable var drafts: RequestDrafts
   let answerer: RequestAnswerer
   let agentName: String
   let computer: String
@@ -1319,7 +1343,8 @@ struct SshAccessDock<Trail: View>: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock(waiting: true) {
       DockHead(icon: .server) {
         Text("\(agentName) requests SSH access")
@@ -1416,7 +1441,7 @@ struct SshAccessDock<Trail: View>: View {
 /// 底部 Dock：SSH 命令执行审批（支持命令复制、高危提示、试跑开关与系统 Picker 选择节点）。
 struct SshExecDock<Trail: View>: View {
   let entry: SshExecEntry
-  @Bindable var drafts: RequestDrafts
+  @Perception.Bindable var drafts: RequestDrafts
   let answerer: RequestAnswerer
   @ViewBuilder let trail: Trail
   @Binding var answered: Int
@@ -1448,7 +1473,8 @@ struct SshExecDock<Trail: View>: View {
     return String(localized: "Run on all \(entry.targets.count) servers")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock(waiting: true) {
       DockHead(icon: .terminal) {
         Text("Run SSH command on \(entry.targets.count) servers")
@@ -1537,7 +1563,8 @@ struct SshRolloutDock<Trail: View>: View {
   private var alias: String { canary?.alias ?? entry.resolvedCanaryAlias }
   private var preview: String { SshSessionCopy.nodeOutputPreview(canary) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let codeText = canary?.exitCode.map(String.init) ?? "—"
     let msText = String(Int((canary?.durationMs ?? 0).rounded()))
     AnswerDock(waiting: true) {

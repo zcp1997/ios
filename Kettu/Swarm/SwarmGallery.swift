@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// Debug-only fixture host for visually inspecting every Swarm UI state on simulator:
   /// - `-KettuGallery swarm`: active Swarm (`1 working · 1 needs you`)

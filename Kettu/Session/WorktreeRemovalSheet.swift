@@ -40,7 +40,8 @@ struct WorktreeRemovalSheet: View {
 
   private var removal: WorktreeRemoval { question.removal }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
       (removal.removed.map { Text($0.text) } ?? question.title)
         .font(.title3.weight(.semibold))
@@ -169,10 +170,10 @@ struct WorktreeRemovalSheet: View {
       fact(.alert, Palette.dangerStrong, Text("\(strong(lost)) will be lost."))
       if let files, !files.isEmpty {
         VStack(alignment: .leading, spacing: 4) {
-          ForEach(files.prefix(8)) { file in
+          ForEach(files.prefix(8)) { file in WithPerceptionTracking {
             Text(verbatim: file.path).font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
               .lineLimit(1).truncationMode(.head)
-          }
+          } }
           more(files.count - 8)
         }
         .padding(.leading, 30)
@@ -181,14 +182,14 @@ struct WorktreeRemovalSheet: View {
     if commits.lost > 0 {
       fact(.alert, Palette.dangerStrong, Text("\(strong(counted(commits.lost))) will be on no branch any more:"))
       VStack(alignment: .leading, spacing: 6) {
-        ForEach(Array(commits.lostNewest.prefix(8).enumerated()), id: \.offset) { _, commit in
+        ForEach(Array(commits.lostNewest.prefix(8).enumerated()), id: \.offset) { _, commit in WithPerceptionTracking {
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: String(commit.oid.prefix(7)))
               .font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
             Text(verbatim: commit.subject).font(.subheadline).foregroundStyle(Palette.ink2).lineLimit(1)
           }
           .accessibilityElement(children: .combine)
-        }
+        } }
         more(commits.lost - min(commits.lostNewest.count, 8))
         Text(
           "They stay in the repository under \(Self.savedRefs) for \(WorktreeSavedCommits.days) days, so you can get them back."
@@ -204,13 +205,13 @@ struct WorktreeRemovalSheet: View {
           ? Text("\(strong(counted(1))) isn't pushed. It stays on the branch, which is kept.")
           : Text("\(strong(counted(commits.onBranch))) aren't pushed. They stay on the branch, which is kept."))
     }
-    ForEach(commits.elsewhere, id: \.self) { kept in
+    ForEach(commits.elsewhere, id: \.self) { kept in WithPerceptionTracking {
       fact(
         .upload, Palette.control,
         kept.count == 1
           ? Text("\(strong(counted(1))) isn't pushed. It stays on the branch \(kept.branch).")
           : Text("\(strong(counted(kept.count))) aren't pushed. They stay on the branch \(kept.branch)."))
-    }
+    } }
     if commits.unknown {
       fact(
         .alert, Palette.dangerStrong, Text("Part of it could not be read, so there may be more in it than this."))
@@ -252,7 +253,7 @@ struct WorktreeRemovalSheet: View {
   // MARK: What it left
 
   @ViewBuilder private func outcome(_ removed: WorktreeRemoved) -> some View {
-    ForEach(removed.kept, id: \.self) { reason in fact(.folder, .secondary, Text(verbatim: reason)) }
+    ForEach(removed.kept, id: \.self) { reason in WithPerceptionTracking { fact(.folder, .secondary, Text(verbatim: reason)) } }
     if !removed.saved.isEmpty {
       let count = removed.saved.reduce(0) { $0 + $1.count }
       fact(
@@ -260,7 +261,7 @@ struct WorktreeRemovalSheet: View {
         count == 1
           ? Text("\(strong(counted(1))) can be restored for \(WorktreeSavedCommits.days) days")
           : Text("\(strong(counted(count))) can be restored for \(WorktreeSavedCommits.days) days"))
-      ForEach(removed.saved, id: \.ref) { saved in
+      ForEach(removed.saved, id: \.ref) { saved in WithPerceptionTracking {
         Button {
           copy(saved.ref)
         } label: {
@@ -278,7 +279,7 @@ struct WorktreeRemovalSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Copy \(saved.ref)"))
-      }
+      } }
     }
   }
 

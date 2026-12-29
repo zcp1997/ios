@@ -1,5 +1,5 @@
 import KettuTerminal
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
@@ -61,7 +61,7 @@ final class KeyBarHost: UIInputView, UIInputViewAudioFeedback {
 }
 
 /// Whether Ctrl and Alt are on for the next key.
-@Observable
+@Perceptible
 final class KeyBarState {
   var ctrl = false
   var alt = false
@@ -85,7 +85,8 @@ struct KeyBar: View {
 
   private static let symbols = ["-", "_", ":", "{", "}", "[", "]", "<", ">", "$", "*", "&"]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 5) {
         key("esc", label: Text("Escape")) { send([0x1b]) }
@@ -113,16 +114,16 @@ struct KeyBar: View {
           terminal.metaModifier.toggle()
           state.alt = terminal.metaModifier
         }
-        ForEach(["~", "|", "/"], id: \.self) { symbol in
+        ForEach(["~", "|", "/"], id: \.self) { symbol in WithPerceptionTracking {
           key(symbol, label: Text(verbatim: symbol)) { type(symbol) }
-        }
+        } }
         arrow(.arrowLeft, label: "Left", final: "D")
         arrow(.arrowUp, label: "Up", final: "A")
         arrow(.arrowDown, label: "Down", final: "B")
         arrow(.arrowRight, label: "Right", final: "C")
-        ForEach(Self.symbols, id: \.self) { symbol in
+        ForEach(Self.symbols, id: \.self) { symbol in WithPerceptionTracking {
           key(symbol, label: Text(verbatim: symbol)) { type(symbol) }
-        }
+        } }
       }
       .padding(.horizontal, 6)
     }
@@ -147,7 +148,7 @@ struct KeyBar: View {
 
   /// An arrow, in the form the program asked for with application cursor mode.
   private func arrow(_ icon: ImageResource, label: LocalizedStringKey, final: Character) -> some View {
-    Button {
+    RepeatButton {
       let appCursor = terminal?.getTerminal().applicationCursor ?? false
       let prefix: [UInt8] = appCursor ? [0x1b, 0x4f] : [0x1b, 0x5b]
       send(prefix + [final.asciiValue ?? 0x41])

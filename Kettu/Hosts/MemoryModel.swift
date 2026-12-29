@@ -1,11 +1,11 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// One host's memory as Settings › Memory, Bot Memory, and entry pages show it: read when a page
 /// that needs it appears, and again on `memory.changed`, `plugins.changed`, each connection, and
 /// each return to the foreground while one does. Memory is kept per host, so each host has its own.
-@Observable
+@Perceptible
 final class HostMemory {
   /// Default page size for external / paginated `memory.query` requests.
   static let pageSize = 30
@@ -32,8 +32,8 @@ final class HostMemory {
   private(set) var scan: MemoryImportScan?
   private(set) var scanError: String?
 
-  @ObservationIgnored private var followers = 0
-  @ObservationIgnored private var following: Task<Void, Never>?
+  @PerceptionIgnored private var followers = 0
+  @PerceptionIgnored private var following: Task<Void, Never>?
 
   /// Weak-key map tied to HostModel lifetime so removed hosts release cleanly.
   private static let memories = NSMapTable<HostModel, HostMemory>.weakToStrongObjects()

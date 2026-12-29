@@ -22,18 +22,19 @@ struct TaskSteps: View {
   let notes: [String]
   let choose: (StepChoice) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       PlainHead(Text("\(entry.shownName) · ^[\(workflow.steps.count) step](inflect: true)"))
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         row(step, index: index)
-      }
-      ForEach(notes, id: \.self) { note in
+      } }
+      ForEach(notes, id: \.self) { note in WithPerceptionTracking {
         Text(verbatim: note).font(Typography.scaled(13, relativeTo: .footnote)).foregroundStyle(Palette.att)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 16)
           .padding(.top, 8)
-      }
+      } }
     }
   }
 

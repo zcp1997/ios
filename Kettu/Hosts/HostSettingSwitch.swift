@@ -11,7 +11,8 @@ struct HostSettingSwitch: View {
   let patch: (Bool) -> HostSettingsPatch
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Toggle(
       isOn: Binding(
         get: { value },

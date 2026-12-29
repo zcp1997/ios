@@ -46,7 +46,8 @@ struct GenUiCardView: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if entry.isSettled {
         settledBar
@@ -284,9 +285,9 @@ struct GenUiCardView: View {
               .lineLimit(1)
           }
 
-          ForEach(Array(footerActions.enumerated()), id: \.offset) { _, btn in
+          ForEach(Array(footerActions.enumerated()), id: \.offset) { _, btn in WithPerceptionTracking {
             GenUiButtonView(button: btn, ctx: renderContext)
-          }
+          } }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -475,7 +476,8 @@ private struct GenUiWaitingDot: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var pulsing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(Palette.attDot)
       .frame(width: 7, height: 7)
@@ -516,7 +518,8 @@ struct GenUiActionRow: View {
     return (try? String(decoding: encoder.encode(JSONValue.object(obj)), as: UTF8.self)) ?? "{}"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     VStack(alignment: .trailing, spacing: 6) {
       HStack(spacing: 7) {

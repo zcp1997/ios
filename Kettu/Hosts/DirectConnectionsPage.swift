@@ -12,7 +12,8 @@ struct DirectConnectionsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings {
         let direct = settings.remote.direct
@@ -100,7 +101,8 @@ private struct AddressSections: View {
     host.admin.settings?.remote.direct.addresses ?? own
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let status = host.admin.remote
     Group {
       Section {
@@ -109,10 +111,10 @@ private struct AddressSections: View {
           if list.isEmpty {
             Text("No private or VPN address found yet.").foregroundStyle(.secondary)
           }
-          ForEach(list, id: \.self) { address in
+          ForEach(list, id: \.self) { address in WithPerceptionTracking {
             Text(verbatim: "\(address.host):\(address.port)").font(Typography.mono(14.5, relativeTo: .body))
               .textSelection(.enabled)
-          }
+          } }
         } else {
           Text("Shown once the port is listening.").foregroundStyle(.secondary)
         }
@@ -128,7 +130,7 @@ private struct AddressSections: View {
         if currentOwn.isEmpty {
           Text("None configured.").foregroundStyle(.secondary)
         }
-        ForEach(currentOwn, id: \.self) { address in
+        ForEach(currentOwn, id: \.self) { address in WithPerceptionTracking {
           HStack {
             Text(verbatim: "\(address.host):\(address.port)")
               .font(Typography.mono(14.5, relativeTo: .body))
@@ -144,7 +146,7 @@ private struct AddressSections: View {
               .accessibilityLabel("Remove address")
             }
           }
-        }
+        } }
         if editable {
           Button {
             draftHost = ""

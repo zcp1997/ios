@@ -1,6 +1,6 @@
 import CoreText
 import SwiftUI
-import Synchronization
+import KettuKit
 import UIKit
 
 /// Separate text size roles controlled in Settings > Appearance > Text.

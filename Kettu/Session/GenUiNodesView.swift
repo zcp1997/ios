@@ -15,13 +15,14 @@ struct GenUiNodeListView: View {
   let nodes: [GenUiNode]
   let ctx: GenUiRenderContext
 
-  var body: some View {
-    ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in WithPerceptionTracking {
       if GenUiEvaluator.evaluateCondition(node.visibleWhen, state: ctx.state) {
         GenUiNodeView(node: node, ctx: ctx)
           .id(node.id ?? "\(node.typeName)-\(index)")
       }
-    }
+    } }
   }
 }
 
@@ -30,7 +31,8 @@ struct GenUiNodeView: View {
   let node: GenUiNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch node {
     case .stack(let n):
       GenUiStackView(node: n, ctx: ctx)
@@ -218,7 +220,8 @@ private struct GenUiStackView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if node.direction == .horizontal {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(alignment: .center, spacing: spacing) {
@@ -246,7 +249,8 @@ private struct GenUiGridView: View {
     return requested
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let columns = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columnCount)
     LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
       GenUiNodeListView(nodes: node.children, ctx: ctx)
@@ -269,11 +273,12 @@ private struct GenUiTabsView: View {
     node.tabs.first(where: { $0.id == activeId }) ?? node.tabs.first
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 2) {
-          ForEach(node.tabs) { tab in
+          ForEach(node.tabs) { tab in WithPerceptionTracking {
             let selected = activeTab?.id == tab.id
             Button {
               withAnimation(.snappy(duration: 0.2)) { activeId = tab.id }
@@ -293,7 +298,7 @@ private struct GenUiTabsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
-          }
+          } }
         }
         .padding(3)
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -321,7 +326,8 @@ private struct GenUiSectionView: View {
     _open = State(initialValue: node.defaultOpen ?? true)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       if node.collapsible == true {
         Button {
@@ -370,7 +376,8 @@ private struct GenUiTextView: View {
   let node: GenUiTextNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let text = GenUiEvaluator.interpolate(node.content, state: ctx.state)
     let font: Font =
       if node.mono == true {
@@ -394,7 +401,8 @@ private struct GenUiMetricView: View {
   let node: GenUiMetricNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let evaluated: GenUiValue? =
       if let expr = node.expr {
         GenUiEvaluator.evaluate(expr, state: ctx.state)
@@ -440,7 +448,8 @@ private struct GenUiBadgeView: View {
   let node: GenUiBadgeNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: GenUiEvaluator.interpolate(node.text, state: ctx.state))
       .threadFont(11.5, .medium, relativeTo: .caption)
       .foregroundStyle(GenUiStyle.badgeInk(node.tone))
@@ -455,7 +464,8 @@ private struct GenUiProgressView: View {
   let node: GenUiProgressNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rawVal: Double =
       if let expr = node.expr {
         GenUiEvaluator.evaluate(expr, state: ctx.state)?.numericCoercion ?? 0
@@ -478,7 +488,7 @@ private struct GenUiProgressView: View {
             .foregroundStyle(Palette.ink2)
         }
       }
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         ZStack(alignment: .leading) {
           Capsule().fill(Palette.subtle)
           Capsule()
@@ -486,7 +496,7 @@ private struct GenUiProgressView: View {
             .frame(width: max(0, proxy.size.width * fraction))
             .animation(.easeOut(duration: 0.2), value: fraction)
         }
-      }
+      } }
       .frame(height: 6)
     }
   }
@@ -496,10 +506,11 @@ private struct GenUiKvView: View {
   let node: GenUiKvNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Rectangle().fill(Palette.lineSubtle).frame(height: 0.5)
-      ForEach(Array(node.items.enumerated()), id: \.offset) { _, item in
+      ForEach(Array(node.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
         let display: String = {
           if let expr = item.expr {
             guard let v = GenUiEvaluator.evaluate(expr, state: ctx.state), v != .null else { return "—" }
@@ -531,7 +542,7 @@ private struct GenUiKvView: View {
         }
         .padding(.vertical, 7)
         Rectangle().fill(Palette.lineSubtle).frame(height: 0.5)
-      }
+      } }
     }
   }
 }
@@ -540,7 +551,8 @@ private struct GenUiCalloutView: View {
   let node: GenUiCalloutNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     VStack(alignment: .leading, spacing: 3) {
       if let title = node.title, !title.isEmpty {
@@ -657,7 +669,8 @@ private struct GenUiTableView: View {
     ctx.onChange(bindKey, .stringArray(ordered))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rows = filteredRows
     let showToolbar = node.searchable == true || (node.filters?.isEmpty == false)
 
@@ -694,11 +707,11 @@ private struct GenUiTableView: View {
                 filterChip(label: String(localized: "All"), active: activeFilterIndex == nil) {
                   activeFilterIndex = nil
                 }
-                ForEach(Array(filters.enumerated()), id: \.offset) { idx, filter in
+                ForEach(Array(filters.enumerated()), id: \.offset) { idx, filter in WithPerceptionTracking {
                   filterChip(label: filter.label, active: activeFilterIndex == idx) {
                     activeFilterIndex = activeFilterIndex == idx ? nil : idx
                   }
-                }
+                } }
               }
             }
           }
@@ -728,7 +741,7 @@ private struct GenUiTableView: View {
               .frame(width: 34, alignment: .center)
             }
 
-            ForEach(node.columns) { col in
+            ForEach(node.columns) { col in WithPerceptionTracking {
               let isSorted = sortKey == col.key
               let labelText = col.label + (col.sortable == true && isSorted ? (sortDesc ? " ↓" : " ↑") : "")
               Group {
@@ -750,7 +763,7 @@ private struct GenUiTableView: View {
               .padding(.horizontal, 8)
               .padding(.vertical, 7)
               .frame(minWidth: col.numeric == true ? 76 : 112)
-            }
+            } }
           }
 
           Rectangle().fill(Palette.line).frame(height: 0.5)
@@ -762,14 +775,14 @@ private struct GenUiTableView: View {
               .padding(.vertical, 16)
               .padding(.horizontal, 12)
           } else {
-            ForEach(rows) { row in
+            ForEach(rows) { row in WithPerceptionTracking {
               let isSelected = selectedIds.contains(row.id)
               HStack(spacing: 0) {
                 if selectable != .none {
                   ChoiceMark(multi: selectable == .multi, on: isSelected)
                     .frame(width: 34, alignment: .center)
                 }
-                ForEach(node.columns) { col in
+                ForEach(node.columns) { col in WithPerceptionTracking {
                   let cell = row.cells[col.key]
                   let text = (cell == nil || cell == .null) ? "—" : (cell?.displayString ?? "—")
                   Text(verbatim: text)
@@ -786,7 +799,7 @@ private struct GenUiTableView: View {
                     .frame(
                       minWidth: col.numeric == true ? 76 : 112,
                       alignment: col.numeric == true ? .trailing : .leading)
-                }
+                } }
               }
               .background(isSelected ? Palette.controlTint : Color.clear)
               .contentShape(Rectangle())
@@ -794,7 +807,7 @@ private struct GenUiTableView: View {
                 if selectable != .none { toggleRow(row.id) }
               }
               Rectangle().fill(Palette.lineSubtle).frame(height: 0.5)
-            }
+            } }
           }
         }
       }
@@ -848,7 +861,8 @@ private struct GenUiChartView: View {
     return node.data.first(where: { $0.label == selectedLabel })
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       switch node.chartType {
       case .bar:
@@ -876,7 +890,7 @@ private struct GenUiChartView: View {
     let plotH = max(72, chartHeight - 44)
     return ScrollView(.horizontal, showsIndicators: false) {
       HStack(alignment: .bottom, spacing: 10) {
-        ForEach(Array(node.data.enumerated()), id: \.offset) { idx, pt in
+        ForEach(Array(node.data.enumerated()), id: \.offset) { idx, pt in WithPerceptionTracking {
           let isSelected = selectedLabel == pt.label
           let value = GeometrySafety.nonNegativeFinite(pt.value)
           let ratio = GeometrySafety.clamped(value / maxVal, min: 0, max: 1)
@@ -903,7 +917,7 @@ private struct GenUiChartView: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-        }
+        } }
       }
       .padding(.horizontal, 4)
       .frame(minHeight: chartHeight, alignment: .bottom)
@@ -912,7 +926,7 @@ private struct GenUiChartView: View {
 
   private var lineChart: some View {
     let maxVal = max(1.0, node.data.map { abs(GeometrySafety.finite($0.value)) }.max() ?? 1.0)
-    return GeometryReader { proxy in
+    return GeometryReader { proxy in WithPerceptionTracking {
       let width = max(120, proxy.size.width)
       let padTop: CGFloat = 24
       let padBottom: CGFloat = 24
@@ -951,7 +965,7 @@ private struct GenUiChartView: View {
           .stroke(Palette.control, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
 
-        ForEach(points, id: \.2) { pos, pt, idx in
+        ForEach(points, id: \.2) { pos, pt, idx in WithPerceptionTracking {
           let isSelected = selectedLabel == pt.label
           Button {
             pick(pt.label)
@@ -976,9 +990,9 @@ private struct GenUiChartView: View {
             .threadFont(10, isSelected ? .semibold : .regular, relativeTo: .caption2)
             .foregroundStyle(isSelected ? Palette.primaryInk : Palette.ink3)
             .position(x: pos.x, y: chartHeight - 10)
-        }
+        } }
       }
-    }
+    } }
     .frame(height: chartHeight)
   }
 
@@ -999,7 +1013,7 @@ private struct GenUiChartView: View {
 
     return HStack(alignment: .center, spacing: 14) {
       ZStack {
-        ForEach(slices, id: \.idx) { slice in
+        ForEach(slices, id: \.idx) { slice in WithPerceptionTracking {
           let isSelected = selectedLabel == slice.pt.label
           Circle()
             .trim(from: slice.start, to: max(slice.start, slice.end - 0.004))
@@ -1009,7 +1023,7 @@ private struct GenUiChartView: View {
             )
             .rotationEffect(.degrees(-90))
             .opacity(selectedLabel != nil && !isSelected ? 0.38 : 1)
-        }
+        } }
         VStack(spacing: 1) {
           let displayVal = activePoint?.value ?? total
           Text(verbatim: "\(GenUiValue.formatNumber(displayVal))\(node.unit ?? "")")
@@ -1028,7 +1042,7 @@ private struct GenUiChartView: View {
       .frame(width: size, height: size)
 
       VStack(alignment: .leading, spacing: 4) {
-        ForEach(Array(node.data.enumerated()), id: \.offset) { idx, pt in
+        ForEach(Array(node.data.enumerated()), id: \.offset) { idx, pt in WithPerceptionTracking {
           let isSelected = selectedLabel == pt.label
           let pct =
             total > 0
@@ -1057,7 +1071,7 @@ private struct GenUiChartView: View {
             .background(isSelected ? Palette.controlTint : Color.clear, in: RoundedRectangle(cornerRadius: 6))
           }
           .buttonStyle(.plain)
-        }
+        } }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1070,7 +1084,8 @@ private struct GenUiSliderView: View {
   let node: GenUiSliderNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let slider = GenUiInputSafety.sliderBounds(min: node.min, max: node.max, step: node.step)
     let clamped = slider.clamp(ctx.state[node.bind]?.numberValue)
     let binding = Binding<Double>(
@@ -1104,12 +1119,12 @@ private struct GenUiSliderView: View {
       }
       if let marks = node.marks, !marks.isEmpty {
         HStack {
-          ForEach(Array(marks.enumerated()), id: \.offset) { idx, mark in
+          ForEach(Array(marks.enumerated()), id: \.offset) { idx, mark in WithPerceptionTracking {
             if idx > 0 { Spacer(minLength: 0) }
             Text(verbatim: mark.label)
               .threadFont(11, relativeTo: .caption2)
               .foregroundStyle(Palette.ink3)
-          }
+          } }
         }
       }
     }
@@ -1129,7 +1144,8 @@ private struct GenUiNumberInputView: View {
     return GeometrySafety.finite(raw, fallback: bounds.min ?? 0)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bounds = self.bounds
     let textBinding = Binding<String>(
       get: { GenUiValue.formatNumber(current) },
@@ -1193,7 +1209,8 @@ private struct GenUiTextInputView: View {
   let node: GenUiTextInputNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let binding = Binding<String>(
       get: { ctx.state[node.bind]?.stringValue ?? "" },
       set: { next in
@@ -1230,7 +1247,8 @@ private struct GenUiSwitchView: View {
   let node: GenUiSwitchNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let binding = Binding<Bool>(
       get: { ctx.state[node.bind]?.isTruthy ?? false },
       set: { next in
@@ -1263,7 +1281,8 @@ private struct GenUiSegmentedView: View {
   let node: GenUiSegmentedNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fallback = node.options.first?.value ?? ""
     let current = ctx.state[node.bind]?.displayString ?? fallback
     let binding = Binding<String>(
@@ -1289,7 +1308,7 @@ private struct GenUiSegmentedView: View {
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 4) {
-            ForEach(node.options, id: \.value) { opt in
+            ForEach(node.options, id: \.value) { opt in WithPerceptionTracking {
               let selected = binding.wrappedValue == opt.value
               Button {
                 binding.wrappedValue = opt.value
@@ -1303,7 +1322,7 @@ private struct GenUiSegmentedView: View {
               }
               .buttonStyle(.plain)
               .disabled(ctx.readOnly || ctx.busy)
-            }
+            } }
           }
           .padding(3)
           .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -1317,7 +1336,8 @@ private struct GenUiSelectView: View {
   let node: GenUiSelectNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fallback = node.options.first?.value ?? ""
     let currentVal = ctx.state[node.bind]?.displayString ?? fallback
     let currentLabel = node.options.first(where: { $0.value == currentVal })?.label ?? currentVal
@@ -1327,7 +1347,7 @@ private struct GenUiSelectView: View {
         .threadFont(13, .medium, relativeTo: .footnote)
         .foregroundStyle(Palette.ink)
       Menu {
-        ForEach(node.options, id: \.value) { opt in
+        ForEach(node.options, id: \.value) { opt in WithPerceptionTracking {
           Button {
             guard !ctx.readOnly, !ctx.busy else { return }
             ctx.onChange(node.bind, .string(opt.value))
@@ -1338,7 +1358,7 @@ private struct GenUiSelectView: View {
               Text(verbatim: opt.label)
             }
           }
-        }
+        } }
       } label: {
         HStack {
           Text(verbatim: currentLabel)
@@ -1369,7 +1389,8 @@ private struct GenUiRadioGroupView: View {
     return max(1, min(3, requested))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let current = ctx.state[node.bind]?.displayString ?? ""
     let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columnCount)
 
@@ -1380,7 +1401,7 @@ private struct GenUiRadioGroupView: View {
           .foregroundStyle(Palette.ink)
       }
       LazyVGrid(columns: gridColumns, spacing: 8) {
-        ForEach(node.options, id: \.value) { opt in
+        ForEach(node.options, id: \.value) { opt in WithPerceptionTracking {
           let selected = current == opt.value
           let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
           Button {
@@ -1414,7 +1435,7 @@ private struct GenUiRadioGroupView: View {
           .buttonStyle(.plain)
           .disabled(ctx.readOnly || ctx.busy)
           .accessibilityAddTraits(selected ? .isSelected : [])
-        }
+        } }
       }
     }
   }
@@ -1424,7 +1445,8 @@ private struct GenUiCheckboxGroupView: View {
   let node: GenUiCheckboxGroupNode
   let ctx: GenUiRenderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let selected = Set(ctx.state[node.bind]?.stringArrayValue ?? [])
     VStack(alignment: .leading, spacing: 6) {
       if let label = node.label, !label.isEmpty {
@@ -1433,7 +1455,7 @@ private struct GenUiCheckboxGroupView: View {
           .foregroundStyle(Palette.ink)
       }
       VStack(alignment: .leading, spacing: 6) {
-        ForEach(node.options, id: \.value) { opt in
+        ForEach(node.options, id: \.value) { opt in WithPerceptionTracking {
           let on = selected.contains(opt.value)
           Button {
             guard !ctx.readOnly, !ctx.busy else { return }
@@ -1462,7 +1484,7 @@ private struct GenUiCheckboxGroupView: View {
           .buttonStyle(.plain)
           .disabled(ctx.readOnly || ctx.busy)
           .accessibilityAddTraits(on ? .isSelected : [])
-        }
+        } }
       }
     }
   }
@@ -1485,7 +1507,8 @@ private struct GenUiDatePickerView: View {
     return Self.formatter.date(from: value)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let currentDate = parseDate(ctx.state[node.bind]?.stringValue) ?? Date()
     let binding = Binding<Date>(
       get: { currentDate },
@@ -1540,7 +1563,8 @@ struct GenUiButtonView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if GenUiEvaluator.evaluateCondition(button.visibleWhen, state: ctx.state) {
       let condDisabled =
         button.disabledWhen.map { GenUiEvaluator.evaluateCondition($0, state: ctx.state) } ?? false

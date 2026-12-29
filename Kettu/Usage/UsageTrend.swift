@@ -12,7 +12,8 @@ struct UsageTrendCard: View {
 
   private var trend: UsageBoard.Trend { board.trend }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let plot = UsagePlot(trend, hidden: hidden)
     let bar = picked.flatMap { trend.bars.indices.contains($0) ? trend.bars[$0] : nil }
     UsageCard(title: Text(verbatim: title)) {
@@ -45,7 +46,7 @@ struct UsageTrendCard: View {
     let columns = Array(
       repeating: GridItem(.flexible(), spacing: 22), count: typeSize >= .xxxLarge ? 1 : 2)
     return LazyVGrid(columns: columns, spacing: 0) {
-      ForEach(Array(trend.series.enumerated()), id: \.element.id) { index, series in
+      ForEach(Array(trend.series.enumerated()), id: \.element.id) { index, series in WithPerceptionTracking {
         let off = hidden.contains(series.id)
         let value = bar?.values[index] ?? trend.bars.reduce(0) { $0 + $1.values[index] }
         Button {
@@ -67,7 +68,7 @@ struct UsageTrendCard: View {
         .accessibilityValue(Text(verbatim: UsageWords.value(value, trend.kind)))
         .accessibilityAddTraits(off ? [] : .isSelected)
         .accessibilityHint(off ? Text("Shows it in the chart") : Text("Hides it in the chart"))
-      }
+      } }
       if let average = plot.average {
         HStack(spacing: 7) {
           DashMark().stroke(Palette.ink.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [2.6, 2]))
@@ -299,7 +300,8 @@ struct UsagePlotView: View {
   private var text: CGFloat { min(scaledText, 17) }
   private var gutter: CGFloat { 36 * max(1, text / 11) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Read here rather than while drawing, so a change of unit redraws the axis.
     let unit = TokenUnitStore.shared.unit
     Canvas { context, size in draw(context, size, unit) }

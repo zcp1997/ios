@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 /// A project file's text as the editor held it and had not saved, with the version of the file the
 /// edits started from, so saving them over a newer one is still a conflict.

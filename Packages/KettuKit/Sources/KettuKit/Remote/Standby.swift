@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import os
 
 /// A transport whose reader can let go of it without losing what is on its way, so a connection

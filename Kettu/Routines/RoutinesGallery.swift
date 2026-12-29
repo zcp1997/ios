@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// Three computers on fixtures for Routines, for what a test host cannot make: a run waiting on a
   /// command, one at work, routines paused near and at a plan limit, a failure nobody saw, a queued

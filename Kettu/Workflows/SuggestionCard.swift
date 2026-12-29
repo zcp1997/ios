@@ -115,7 +115,8 @@ struct SuggestionCard: View {
   private var agent: String { host.harnessName(card.agentId) }
   private var save: Bool { card.purpose == .save }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch card.answer {
       case .started(let taskId, _): started(taskId)
@@ -260,10 +261,10 @@ struct SuggestionCard: View {
 
   /// The tools it needs that are not yet kept and on, with what each still needs.
   @ViewBuilder private var tools: some View {
-    ForEach(card.tools, id: \.ref) { tool in
+    ForEach(card.tools, id: \.ref) { tool in WithPerceptionTracking {
       let state = cards.state(of: tool)
       if state != .ready { toolRow(tool, state: state) }
-    }
+    } }
   }
 
   private func toolRow(_ tool: KettuKit.WorkflowSuggestion.Tool, state: SuggestedToolState) -> some View {
@@ -415,10 +416,11 @@ struct SuggestionCard: View {
 private struct SuggestionProgress: View {
   let items: [KettuKit.WorkflowSuggestion.Progress]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let stopped = items.firstIndex { $0.state == .failed }
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(items.enumerated()), id: \.offset) { index, progress in
+      ForEach(Array(items.enumerated()), id: \.offset) { index, progress in WithPerceptionTracking {
         if let text = SuggestionText.progress(progress.item) {
           HStack(alignment: .firstTextBaseline, spacing: 9) {
             mark(progress.state)
@@ -445,7 +447,7 @@ private struct SuggestionProgress: View {
           .threadFont(14.5, relativeTo: .subheadline)
           .padding(.vertical, 5)
         }
-      }
+      } }
     }
     .padding(.top, 7)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -492,7 +494,8 @@ struct SuggestionAnswers: View {
     return card.tools.filter { cards.state(of: $0).blocks }.map(\.title)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if let error {
         Text(verbatim: error).font(Typography.scaled(13, relativeTo: .footnote)).foregroundStyle(Palette.dangerStrong)
@@ -584,7 +587,8 @@ struct SuggestionDock: View {
   let cards: SuggestionCards
   let replyInstead: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let starting = card.answer.isStarting
     AnswerDock(waiting: !starting) {
       DockHead(icon: .flow) {
@@ -632,7 +636,8 @@ private struct SuggestionDetails: View {
 
   private var agent: String { model.host.harnessName(card.agentId) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Details"))
       VStack(alignment: .leading, spacing: 0) {
@@ -706,7 +711,7 @@ private struct SuggestionDetails: View {
       .padding(.bottom, 16)
     }
     .drawerHeight(.fit, fill: Palette.card)
-    .sheet(isPresented: $file) { SuggestionFileSheet(host: model.host, card: card) }
+    .sheet(isPresented: $file) { WithPerceptionTracking { SuggestionFileSheet(host: model.host, card: card) } }
   }
 
   private func row<Content: View>(_ label: Text, @ViewBuilder content: () -> Content) -> some View {
@@ -739,7 +744,7 @@ private struct SuggestionDetails: View {
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 0.5) }
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         HStack(spacing: 10) {
           Text(index + 1, format: .number)
             .font(Typography.scaled(12.5, relativeTo: .caption))
@@ -777,7 +782,7 @@ private struct SuggestionDetails: View {
         .padding(.horizontal, 4)
         .frame(minHeight: 36)
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
   }
 
@@ -806,7 +811,8 @@ private struct SuggestionFileSheet: View {
   @State private var text: String?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Group {
         if let text {

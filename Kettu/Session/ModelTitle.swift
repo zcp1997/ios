@@ -171,7 +171,8 @@ struct ModelName: View {
   var quiet = Palette.ink3
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let origin = model.origin, typeSize.isAccessibilitySize {
       Text("\(Text(verbatim: origin.words).foregroundStyle(quiet)) \(name(whole: true))")
     } else {
@@ -197,7 +198,8 @@ struct OriginLead<Name: View>: View {
   /// The least a cut word keeps, which is three or four letters.
   private static var least: CGFloat { 34 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let origin, !origin.words.isEmpty {
       let nearest = origin.upstream.isEmpty ? origin.source : origin.upstream
       ViewThatFits(in: .horizontal) {

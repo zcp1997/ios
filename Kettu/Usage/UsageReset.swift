@@ -23,7 +23,8 @@ struct UsageResetDrawer: View {
   private var credits: [PlanResets.Credit] { resets?.each ?? [] }
   private var host: HostModel? { resets.flatMap { app.host($0.hostId) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       UsageDrawerHead(title: Text("Use a reset?")) { EmptyView() }
       VStack(alignment: .leading, spacing: 0) {
@@ -32,7 +33,7 @@ struct UsageResetDrawer: View {
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 4).padding(.bottom, 14)
         VStack(spacing: 0) {
-          ForEach(Array(credits.enumerated()), id: \.element.id) { index, credit in row(credit, index) }
+          ForEach(Array(credits.enumerated()), id: \.element.id) { index, credit in WithPerceptionTracking { row(credit, index) } }
         }
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         if let failure {

@@ -43,7 +43,8 @@ struct StepPickLabel: View {
   let host: HostModel
   var chevron = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       switch who {
       case .auto:
@@ -78,7 +79,8 @@ struct StepPickLabel: View {
 struct PaceControl: View {
   @Binding var pace: Pace
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Segmented(selection: $pace, options: Array(Pace.allCases), small: true) { Text(verbatim: $0.name) }
       .accessibilityLabel("Pace")
   }
@@ -124,12 +126,13 @@ struct StepRows: View {
   var firstFixed = false
   let choose: (WorkflowStep, Int) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 40) }
         row(step, index: index)
-      }
+      } }
     }
   }
 
@@ -212,9 +215,10 @@ struct WhoChain: View {
   let taskPins: [String: StepPick]
   let firstAgentId: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     WrapLayout(spacing: 5, lineSpacing: 7) {
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         HStack(spacing: 5) {
           if index > 0 {
             Image(icon: .arrowRight).font(Typography.icon(11.5)).foregroundStyle(.tertiary)
@@ -224,7 +228,7 @@ struct WhoChain: View {
             Text(verbatim: workflow.shownName(step.id)).foregroundStyle(Palette.ink)
           }
         }
-      }
+      } }
     }
     .font(.system(size: 14))
   }

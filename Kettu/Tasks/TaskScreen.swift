@@ -48,7 +48,8 @@ struct TaskScreen: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let view = model.view {
         page(view)
@@ -104,7 +105,7 @@ struct TaskScreen: View {
     }
     .overlay(alignment: .topTrailing) {
       if menu == .panel {
-        GeometryReader { geometry in
+        GeometryReader { geometry in WithPerceptionTracking {
           let maxHeight = FloatingMenuLayout.maxHeightBelow(
             containerHeight: geometry.size.height,
             topOffset: 2
@@ -113,16 +114,16 @@ struct TaskScreen: View {
             .padding(.trailing, 14)
             .padding(.top, 2)
             .frame(maxWidth: .infinity, alignment: .topTrailing)
-        }
+        } }
         .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
       }
     }
-    .navigationDestination(item: $panel) { item in
+    .navigationDestination(item: $panel) { item in WithPerceptionTracking {
       TaskPanelPage(panel: item, model: model, session: stepSession)
-    }
-    .navigationDestination(item: $stepOpened) { opened in
+    } }
+    .navigationDestination(item: $stepOpened) { opened in WithPerceptionTracking {
       SessionScreen(model: host.session(opened.id)).environment(\.taskBelow, model.taskId)
-    }
+    } }
     .onChange(of: panel) { _, next in if next != nil { menu = nil } }
     .onChange(of: stepOpened) { _, next in if next != nil { menu = nil } }
     .onAppear { onScreen = true }
@@ -437,7 +438,7 @@ struct TaskScreen: View {
 
   private func panelMenu(maxHeight: CGFloat?) -> some View {
     MenuCard(maxHeight: maxHeight) {
-      ForEach(TaskPanel.allCases) { item in
+      ForEach(TaskPanel.allCases) { item in WithPerceptionTracking {
         MenuButton(title: Text(item.title)) {
           menu = nil
           panel = item
@@ -448,7 +449,7 @@ struct TaskScreen: View {
           panelValue(item)
         }
         .disabled(item != .documents && stepSession == nil)
-      }
+      } }
     }
     .frame(width: 252)
   }
@@ -490,7 +491,8 @@ private enum TaskBarMenu {
 private struct TaskViewSwitch: View {
   @Binding var chart: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Segmented(selection: $chart, options: [false, true], glass: true) { chart in
       chart
         ? Text("\(Image(icon: .flowchart)) \(Text("Flowchart"))") : Text("\(Image(icon: .list)) \(Text("Timeline"))")
@@ -511,7 +513,8 @@ private struct TaskComposer: View {
   private var connected: Bool { model.host.state.isConnected }
   private var canSend: Bool { connected && !sending && draft.noteValue != nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ComposerTray(dimmed: !connected) {
       VStack(alignment: .leading, spacing: 8) {
         Group {
@@ -577,7 +580,8 @@ private struct TaskEndedBar: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let done = view.status == .done
     HStack(spacing: 8) {
       Image(icon: done ? .checkCircle : .stopCircle).font(Typography.icon(18))

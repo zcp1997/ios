@@ -10,7 +10,8 @@ struct McpChangeCard: View {
   @Environment(\.answersInDock) private var answersInDock
   @State private var busy: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 9) {
         Image(icon: .mcp).font(Typography.icon(19)).foregroundStyle(Palette.ink2).padding(.top, 2)
@@ -80,7 +81,8 @@ struct McpChangeLine: View {
   @State private var open = false
   @State private var undoing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
         Image(icon: mark.icon).font(Typography.icon(14)).foregroundStyle(mark.color)
@@ -137,9 +139,9 @@ struct McpChangeLine: View {
       .frame(minHeight: 24)
       if open {
         VStack(alignment: .leading, spacing: 5) {
-          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in
+          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
             row(item).threadFont(13.5, relativeTo: .footnote).foregroundStyle(Palette.threadText)
-          }
+          } }
         }
         .padding(.horizontal, 12)
         .padding(.top, 9)

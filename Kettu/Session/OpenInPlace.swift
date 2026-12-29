@@ -37,11 +37,11 @@ extension EnvironmentValues {
 }
 
 /// The way of a row of the thread to a new height.
-@Observable
+@Perceptible
 private final class RowGlide {
   /// One further each time the row opens or closes. The animation runs from where it is to here.
   private(set) var goal = 0.0
-  @ObservationIgnored let height = RowHeight()
+  @PerceptionIgnored let height = RowHeight()
 
   func start() {
     height.start()
@@ -75,7 +75,8 @@ private struct OpensInPlace: ViewModifier {
   @State private var row = RowGlide()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     GlideLayout(place: row.goal, goal: row.goal, height: row.height) {
       // What comes in is where it belongs from its first frame, and not on its own way there.
       content.geometryGroup()

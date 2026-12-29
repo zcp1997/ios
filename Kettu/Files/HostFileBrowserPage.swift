@@ -44,7 +44,8 @@ struct HostFileBrowserPage: View {
     return entries.filter { $0.name.lowercased().contains(needle) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       LazyVStack(spacing: 0) {
         SearchField(prompt: Text("Filter this folder"), text: $query)
@@ -66,7 +67,7 @@ struct HostFileBrowserPage: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
         } else {
-          ForEach(filteredEntries) { row($0) }
+          ForEach(filteredEntries) { WithPerceptionTracking(content: row($0) ) }
           if truncated {
             Text("Only the first \(entries.count) items are shown.")
               .font(Typography.facts)
@@ -113,7 +114,7 @@ struct HostFileBrowserPage: View {
       cleanupTemp()
     }
     .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { send($0) }
-    .sheet(item: $previewItem) { item in
+    .sheet(item: $previewItem) { item in WithPerceptionTracking {
       NavigationStack {
         QuickLookPreview(url: item.url)
           .ignoresSafeArea(edges: .bottom)
@@ -130,17 +131,17 @@ struct HostFileBrowserPage: View {
             }
           }
       }
-    }
-    .sheet(item: $shareItem) { item in
+    } }
+    .sheet(item: $shareItem) { item in WithPerceptionTracking {
       ActivityShareSheet(url: item.url)
-    }
-    .sheet(item: $editingEntry) { entry in
+    } }
+    .sheet(item: $editingEntry) { entry in WithPerceptionTracking {
       NavigationStack {
         HostFsTextEditorPage(host: host, entry: entry) {
           Task { await reload() }
         }
       }
-    }
+    } }
     .alert("New folder", isPresented: $newFolderPrompt) {
       TextField("Folder name", text: $newFolderName)
         .textInputAutocapitalization(.never)
@@ -211,10 +212,10 @@ struct HostFileBrowserPage: View {
   }
 
   private func crumbTrail(_ steps: [(name: String, path: String)]) -> some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal) {
         HStack(spacing: 6) {
-          ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+          ForEach(Array(steps.enumerated()), id: \.offset) { index, step in WithPerceptionTracking {
             if index > 0 {
               Image(icon: .chevronRight).font(Typography.icon(12, .semibold)).foregroundStyle(Palette.faint)
             }
@@ -229,14 +230,14 @@ struct HostFileBrowserPage: View {
             }
             .buttonStyle(.plain)
             .id(index)
-          }
+          } }
         }
         .font(Typography.scaled(14, relativeTo: .footnote))
       }
       .scrollIndicators(.hidden)
       .contentMargins(.horizontal, 20, for: .scrollContent)
       .onChange(of: currentPath, initial: true) { proxy.scrollTo(steps.count - 1, anchor: .trailing) }
-    }
+    } }
   }
 
   private var steps: [(name: String, path: String)] {
@@ -636,7 +637,8 @@ private struct HostFsTextEditorPage: View {
 
   private var isDirty: Bool { editable && text != originalText }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if loading {
         ProgressView()

@@ -1,11 +1,11 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// Shared state for iPad's 3rd column (Workbench / Bot panel / Inbox detail).
 /// Exposed via `@Environment(\.tabletWorkbench)` so Session screens and Workstream 3's Workbench
 /// grid plug straight into Column 3 without modifying `MainView.swift`.
-@Observable
+@Perceptible
 @MainActor
 final class TabletWorkbenchState {
   var isOpen = false {
@@ -20,7 +20,7 @@ final class TabletWorkbenchState {
   private(set) var canDock = false
   /// Opening and closing Column 3 leaves the page's width as it is, so it moves in and out instead
   /// of appearing in one step.
-  @ObservationIgnored var slides = true
+  @PerceptionIgnored var slides = true
   /// Whether Column 3 is currently docked beside Column 2 rather than presented as a floating card.
   /// Computed synchronously from `canDock && isOpen` so detail-pane toolbars never suffer a
   /// second-frame invalidation from a deferred `.onChange` mutation.
@@ -198,7 +198,8 @@ struct TabletWorkbenchHost<Content: View>: View {
   let gridBuilder: TabletWorkbenchGridBuilder
   @ViewBuilder let content: () -> Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content()
       .environment(\.tabletWorkbenchGridBuilder, gridBuilder)
   }
@@ -227,7 +228,8 @@ struct TabletWorkbenchToggleButton: View {
   let hasAttention: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       Image(icon: .panel)
         .font(Typography.icon(17))
@@ -268,7 +270,7 @@ private nonisolated struct WorkbenchCardShape: Shape {
 /// - For Inbox: `InboxDetailPage` side-by-side with the inbox list.
 struct TabletWorkbenchColumn: View {
   let context: TabletColumn3Context
-  @Bindable var state: TabletWorkbenchState
+  @Perception.Bindable var state: TabletWorkbenchState
   var floating = false
   @Environment(AppModel.self) private var app
   @Environment(\.tabletWorkbenchGridBuilder) private var customGridBuilder
@@ -285,7 +287,8 @@ struct TabletWorkbenchColumn: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let content = VStack(spacing: 0) {
       if !usesPanelNavigationBar {
         header
@@ -444,7 +447,7 @@ struct TabletWorkbenchColumn: View {
             host: host, botId: botId, chatSessionId: state.botChat?.session(hostId: hostId, botId: botId),
             close: { state.close() }
           )
-          .navigationDestination(for: AppRoute.self) { RouteView(route: $0) }
+          .navigationDestination(for: AppRoute.self) { WithPerceptionTracking(content: RouteView(route: $0) ) }
         }
         .environment(\.openBotPage) { state.appendBotPage($0, for: owner) }
         // Another chat of the Bot took the place of the one these terminals belong to.
@@ -523,7 +526,8 @@ private struct DefaultWorkbenchGrid: View {
     ]
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
         LazyVGrid(
@@ -534,7 +538,7 @@ private struct DefaultWorkbenchGrid: View {
           ],
           spacing: 10
         ) {
-          ForEach(tiles) { tile in
+          ForEach(tiles) { tile in WithPerceptionTracking {
             Button {
               onOpen(tile.panel)
             } label: {
@@ -570,7 +574,7 @@ private struct DefaultWorkbenchGrid: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-          }
+          } }
         }
 
         VStack(spacing: 0) {

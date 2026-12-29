@@ -11,7 +11,8 @@ struct PromptCacheClock<Content: View>: View {
   @ViewBuilder let content: (Double) -> Content
   @State private var now = Date.now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content(clock.hostMs(now))
       .task(id: CacheWait(expiry: expiry, offset: clock.offset)) {
         now = .now
@@ -50,7 +51,8 @@ struct CacheTrayIndicator: View {
     return snapshot.drop != nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if Self.showsAlert(snapshot: snapshot, running: running, nowMs: nowMs) {
       let expiry = snapshot.reportedExpiry
       let phase = expiry?.phase(now: nowMs)
@@ -132,7 +134,8 @@ struct CacheNoticeRow: View {
   var disable: (() -> Void)?
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       line(detail(short: false), disable: disable)
       line(detail(short: true), disable: disable)
@@ -278,7 +281,8 @@ struct ComposerPop: View {
   let text: Text
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 10) {
       Image(icon: icon).font(Typography.icon(17)).foregroundStyle(tint).padding(.top, 1)
       VStack(alignment: .leading, spacing: 2) {
@@ -313,7 +317,8 @@ struct FailurePop: View {
   let failure: ActionFailure
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ComposerPop(
       icon: .alert, tint: failure.unsure ? Palette.att : Palette.dangerStrong,
       title: failure.unsure ? Text("Not sure it arrived") : failure.notSent ? Text("Message not sent") : nil,

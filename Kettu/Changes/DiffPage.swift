@@ -18,7 +18,8 @@ struct DiffPage: View {
   private var index: Int? { changes.files.firstIndex { $0.path == path } }
   private var file: ChangedFile? { index.map { changes.files[$0] } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
         summary
@@ -96,7 +97,8 @@ struct CommitDiffPage: View {
     self.path = path
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let first = changes.files.first {
         DiffPage(changes: changes, path: changes.files.first { $0.path == path }?.path ?? first.path)
@@ -122,7 +124,8 @@ private struct DiffBody: View {
   let changes: DiffSet
   let file: ChangedFile
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch changes.diffs[file.path] {
     case .ready(let document):
       UnifiedDiffRows(document: document, revealed: changes.revealed[file.path] ?? []) {
@@ -176,8 +179,9 @@ struct UnifiedDiffRows: View {
     }
   }
 
-  var body: some View {
-    ForEach(rows) { view($0) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(rows) { WithPerceptionTracking(content: view($0) ) }
   }
 
   private var rows: [Row] {
@@ -271,7 +275,8 @@ private struct DiffLineRow: View {
 
   private var color: Color { line.kind == .added ? Palette.ghOpen : Palette.ghClosed }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let codeTraits = TextSizeChoice.effectiveTraits(codeTextSize)
     let scale = Self.numScale(codeTraits: codeTraits)

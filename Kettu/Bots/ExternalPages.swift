@@ -34,7 +34,8 @@ struct ExternalPictureSection: View {
   let bot: BotView
   let account: ExternalBotAccount
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       HStack(spacing: 16) {
         Text("Color").foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
@@ -70,7 +71,8 @@ struct ExternalConnectionPage: View {
   private var provider: ExternalProvider { account.provider }
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let state = BotDisplay.accountState(bot)
     Form {
       Section("Account") {
@@ -193,7 +195,8 @@ struct ExternalOthersPage: View {
   private var collab: BotCollab { bot.collab ?? .standard }
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let allowed = account.handoffAllowed ?? []
     let service = account.provider == .dots ? account.provider.appName : account.provider.name
     Form {
@@ -221,7 +224,7 @@ struct ExternalOthersPage: View {
       }
       if !allowed.isEmpty {
         Section {
-          ForEach(allowed, id: \.botId) { row($0) }
+          ForEach(allowed, id: \.botId) { WithPerceptionTracking(content: row($0) ) }
         } header: {
           Text("Allowed without asking")
         } footer: {
@@ -266,7 +269,8 @@ struct ExternalLifecyclePage: View {
   @Environment(AppModel.self) private var app
   @State private var leaving = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         Toggle(isOn: Binding(get: { bot.paused }, set: { host.setBotPaused(bot.id, paused: $0) })) {
@@ -312,7 +316,8 @@ struct ExternalDisconnectDrawer: View {
 
   private var chats: Int { bot.allChats.count { $0.sessionId != nil } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Disconnect \(bot.name)?"))
       VStack(alignment: .leading, spacing: 4) {
@@ -372,18 +377,19 @@ struct ExternalJobsView: View {
 
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let jobs = BotDisplay.externalJobs(bot)
     let running = jobs.filter { $0.status == .running }
     let over = jobs.filter { $0.status != .running }
     List {
       if !running.isEmpty {
         BotListHeader(title: Text("Working"), count: running.count)
-        ForEach(running) { row($0) }
+        ForEach(running) { WithPerceptionTracking(content: row($0) ) }
       }
       if !over.isEmpty {
         BotListHeader(title: Text("Handed back"), count: over.count)
-        ForEach(over) { row($0) }
+        ForEach(over) { WithPerceptionTracking(content: row($0) ) }
       }
       if jobs.isEmpty {
         BotDetailEmptyStage(

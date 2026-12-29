@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import os
 
 // Independent client Data Lane (`Noise_IK` + `hello.role = "data"` + `StreamMux`) with strict

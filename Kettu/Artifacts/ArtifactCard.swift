@@ -22,7 +22,8 @@ struct ArtifactCard: View {
 
   private var agentId: String? { host.summary(artifact.sessionId)?.agentId }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       Text(artifact.title)
@@ -85,7 +86,8 @@ struct ArtifactCard: View {
 private struct ArtifactSelectionBadge: View {
   let selected: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       if selected {
         Circle()
@@ -114,9 +116,10 @@ struct ArtifactCardPanel: View {
   var tag: LocalizedStringResource?
   private static let height: CGFloat = 112
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let kind = artifact.kind
-    GeometryReader { geometry in
+    GeometryReader { geometry in WithPerceptionTracking {
       let width = geometry.size.width
       ZStack(alignment: .top) {
         // 用 RadialGradient 替代每张卡片的高开销 Ellipse().blur(radius: 22)，保留柔和底晕且消除 GPU 离屏模糊。
@@ -142,7 +145,7 @@ struct ArtifactCardPanel: View {
         }
       }
       .frame(width: width, height: Self.height, alignment: .top)
-    }
+    } }
     .frame(height: Self.height)
     .background(Palette.subtle)
     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -171,7 +174,8 @@ struct ArtifactCardPanel: View {
 
 /// The tag on the panel of an artifact an agent is writing now (`.art-w`).
 struct ArtifactWritingTag: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       DotMatrix(phase: .write, size: 9)
       Text("Writing…").font(Typography.scaled(11.5, .medium, relativeTo: .caption2)).foregroundStyle(Palette.att)
@@ -191,12 +195,13 @@ struct ArtifactSketch: View {
   /// The sketch's own measure, 16 by 10.
   private static let width: CGFloat = 96
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       lines
         .frame(width: Self.width, height: Self.width * 10 / 16, alignment: .topLeading)
         .scaleEffect(geometry.size.width / Self.width, anchor: .topLeading)
-    }
+    } }
     .accessibilityHidden(true)
   }
 
@@ -210,7 +215,7 @@ struct ArtifactSketch: View {
     case .web, .canvas:
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 2) {
-          ForEach(0..<3, id: \.self) { _ in Circle().fill(line).frame(width: 3, height: 3) }
+          ForEach(0..<3, id: \.self) { _ in WithPerceptionTracking { Circle().fill(line).frame(width: 3, height: 3) } }
         }
         bar(30, tint, height: 3.5)
         HStack(spacing: 4) {
@@ -240,9 +245,9 @@ struct ArtifactSketch: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         HStack(alignment: .bottom, spacing: 3) {
-          ForEach(Array([12, 20, 15, 27].enumerated()), id: \.offset) { _, height in
+          ForEach(Array([12, 20, 15, 27].enumerated()), id: \.offset) { _, height in WithPerceptionTracking {
             RoundedRectangle(cornerRadius: 1.5).fill(tint.opacity(0.75)).frame(width: 5, height: CGFloat(height))
-          }
+          } }
         }
       }
       .padding(7)
@@ -253,13 +258,13 @@ struct ArtifactSketch: View {
           bar(14, tint, height: 3.5)
           bar(14, tint, height: 3.5)
         }
-        ForEach(0..<4, id: \.self) { _ in
+        ForEach(0..<4, id: \.self) { _ in WithPerceptionTracking {
           HStack(spacing: 3) {
             bar(16)
             bar(14)
             bar(14)
           }
-        }
+        } }
       }
       .padding(7)
     }
@@ -271,7 +276,8 @@ struct ArtifactSketch: View {
 struct ArtifactLoading: View {
   let kind: ArtifactKind
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ArtifactSketch(kind: kind).lightBand().accessibilityHidden(true)
   }
 }
@@ -284,7 +290,8 @@ struct ArtifactSheetLoading: View {
   private let line = Color(light: 0x000000, 0.09, dark: 0xFFFFFF, 0.12)
   private let strong = Color(light: 0x000000, 0.16, dark: 0xFFFFFF, 0.2)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if board {
         HStack(alignment: .top, spacing: 8) {
@@ -298,7 +305,7 @@ struct ArtifactSheetLoading: View {
         VStack(alignment: .leading, spacing: 5) {
           switch kind {
           case .web, .canvas:
-            HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in Circle().fill(strong).frame(width: 4, height: 4) } }
+            HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in WithPerceptionTracking { Circle().fill(strong).frame(width: 4, height: 4) } } }
               .padding(.bottom, 2)
             bar(.head)
             bar(.block(26))
@@ -306,22 +313,22 @@ struct ArtifactSheetLoading: View {
             bar(.short)
             bar(.line)
           case .document:
-            ForEach(Array([Bar.head, .line, .line, .short, .line, .line, .short, .line].enumerated()), id: \.offset) {
+            ForEach(Array([Bar.head, .line, .line, .short, .line, .line, .short, .line].enumerated()), id: \.offset) { WithPerceptionTracking(content:
               bar($0.element)
-            }
+            ) }
           case .slides:
             bar(.head)
             bar(.short)
             columns.padding(.top, 3)
           case .sheet:
             bar(.head)
-            ForEach(0..<4, id: \.self) { _ in
+            ForEach(0..<4, id: \.self) { _ in WithPerceptionTracking {
               HStack(spacing: 4) {
                 bar(.line)
                 bar(.line)
                 bar(.line)
               }
-            }
+            } }
           }
         }
         .padding(.vertical, 10)
@@ -354,25 +361,25 @@ struct ArtifactSheetLoading: View {
 
   private var columns: some View {
     HStack(alignment: .bottom, spacing: 5) {
-      ForEach(Array([0.4, 0.7, 0.55, 1, 0.62].enumerated()), id: \.offset) { index, share in
+      ForEach(Array([0.4, 0.7, 0.55, 1, 0.62].enumerated()), id: \.offset) { index, share in WithPerceptionTracking {
         UnevenRoundedRectangle(topLeadingRadius: 2, topTrailingRadius: 2)
           .fill(kind.color.opacity(index == 3 ? 0.8 : 0.5))
           .frame(height: 34 * share)
-      }
+      } }
     }
     .frame(height: 34, alignment: .bottom)
   }
 
   private func frame(_ bars: [Bar]) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
+      ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in WithPerceptionTracking {
         switch bar {
         case .head: Capsule().fill(kind.color.opacity(0.75)).frame(height: 4).padding(.trailing, 8)
         case .block(let height):
           RoundedRectangle(cornerRadius: 3, style: .continuous).fill(kind.tint).frame(height: height)
         case .line, .short: Capsule().fill(line).frame(height: 3)
         }
-      }
+      } }
     }
     .padding(.vertical, 7)
     .padding(.horizontal, 6)
@@ -396,7 +403,8 @@ private struct LightBand: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   private static let period = 1.5
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .overlay {
         if !reduceMotion {
@@ -438,7 +446,8 @@ struct ArtifactThumbnail: View {
   private var dark: Bool { scheme == .dark }
   private var key: String { ArtifactThumbnails.key(hostId: host.id, artifact, dark: dark) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       if artifact.isCanvas { ground } else { Palette.artifactPage }
       switch thumbnails.made[key] {
@@ -498,14 +507,14 @@ struct ArtifactThumbnail: View {
 
   /// A canvas's image draws its pages on a clear ground; each page takes its edge over it.
   private var pageEdges: some View {
-    GeometryReader { geometry in
-      ForEach(Array((thumbnails.pages[key] ?? []).enumerated()), id: \.offset) { _, box in
+    GeometryReader { geometry in WithPerceptionTracking {
+      ForEach(Array((thumbnails.pages[key] ?? []).enumerated()), id: \.offset) { _, box in WithPerceptionTracking {
         RoundedRectangle(cornerRadius: 3, style: .continuous)
           .strokeBorder(Palette.line, lineWidth: 0.5)
           .frame(width: box.width * geometry.size.width, height: box.height * geometry.size.height)
           .position(
             x: (box.left + box.width / 2) * geometry.size.width, y: (box.top + box.height / 2) * geometry.size.height)
-      }
-    }
+      } }
+    } }
   }
 }

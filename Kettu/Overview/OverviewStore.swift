@@ -1,6 +1,6 @@
 import Foundation
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
@@ -165,7 +165,7 @@ struct OverviewProjectGroup: Identifiable {
 }
 
 /// Central reactive state & host-action coordinator for the Overview / Inbox tab.
-@Observable
+@Perceptible
 @MainActor
 final class OverviewStore {
   /// Remembered active side (`Overview` vs `Inbox`), defaulting to `.overview` on first open.
@@ -211,11 +211,11 @@ final class OverviewStore {
   /// currently sending to the host. Keyed by `"\(hostId)/\(taskId)/\(roundId)"`.
   var pendingWorkflowAnswers: [String: DeferredWorkflowAnswerCoordinator.PendingEntry] = [:]
 
-  @ObservationIgnored private let defaults = UserDefaults.standard
-  @ObservationIgnored private let deferredAnswers = DeferredWorkflowAnswerCoordinator()
-  @ObservationIgnored private var pendingToastIds: [String: UUID] = [:]
-  @ObservationIgnored private weak var toastApp: AppModel?
-  @ObservationIgnored private var flushBackgroundTask: UIBackgroundTaskIdentifier = .invalid
+  @PerceptionIgnored private let defaults = UserDefaults.standard
+  @PerceptionIgnored private let deferredAnswers = DeferredWorkflowAnswerCoordinator()
+  @PerceptionIgnored private var pendingToastIds: [String: UUID] = [:]
+  @PerceptionIgnored private weak var toastApp: AppModel?
+  @PerceptionIgnored private var flushBackgroundTask: UIBackgroundTaskIdentifier = .invalid
 
   init() {
     deferredAnswers.onChange = { [weak self] in

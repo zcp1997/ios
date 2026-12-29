@@ -16,7 +16,8 @@ struct HostTerminalPage: View {
     ready ? TerminalStart.folder(home: home, projects: host.projects, keeping: folder) : nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     TerminalPage(host: host, cwd: start, whole: true, home: home, noProject: ready && start == nil)
       .onChange(of: start, initial: true) { folder = start }
       .task(id: host.state.isConnected) {
@@ -77,7 +78,8 @@ struct TerminalPage: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let model {
         content(model)
@@ -323,10 +325,10 @@ struct TerminalPage: View {
   }
 
   private func tabs(_ model: TerminalsModel, list: [TerminalInfo], shown: TerminalInfo?) -> some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal) {
         HStack(spacing: 6) {
-          ForEach(list) { info in
+          ForEach(list) { info in WithPerceptionTracking {
             TerminalTab(
               agentId: info.owner?.agentId,
               name: model.name(info), exitCode: info.exitCode, stale: model.stale.contains(info.id),
@@ -337,7 +339,7 @@ struct TerminalPage: View {
             }
             .id(info.id)
             .contextMenu { terminalActions(info, model) }
-          }
+          } }
         }
       }
       .scrollIndicators(.hidden)
@@ -346,7 +348,7 @@ struct TerminalPage: View {
       .onChange(of: shown?.id) { _, id in
         if let id { withAnimation { proxy.scrollTo(id) } }
       }
-    }
+    } }
   }
 
   @ViewBuilder private func endedBar(_ model: TerminalsModel, _ info: TerminalInfo) -> some View {
@@ -574,7 +576,8 @@ private struct TerminalTab: View {
   let selected: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 6) {
         if let agentId { AgentMark(agentId, size: 13) }

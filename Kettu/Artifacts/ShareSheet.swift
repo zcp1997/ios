@@ -31,7 +31,8 @@ struct ShareSheet: View {
       + (status?.cloudflare == nil ? [] : [.cloudflare])
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Share"))
       VStack(alignment: .leading, spacing: 0) {
@@ -127,7 +128,7 @@ struct ShareSheet: View {
   /// Who can open a page on Kettu (`.opts`), one card per level with what it means.
   private func levels(_ selected: ShareAccess, pick: @escaping (ShareAccess) -> Void) -> some View {
     VStack(spacing: 8) {
-      ForEach([ShareAccess.private, .code, .public], id: \.self) { level in
+      ForEach([ShareAccess.private, .code, .public], id: \.self) { level in WithPerceptionTracking {
         let on = level == selected
         Button {
           guard !on else { return }
@@ -155,7 +156,7 @@ struct ShareSheet: View {
         }
         .buttonStyle(OptionStyle(selected: on))
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
   }
 
@@ -394,7 +395,7 @@ struct ShareSheet: View {
     let used = Int64(storage.used).formatted(.byteCount(style: .file))
     let limit = Int64(storage.limit).formatted(.byteCount(style: .file))
     return VStack(alignment: .leading, spacing: 7) {
-      GeometryReader { geometry in
+      GeometryReader { geometry in WithPerceptionTracking {
         let width = GeometrySafety.nonNegativeFinite(geometry.size.width)
         let ratio =
           storage.limit > 0 && storage.used.isFinite && storage.limit.isFinite
@@ -404,7 +405,7 @@ struct ShareSheet: View {
             Capsule().fill(Palette.limitOk)
               .frame(width: min(width, max(4, width * CGFloat(ratio))))
           }
-      }
+      } }
       .frame(height: 4)
       .accessibilityHidden(true)
       Text("\(used) of \(limit) cloud storage used")

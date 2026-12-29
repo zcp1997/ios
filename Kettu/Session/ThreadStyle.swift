@@ -22,7 +22,8 @@ private struct ScaledSystemFont: ViewModifier {
     _size = ScaledMetric(wrappedValue: size, relativeTo: style)
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.font(.system(size: size, weight: weight))
   }
 }
@@ -31,7 +32,8 @@ private struct ScaledSystemFont: ViewModifier {
 struct BlurRise: ViewModifier {
   let hidden: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .opacity(hidden ? 0 : 1)
       .blur(radius: hidden ? 4 : 0)

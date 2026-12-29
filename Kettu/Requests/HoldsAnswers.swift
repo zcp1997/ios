@@ -56,7 +56,8 @@ private struct HoldsAnswersWhileOpening: ViewModifier {
   @Environment(\.answersAreHeld) private var answersAreHeld
   @State private var isOpen = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .disabled(!isOpen && (always || !answersAreHeld))
       .task {
@@ -101,7 +102,8 @@ struct HoldsAnswers: ViewModifier {
       inUse: place.map { $0.live || $0.writing } ?? false)
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let shown = shown
     let held = (page == shown.page ? pause : AnswerPause()).holds(id, chosen: chosen, answeredHere: answeredHere)
     content

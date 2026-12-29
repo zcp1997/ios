@@ -27,7 +27,8 @@ struct BotTasksView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let current = BotTaskSections.build(from: host.requests(forBot: bot.id))
     let replies = bot.channelReplies ?? []
     let grantAsks = BotDisplay.looseAsks(bot, waiting: current.needsYou)
@@ -40,26 +41,26 @@ struct BotTasksView: View {
     List {
       if waiting > 0 {
         BotListHeader(title: Text("Waiting for you"), count: waiting, warm: true)
-        ForEach(grantAsks) { grantCard($0) }
-        ForEach(replies) { replyCard($0) }
-        ForEach(current.needsYou) { waitingCard($0) }
+        ForEach(grantAsks) { WithPerceptionTracking(content: grantCard($0) ) }
+        ForEach(replies) { WithPerceptionTracking(content: replyCard($0) ) }
+        ForEach(current.needsYou) { WithPerceptionTracking(content: waitingCard($0) ) }
       }
       if working > 0 {
         BotListHeader(title: Text("Working"), count: working)
-        ForEach(current.running) { workingRow($0) }
-        ForEach(handoffs) { handoffRow($0) }
+        ForEach(current.running) { WithPerceptionTracking(content: workingRow($0) ) }
+        ForEach(handoffs) { WithPerceptionTracking(content: handoffRow($0) ) }
       }
       if !current.queued.isEmpty {
         BotListHeader(title: Text("Queued"), count: current.queued.count)
-        ForEach(current.queued) { queuedRow($0, first: $0.id == current.queued.first?.id) }
+        ForEach(current.queued) { WithPerceptionTracking(content: queuedRow($0, first: $0.id == current.queued.first?.id) ) }
       }
       if !current.waitingHost.isEmpty {
         BotListHeader(title: Text("Waiting for a computer"), count: current.waitingHost.count)
-        ForEach(current.waitingHost) { offlineRow($0) }
+        ForEach(current.waitingHost) { WithPerceptionTracking(content: offlineRow($0) ) }
       }
       if !current.todayDone.isEmpty {
         BotListHeader(title: Text("Today"), count: current.todayDone.count) { allDone(current.weekCount) }
-        ForEach(current.todayDone) { doneRow($0) }
+        ForEach(current.todayDone) { WithPerceptionTracking(content: doneRow($0) ) }
       }
       if live == 0 {
         BotDetailEmptyStage(
@@ -195,10 +196,10 @@ struct BotTasksView: View {
       all.filter { $0.role == .decline } + all.filter { $0.role == .main }
       + all.filter { $0.role != .decline && $0.role != .main }
     BotChipFlow(spacing: 8) {
-      ForEach(order) { answer in
+      ForEach(order) { answer in WithPerceptionTracking {
         Button(action: answer.action) { answer.title }
           .buttonStyle(BotAnswerStyle(role: answer.role))
-      }
+      } }
       if !allows {
         Button("Review", action: review).buttonStyle(.secondary(.small))
       }
@@ -579,7 +580,8 @@ struct BotTasksView: View {
 struct BotPlatformMark: View {
   let platform: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: DevicePlatform.family(platform) == .linux ? .server : .computer).font(Typography.icon(17))
   }
 }
@@ -628,7 +630,8 @@ private struct BotNotDoneStatusDot: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(color)
       .frame(width: 6.5, height: 6.5)
@@ -681,7 +684,8 @@ private struct BotNotDoneDrawer: View {
 
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Not done")) {
         if online, requests.contains(where: \.canArchive) {
@@ -693,7 +697,7 @@ private struct BotNotDoneDrawer: View {
         }
       }
       List {
-        ForEach(requests) { request in
+        ForEach(requests) { request in WithPerceptionTracking {
           BotNotDoneListRow(request: request, online: online) {
             putAway()
             open(request)
@@ -706,7 +710,7 @@ private struct BotNotDoneDrawer: View {
               Button("Put away", image: .archiveBox) { archive([request]) }.tint(Palette.ink3)
             }
           }
-        }
+        } }
       }
       .botList()
     }
@@ -722,7 +726,8 @@ struct BotNotDoneListRow: View {
   let onSelect: () -> Void
   let onRetry: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let away = request.archivedAt != nil
     let timeText = BotV2Labels.shortRowTime(request.releasedAt ?? request.endTimestampMs)
     HStack(alignment: .center, spacing: 10) {
@@ -792,7 +797,8 @@ struct BotTaskDetailView: View {
 
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let req = request {
         let badge = BotV2Labels.requestStatusLabel(req.status)
@@ -1157,9 +1163,10 @@ private struct BotTaskProgressTimeline: View {
     ]
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         HStack(alignment: .top, spacing: 10) {
           VStack(spacing: 0) {
             stepGlyph(step.state)
@@ -1183,7 +1190,7 @@ private struct BotTaskProgressTimeline: View {
           }
           Spacer(minLength: 0)
         }
-      }
+      } }
     }
   }
 
@@ -1231,7 +1238,8 @@ private struct BotTaskErrorCard: View {
     return BotV2Labels.notDoneCategoryTitle(category)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !bodyText.isEmpty {
       VStack(alignment: .leading, spacing: 7) {
         HStack(spacing: 6) {
@@ -1303,7 +1311,8 @@ struct BotDeliveryDetailBlock: View {
   var disabled: Bool = false
   let onAction: (BotDeliveryAction) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       if !delivery.summary.isEmpty {
         Text(verbatim: delivery.summary)
@@ -1341,7 +1350,7 @@ struct BotDeliveryDetailBlock: View {
               .font(Typography.scaled(12, relativeTo: .caption))
               .foregroundStyle(Palette.ink3)
           }
-          ForEach(Array(delivery.steps.enumerated()), id: \.offset) { _, step in
+          ForEach(Array(delivery.steps.enumerated()), id: \.offset) { _, step in WithPerceptionTracking {
             HStack(spacing: 8) {
               stepIcon(step.state)
               Text(verbatim: BotV2Labels.deliveryStepTitle(step))
@@ -1349,7 +1358,7 @@ struct BotDeliveryDetailBlock: View {
                 .foregroundStyle(step.state == .failed ? Palette.danger : Palette.ink)
               Spacer()
             }
-          }
+          } }
         }
         .padding(10)
         .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -1445,10 +1454,11 @@ struct BotDeliveryDetailBlock: View {
 private struct FlowChecksRow: View {
   let checks: [BotDeliveryCheck]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 6) {
-        ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
+        ForEach(Array(checks.enumerated()), id: \.offset) { _, check in WithPerceptionTracking {
           HStack(spacing: 4) {
             Image(icon: check.ok ? .check : .close)
               .font(Typography.icon(11, .bold))
@@ -1460,7 +1470,7 @@ private struct FlowChecksRow: View {
           .padding(.horizontal, 8)
           .padding(.vertical, 4)
           .background(check.ok ? Palette.successTint : Palette.dangerTint, in: Capsule())
-        }
+        } }
       }
     }
   }
@@ -1484,7 +1494,8 @@ struct BotMoveRequestDrawer: View {
     host.botTargets.filter { $0.online && $0.hostId != request.targetHostId }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Move to another computer")) {}
       Form {
@@ -1493,7 +1504,7 @@ struct BotMoveRequestDrawer: View {
             Text("No other computer is online. The work starts when \(request.targetHostName) is back.")
               .foregroundStyle(Palette.ink3)
           }
-          ForEach(targets) { target in
+          ForEach(targets) { target in WithPerceptionTracking {
             Button {
               move(to: target)
             } label: {
@@ -1507,7 +1518,7 @@ struct BotMoveRequestDrawer: View {
             }
             .buttonStyle(.plain)
             .disabled(busy != nil)
-          }
+          } }
         } footer: {
           if let failure { FormFootnoteMark { Text(verbatim: failure).foregroundStyle(Palette.danger) } }
         }

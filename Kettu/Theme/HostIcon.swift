@@ -70,7 +70,8 @@ struct HostIcon: View {
     _scaled = ScaledMetric(wrappedValue: size, relativeTo: style)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let system = HostSystem(info.system) {
         let pad = system.padding
@@ -92,7 +93,8 @@ struct HostPlatformIcon: View {
   let platform: String?
   var size: CGFloat = 12
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let system = HostSystem(platform) {
         let pad = system.padding

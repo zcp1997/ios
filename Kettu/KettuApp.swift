@@ -104,7 +104,8 @@ private struct WindowSceneRoot: View {
   @Binding var drawnTextSize: Int
   @State private var slot = WindowModelSlot()
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let windowApp = slot.resolve(sharing: shared)
     let _ = themeStore.generation
     let onlineHostId = themeStore.targetHost(in: windowApp)?.id
@@ -112,6 +113,7 @@ private struct WindowSceneRoot: View {
       .modifier(LanguageStage())
       .environment(windowApp)
       .environment(themeStore)
+      .environment(\.themeTurn, themeStore.generation &+ themeStore.asides)
       .preferredColorScheme(themeStore.effectiveColorScheme(for: appearance))
       .toggleStyle(.soft)
       .tint(Palette.control)
@@ -153,7 +155,8 @@ private struct LanguageStage: ViewModifier {
   @State private var shown: String?
   @State private var hidden = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .environment(\.locale, ShownLanguage.locale)
       .id(shown)
@@ -201,7 +204,8 @@ struct RootView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var scenePhase
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch app.phase {
       case .welcome: WelcomeView()

@@ -9,7 +9,8 @@ struct FullPlanPage: View {
   @Environment(\.dismiss) private var dismiss
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       ScrollView {
         MarkdownText(markdown: markdown, font: .system(size: 15))

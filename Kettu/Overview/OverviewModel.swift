@@ -77,7 +77,7 @@ struct OverviewRow: Identifiable {
 }
 
 /// Cached session outputs & task views read on demand for Inbox task cards and last agent messages.
-@Observable
+@Perceptible
 final class OverviewReads {
   private var outputs: [String: (updatedAt: Double, value: SessionOutputs)] = [:]
   let views = TaskViews()

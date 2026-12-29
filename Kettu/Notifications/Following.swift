@@ -7,7 +7,7 @@ import os
 /// by itself: each gets a Live Activity of its own, `Follows.most` at once. The app keeps them
 /// current while it runs. A host sends nothing for them, so one the app could not reach for long
 /// says so.
-@Observable
+@Perceptible
 final class Following {
   static let shared = Following()
 
@@ -20,12 +20,12 @@ final class Following {
   /// How long a finished card stays before it puts itself away.
   private static let doneFor: TimeInterval = 10 * 60
 
-  @ObservationIgnored private var started = false
-  @ObservationIgnored private var waiting: [SessionsSnapshot.Row] = []
-  @ObservationIgnored private var shown: [Follow.Subject: FollowState] = [:]
-  @ObservationIgnored private var updatedAt: [Follow.Subject: Date] = [:]
-  @ObservationIgnored private var watched: Set<String> = []
-  @ObservationIgnored private var pending: Task<Void, Never>?
+  @PerceptionIgnored private var started = false
+  @PerceptionIgnored private var waiting: [SessionsSnapshot.Row] = []
+  @PerceptionIgnored private var shown: [Follow.Subject: FollowState] = [:]
+  @PerceptionIgnored private var updatedAt: [Follow.Subject: Date] = [:]
+  @PerceptionIgnored private var watched: Set<String> = []
+  @PerceptionIgnored private var pending: Task<Void, Never>?
 
   private var app: AppModel? { NotificationsModel.shared.app }
 
@@ -327,7 +327,8 @@ extension FollowState.Line {
 struct FollowMenuItem: View {
   let subject: Follow.Subject
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let following = Following.shared
     if following.isAvailable {
       let isOn = following.follows.contains(subject)

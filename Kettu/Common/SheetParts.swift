@@ -13,7 +13,8 @@ struct SheetHeader<Trail: View>: View {
   var noteLines = 1
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 1) {
         title.font(Typography.navTitle).foregroundStyle(Palette.ink)
@@ -43,7 +44,8 @@ extension SheetHeader where Trail == SheetCloseButton {
 struct SheetCloseButton: View {
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       dismiss()
     } label: {
@@ -60,7 +62,8 @@ struct RoundIcon: View {
   let icon: ImageResource
   var size: CGFloat = 32
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon)
       .font(.system(size: size * 0.52))
       .foregroundStyle(Palette.ink2)
@@ -75,7 +78,8 @@ struct SheetFooter<Content: View>: View {
   var line = false
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) { content }
       .padding(.horizontal, 16)
       .padding(.top, 10)
@@ -114,7 +118,8 @@ struct AnswerDock<Head: View, Content: View, Actions: View>: View {
   @ViewBuilder var content: Content
   @ViewBuilder var actions: Actions
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       head
@@ -146,7 +151,8 @@ struct DockActions<Primary: View, Others: View>: View {
   @ViewBuilder var primary: Primary
   @ViewBuilder var others: Others
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if steps {
       HStack(spacing: 8) {
         others

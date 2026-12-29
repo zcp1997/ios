@@ -44,7 +44,8 @@ struct ImportSessionsSheet: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         Section {
@@ -112,7 +113,7 @@ struct ImportSessionsSheet: View {
   /// One cell per agent, three to a row: its name over what it has to import.
   private func cells(_ shown: String) -> some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-      ForEach(agents) { agent in
+      ForEach(agents) { agent in WithPerceptionTracking {
         let on = agent.id == shown
         let list = lists[agent.id]
         let open = (list?.sessions ?? []).filter { !$0.imported && $0.held != true }
@@ -156,7 +157,7 @@ struct ImportSessionsSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
     .padding(.horizontal, 0)
   }
@@ -166,13 +167,13 @@ struct ImportSessionsSheet: View {
     if let error = list?.error, list?.sessions.isEmpty ?? true {
       Text(verbatim: error).foregroundStyle(Palette.dangerStrong)
     } else if list == nil || (list?.loading == true && list?.sessions.isEmpty == true) {
-      ForEach(0..<3, id: \.self) { _ in
+      ForEach(0..<3, id: \.self) { _ in WithPerceptionTracking {
         Text(verbatim: "Fix the flaky streak test").redacted(reason: .placeholder)
-      }
+      } }
     } else if let list, list.sessions.isEmpty {
       Text("No sessions for this folder.").foregroundStyle(Palette.ink3)
     } else if let list {
-      ForEach(list.sessions) { session in row(agentId, session) }
+      ForEach(list.sessions) { session in WithPerceptionTracking { row(agentId, session) } }
       if list.nextCursor == nil, let error = list.error {
         Text(verbatim: error).foregroundStyle(Palette.dangerStrong)
       }
@@ -211,9 +212,9 @@ struct ImportSessionsSheet: View {
           .font(Typography.scaled(15.5, relativeTo: .callout))
           .foregroundStyle(off ? Palette.ink3 : Palette.ink)
           .lineLimit(1)
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
           subline(session, at: context.date).font(Typography.facts).lineLimit(1)
-        }
+        } }
         if let failure = failed[key] {
           Text(verbatim: failure).font(Typography.facts).foregroundStyle(Palette.dangerStrong).lineLimit(2)
         }

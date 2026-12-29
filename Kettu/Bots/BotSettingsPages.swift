@@ -7,7 +7,8 @@ struct BotSettingsPage: View {
   let botId: String
   let page: BotSettingsRoute.Tab
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot = host.bot(botId), let account = bot.external {
       switch page {
       case .identity, .role: BotIdentityPage(host: host, bot: bot)
@@ -70,7 +71,8 @@ struct BotIdentityPage: View {
   private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var changed: Bool { trimmedName != bot.name || handle != bot.handle || summary != bot.description }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         Button {
@@ -188,7 +190,8 @@ private struct BotRoleCard: View {
 
   private var role: String { bot.roleMarkdown.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if role.isEmpty {
       Text("No role yet").foregroundStyle(Palette.ink3)
     } else {
@@ -231,7 +234,8 @@ struct BotRolePage: View {
   let host: HostModel
   let bot: BotView
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotRoleEditor(name: bot.name, role: bot.roleMarkdown, online: host.state.isConnected) { text in
       do {
         _ = try await host.updateBot(bot.id, changes: BotChanges(roleMarkdown: text))
@@ -266,7 +270,8 @@ struct BotRoleEditor: View {
     _text = State(initialValue: role)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 12) {
       Segmented(selection: $preview, options: [false, true]) { $0 ? Text("Preview") : Text("Edit") }
         .frame(maxWidth: 220)
@@ -333,7 +338,8 @@ struct BotAgentPage: View {
   private var online: Bool { host.state.isConnected }
   private var entry: AgentOptions? { host.agentOptions.first { $0.agentId == bot.agentId } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let models = entry?.config.first { $0.category == .model && !$0.isBoolean }
     let model = (bot.model?.isEmpty == false ? bot.model : nil) ?? models?.stringValue
     let effort = entry?.effortOption(for: model)
@@ -470,7 +476,8 @@ struct BotOthersPage: View {
     .sorted { $0.last.createdAt > $1.last.createdAt }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let partners = partners
     let others = host.bots.filter { $0.id != bot.id }
     Form {
@@ -492,14 +499,14 @@ struct BotOthersPage: View {
       .disabled(!online)
       if collab.isPrivate, !others.isEmpty {
         Section {
-          ForEach(others) { other in
+          ForEach(others) { other in WithPerceptionTracking {
             Toggle(isOn: Binding(get: { collab.exceptions.contains(other.id) }, set: { allow(other.id, $0) })) {
               HStack(spacing: 12) {
                 avatar(other)
                 Text(verbatim: other.name).foregroundStyle(Palette.ink)
               }
             }
-          }
+          } }
           .disabled(!online)
         } header: {
           Text("Except these")
@@ -511,7 +518,7 @@ struct BotOthersPage: View {
       }
       if !partners.isEmpty {
         Section("Recently worked with") {
-          ForEach(partners) { partner in
+          ForEach(partners) { partner in WithPerceptionTracking {
             HStack(spacing: 12) {
               if let other = partner.bot { avatar(other) } else { Image(icon: .bot).frame(width: 30) }
               BotRowText(
@@ -522,7 +529,7 @@ struct BotOthersPage: View {
               Text("^[\(partner.count) job](inflect: true)")
                 .font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink2).fixedSize()
             }
-          }
+          } }
         }
       }
     }
@@ -560,7 +567,8 @@ struct BotGuardrailsPage: View {
   let host: HostModel
   let bot: BotView
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section("How far each caller goes") {
         rule("You", "Its chats, your phone and linked direct messages", .user, value: String(localized: "By grants"))
@@ -617,7 +625,8 @@ struct BotNotificationsPage: View {
   let host: HostModel
   let bot: BotView
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         if bot.isExternal {
@@ -661,7 +670,8 @@ struct BotLimitsPage: View {
   let host: HostModel
   let bot: BotView
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section { BotLead(text: Text("All unlimited until you set one.")) }
       Section {
@@ -725,7 +735,8 @@ struct BotHomePage: View {
   private var online: Bool { host.state.isConnected }
   private var others: [BotHostTarget] { host.botTargets.filter { !$0.isSelf && $0.hostId != nil } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         HStack(spacing: 12) {
@@ -803,7 +814,8 @@ struct BotLifecyclePage: View {
 
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         Toggle(isOn: Binding(get: { bot.paused }, set: { host.setBotPaused(bot.id, paused: $0) })) {
@@ -854,7 +866,7 @@ struct BotLifecyclePage: View {
     .drawer(isPresented: $deleting) {
       BotDeleteDrawer(host: host, bot: bot) { app.closeBot(bot.id) }
     }
-    .sheet(item: $exported) { ActivityShareSheet(url: $0.url) }
+    .sheet(item: $exported) { WithPerceptionTracking(content: ActivityShareSheet(url: $0.url) ) }
   }
 
   private func export() {

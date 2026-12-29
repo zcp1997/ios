@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 extension EnvironmentValues {
@@ -10,7 +10,7 @@ extension EnvironmentValues {
 /// A workflow step's session: which task and step it works for and the task's view, read however
 /// the session was opened. The host leaves step sessions out of its lists, so one opened from a
 /// notification or a link is found through the tasks.
-@Observable
+@Perceptible
 final class StepSessionModel {
   let session: SessionModel
   private(set) var ref: SessionTaskRef?
@@ -83,7 +83,8 @@ struct StepTitleLabel: View {
   /// The plan is drawn over the line under the title, which only holds its room.
   var planBelow = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 1) {
       HStack(spacing: 6) {
         Text(title)
@@ -158,7 +159,8 @@ struct StepTaskCapsule: View {
   var step: Step?
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 7) {
         TaskRing(task: task, size: 16, line: 2.4)
@@ -205,7 +207,8 @@ struct StepTaskCapsule: View {
 struct StepSentBackNote: View {
   let step: StepSessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let view = step.view, let sent = step.sentBack { note(view, sent) }
   }
 
@@ -245,13 +248,13 @@ struct StepSentBackNote: View {
         .padding(.leading, 23)
       VStack(alignment: .leading, spacing: 2) {
         if let note = sent.note?.noteValue { Text(TaskText.inline(note)).padding(.leading, 23) }
-        ForEach(Array(sent.comments.enumerated()), id: \.offset) { index, comment in
+        ForEach(Array(sent.comments.enumerated()), id: \.offset) { index, comment in WithPerceptionTracking {
           HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(verbatim: "\(index + 1).").monospacedDigit()
             Text(TaskText.inline(comment))
           }
           .padding(.leading, 23)
-        }
+        } }
       }
       .foregroundStyle(Palette.threadText)
       .lineSpacing(2)

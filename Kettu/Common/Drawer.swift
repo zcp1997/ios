@@ -67,7 +67,8 @@ private struct ItemDrawerPresenter<Item: Identifiable, C: View>: ViewModifier {
   @Binding var item: Item?
   let drawer: (Item) -> C
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.modifier(
       DrawerPresenter(shown: Binding(get: { item != nil }, set: { if !$0 { item = nil } })) {
         if let item { drawer(item) }
@@ -81,17 +82,18 @@ private struct DrawerPresenter<C: View>: ViewModifier {
   @Environment(\.inSplitLayout) private var inSplitLayout
   @State private var source = CGRect.zero
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onGeometryChange(for: CGRect.self) {
         $0.frame(in: .global)
       } action: { frame in
         if inSplitLayout { source = frame }
       }
-      .fullScreenCover(isPresented: $shown) {
+      .fullScreenCover(isPresented: $shown) { WithPerceptionTracking {
         DrawerStage(shown: $shown, source: inSplitLayout ? source : nil, content: drawer)
           .presentationBackground(.clear)
-      }
+      } }
       .transaction(value: shown) { $0.disablesAnimations = true }
   }
 }
@@ -106,8 +108,9 @@ private struct DrawerStage<C: View>: View {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var still
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let insets = proxy.safeAreaInsets
       let indicator = Self.indicator
       let keyboard = insets.bottom > indicator + 40 ? insets.bottom : 0
@@ -145,7 +148,7 @@ private struct DrawerStage<C: View>: View {
       }
       .frame(width: width, height: whole, alignment: source == nil ? .bottom : .topLeading)
       .ignoresSafeArea()
-    }
+    } }
     .revealsFocusedInputOnKeyboardChange()
     .environment(\.putAway, away)
     .popHost()
@@ -230,7 +233,8 @@ private struct DrawerBody: ViewModifier {
     return min(resting - (hasMore && !up ? pull : pull / 8), stage.height + 24)
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let radius: CGFloat = stage.card ? 30 : 38
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: radius, bottomLeadingRadius: stage.card ? radius : 0,
@@ -593,7 +597,8 @@ struct DrawerBar<Trail: View>: View {
   @ViewBuilder var trail: Trail
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       title.font(Typography.scaled(17, .semibold, relativeTo: .headline)).foregroundStyle(Palette.ink)
         .lineLimit(1).padding(.horizontal, 96)
@@ -620,7 +625,8 @@ extension DrawerBar where Trail == EmptyView {
 struct GlassGroup<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) { content }
       .foregroundStyle(Palette.ink)
       .buttonStyle(.plain)
@@ -638,7 +644,8 @@ struct GlassGroupIcon: View {
     self.size = size
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon).font(Typography.icon(size)).frame(width: 44, height: 44).contentShape(Rectangle())
   }
 }

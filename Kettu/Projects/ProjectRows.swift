@@ -35,7 +35,8 @@ struct ProjectSessionRow: View, Equatable {
 
   private var ending: RowEnding? { part == .rest ? RowEnding(summary) : nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HomeSessionRow(
       host: host,
       summary: summary,
@@ -157,7 +158,8 @@ struct ProjectBotWorkRow: View {
   let toggle: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let ref = row.botRef {
       let updated = row.nodes.first?.updatedAt ?? 0
       Button(action: toggle) {
@@ -219,7 +221,8 @@ struct ProjectTaskRow: View {
   var childrenOpen = false
   var toggleChildren: (() -> Void)? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HomeTaskRow(host: host, task: task, holdsButtons: childrenCount > 0 && toggleChildren != nil) {
       Row(
         title: Text(verbatim: task.title),
@@ -264,7 +267,8 @@ struct ProjectToolTile: View {
   let title: Text
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       VStack(spacing: 6) {
         Image(icon: icon).font(Typography.icon(20)).foregroundStyle(Palette.ink)

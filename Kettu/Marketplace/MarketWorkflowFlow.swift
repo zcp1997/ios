@@ -43,7 +43,8 @@ struct MarketFlowCard: View {
   let names: [String]
   let waits: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView(.horizontal) {
         HStack(spacing: 0) {
@@ -80,7 +81,7 @@ struct MarketFlowCard: View {
     switch flow {
     case .flow(let workflow, _):
       let dropped = Set(WorkflowShape(workflow: workflow).drops.map(\.from.id))
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         if index > 0 { MarketFlowArrow() }
         MarketFlowTile(
           name: workflow.shownName(step.id), who: step.by == .you ? .you : .auto,
@@ -89,15 +90,15 @@ struct MarketFlowCard: View {
         .overlay(alignment: .topLeading) {
           if dropped.contains(step.id) { MarketFlowDrop().offset(x: 44, y: -21) }
         }
-      }
+      } }
       MarketFlowArrow()
     case .names:
-      ForEach(Array(names.enumerated()), id: \.offset) { index, name in
+      ForEach(Array(names.enumerated()), id: \.offset) { index, name in WithPerceptionTracking {
         if index > 0 { MarketFlowArrow() }
         MarketFlowTile(
           name: name, who: nil, line: waits.contains(name) ? Text("Waits for you") : nil,
           waits: waits.contains(name))
-      }
+      } }
       MarketFlowArrow()
     }
   }
@@ -137,7 +138,8 @@ struct MarketFlowTile: View {
   let line: Text?
   var waits = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     HStack(spacing: 7) {
       if let who { MarketFlowWhoTile(who: who, size: 22) }
@@ -170,7 +172,8 @@ struct MarketFlowWhoTile: View {
   let who: MarketFlowWho
   var size: CGFloat = 24
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
     Group {
       switch who {
@@ -188,7 +191,8 @@ struct MarketFlowWhoTile: View {
 
 /// The row's arrow (`.fa`), 15 points.
 private struct MarketFlowArrow: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     WorkflowArrow().frame(width: 15).accessibilityHidden(true)
   }
 }
@@ -196,7 +200,8 @@ private struct MarketFlowArrow: View {
 /// Over a step that can end the task (`.drop`): a dashed line up and across to the end's circle
 /// and Dropped.
 private struct MarketFlowDrop: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 3) {
       Canvas { context, size in
         var line = Path()
@@ -224,7 +229,8 @@ struct MarketFlowEndMark: View {
   let stop: Bool
   var size: CGFloat = 28
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Circle().fill(Palette.card)
       Circle().strokeBorder(Palette.lineStrong, lineWidth: size > 20 ? 1.5 : 1.25)
@@ -259,15 +265,16 @@ struct MarketFlowLegend: View {
 
   let items: [Item]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 7) {
-        ForEach(items) { item in
+        ForEach(items) { item in WithPerceptionTracking {
           HStack(spacing: 9) {
             mark(item).frame(width: 20, height: 20)
             text(item)
           }
-        }
+        } }
       }
       .font(Typography.scaled(13, relativeTo: .footnote))
       .foregroundStyle(Palette.ink2)
@@ -317,18 +324,19 @@ struct MarketFlowNotes: View {
   /// The steps page names the reviews too.
   var reviews = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = WorkflowShape(workflow: workflow)
     let lines = notes(shape)
     if !lines.isEmpty {
       VStack(alignment: .leading, spacing: 8) {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
           HStack(alignment: .firstTextBaseline, spacing: 9) {
             Image(icon: line.icon).font(Typography.icon(15)).foregroundStyle(Palette.ink3)
               .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             Text(line.text).fixedSize(horizontal: false, vertical: true)
           }
-        }
+        } }
       }
       .font(Typography.scaled(13.5, relativeTo: .footnote))
       .foregroundStyle(Palette.ink2)
@@ -389,7 +397,8 @@ struct MarketWorkflowSteps<Bar: View>: View {
   var title: (String) -> String = { $0 }
   @ViewBuilder var bar: Bar
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = WorkflowShape(workflow: workflow)
     Form {
       Section {
@@ -442,13 +451,14 @@ private struct MarketStepChart: View {
   /// The canvas puts the column 28 points in; the card wants it 18 in.
   private static let shift: CGFloat = 10
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let layout = TaskFlowLayout.of(workflow) { Self.height(step($0)) }
     ScrollView(.horizontal) {
       ZStack(alignment: .topLeading) {
         arrows(layout)
-        ForEach(layout.edges) { edge in label(edge, layout: layout) }
-        ForEach(layout.outs) { out in
+        ForEach(layout.edges) { edge in WithPerceptionTracking { label(edge, layout: layout) } }
+        ForEach(layout.outs) { out in WithPerceptionTracking {
           VStack(spacing: 4) {
             MarketFlowEndMark(stop: true)
             Text(out.outcomes.formatted(.list(type: .or).locale(ShownLanguage.locale)))
@@ -460,22 +470,22 @@ private struct MarketStepChart: View {
           .frame(width: 80)
           .position(x: out.center.x, y: out.center.y + 22)
           .offset(y: -8)
-        }
-        ForEach(layout.nodes, id: \.id) { node in
+        } }
+        ForEach(layout.nodes, id: \.id) { node in WithPerceptionTracking {
           if let step = step(node.id) {
             MarketStepNode(workflow: workflow, step: step, first: step.id == workflow.steps.first?.id, title: title)
               .frame(width: node.width, height: node.height)
               .position(x: node.x + node.width / 2, y: node.y + node.height / 2)
           }
-        }
-        ForEach(layout.ends, id: \.end) { end in
+        } }
+        ForEach(layout.ends, id: \.end) { end in WithPerceptionTracking {
           VStack(spacing: 3) {
             MarketFlowEndMark(stop: end.end != .done)
             Text(TaskWords.ended(end.end == .done ? .done : .dropped))
               .font(.system(size: 11.5)).foregroundStyle(Palette.ink3).fixedSize()
           }
           .position(x: end.x, y: end.y + 8)
-        }
+        } }
       }
       .frame(width: layout.width - Self.shift, height: layout.height, alignment: .topLeading)
       .offset(x: -Self.shift)
@@ -585,7 +595,8 @@ private struct MarketStepNode: View {
   let first: Bool
   let title: (String) -> String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
@@ -656,7 +667,8 @@ private struct MarketTightLabel: LabelStyle {
 
 /// The steps page's dotted ground (`.vchart::before`).
 private struct MarketDots: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       // 将全部点阵合并为单个 Path 一次 fill，避免循环内上千次独立绘制调用。
       var path = Path()

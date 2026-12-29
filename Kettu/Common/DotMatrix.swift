@@ -16,7 +16,8 @@ struct DotMatrix: View {
   var live: Bool = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let loop = Self.loops[phase]!
     LoopDots(
       dots: live ? loop.dots : Self.still, color: live ? tint : Palette.faint, period: loop.period,

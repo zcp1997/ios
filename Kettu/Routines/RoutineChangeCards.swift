@@ -11,7 +11,8 @@ struct RoutineChangeCard: View {
   @Environment(AppModel.self) private var app
   @State private var busy: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 9) {
         Image(icon: .routines)
@@ -133,14 +134,15 @@ struct RoutineChangeDock: View {
     var id: Field { field }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 7) {
       DockFacts {
-        ForEach(rows) { row in
+        ForEach(rows) { row in WithPerceptionTracking {
           DockFact(label: label(for: row.field), width: 86, compact: true) {
             rowValue(row)
           }
-        }
+        } }
         if showPrompt {
           DockFact(label: Text("Prompt"), width: 86, compact: true) {
             promptValue
@@ -325,7 +327,8 @@ struct RoutineChangeLine: View {
   let model: SessionModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       Image(icon: mark.icon)
         .font(Typography.icon(14))

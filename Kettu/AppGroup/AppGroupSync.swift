@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import WidgetKit
 import os
 
@@ -207,7 +207,7 @@ extension AppModel {
           if names(snapshot) != names(written) { KettuAppShortcuts.updateAppShortcutParameters() }
           written = snapshot
           for kind in Self.sessionWidgets { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
-          ControlCenter.shared.reloadAllControls()
+          if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         } catch {
           Logger.appGroup.error("Could not write the sessions widget's snapshot: \(error.localizedDescription)")
         }
@@ -345,7 +345,7 @@ extension AppModel {
           Task { @MainActor in continuation.resume() }
           return
         }
-        withObservationTracking(read) {
+        withPerceptionTracking(read) {
           trigger()
         }
       }

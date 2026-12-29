@@ -42,7 +42,8 @@ struct WorkLine: View {
     return toolOutputTailPreview(from: live.content, maxLines: 2)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if steps.count == 1, let step = steps.first {
       HStack(alignment: .top, spacing: 8) {
         StepRow(step: step, model: model, lone: true)
@@ -69,14 +70,14 @@ struct WorkLine: View {
               summary.lineLimit(1).threadFont(15, relativeTo: .callout).shimmering(running)
               Spacer(minLength: 0)
               if running, let live = activeTool, let started = model.toolTimes.start(of: live.id) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
                   Text(verbatim: StepTime.text(context.date.timeIntervalSince(started).rounded(.down)))
                     .threadFont(12.5, relativeTo: .caption)
                     .monospacedDigit()
                     .foregroundStyle(Palette.control)
                     .fixedSize()
                     .padding(.leading, 8)
-                }
+                } }
               } else if let total {
                 Text(verbatim: total)
                   .threadFont(13, relativeTo: .footnote)
@@ -102,9 +103,9 @@ struct WorkLine: View {
       }
       if open {
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+          ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
             StepRow(step: step, model: model, first: index == 0, last: index == steps.count - 1)
-          }
+          } }
         }
       }
     }
@@ -200,7 +201,8 @@ struct ToolTile: View {
   /// On the opened card's head: a gray tile without the ring.
   var flat = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
     Image(icon: icon).font(Typography.icon(13))
       .foregroundStyle(failed ? Palette.dangerStrong : Palette.iconInk)
@@ -216,9 +218,10 @@ struct ToolTile: View {
 private struct ToolStack: View {
   let kinds: [ImageResource]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: -6) {
-      ForEach(Array(kinds.enumerated()), id: \.offset) { _, icon in ToolTile(icon: icon) }
+      ForEach(Array(kinds.enumerated()), id: \.offset) { _, icon in WithPerceptionTracking { ToolTile(icon: icon) } }
     }
     .accessibilityHidden(true)
   }
@@ -230,14 +233,15 @@ private struct WorkThumbs: View {
   let tools: [ToolEntry]
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let projectPath = model.folder {
       let items = tools.flatMap { $0.pictures(projectPath: projectPath, sessionId: model.id) }
       if !items.isEmpty {
         HStack(spacing: 4) {
-          ForEach(items.prefix(3)) { item in
+          ForEach(items.prefix(3)) { item in WithPerceptionTracking {
             Thumb(item: item, model: model)
-          }
+          } }
           if items.count > 3 {
             Text(verbatim: "+\(items.count - 3)").font(.caption).foregroundStyle(Palette.ink3)
           }
@@ -271,7 +275,8 @@ private struct Thumb: View {
     item.isMutableFile ? model.mediaGeneration : 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
     // One decoded before, as for a row drawn again, shows at once.
     let currentImage = (loadedSource == item.source && loadedScale == scale) ? image : nil
@@ -372,7 +377,8 @@ private struct TrackNode: View {
   let first: Bool
   let last: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let gap: CGFloat = 7
     // The dot sits in the middle of the step's line, opened into its card or not.
     let center = WorkMetrics.row / 2
@@ -444,7 +450,8 @@ struct StepRow: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if case .memory(let memory) = step {
       memoryRow(memory)
     } else {
@@ -542,15 +549,16 @@ struct StepRow: View {
 struct ToolOutputTailPreview: View {
   let lines: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 2) {
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
         Text(verbatim: line)
           .font(Typography.mono(12, relativeTo: .caption))
           .foregroundStyle(Palette.threadFaint)
           .lineLimit(1)
           .truncationMode(.tail)
-      }
+      } }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -571,7 +579,8 @@ struct StepLine: View {
   var started: Date?
   var session: (String) -> String? = { _ in nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let words = tool.words(done: !tool.isActive, projectPath: projectPath, session: session)
     HStack(spacing: WorkMetrics.gap) {
       ToolTile(icon: tool.kindIcon, failed: tool.status == .failed, flat: open)
@@ -606,9 +615,9 @@ struct StepLine: View {
       if tool.status == .failed || tool.status == .cancelled {
         ToolStatusMark(tool: tool)
       } else if tool.isActive, let started {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
           stampText(StepTime.text(context.date.timeIntervalSince(started).rounded(.down)), live: true)
-        }
+        } }
       } else if !inline, let stamp {
         stampText(stamp)
       }
@@ -642,7 +651,8 @@ private struct Shimmer: ViewModifier {
   let active: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if active && !reduceMotion {
       content.overlay {
         content.foregroundStyle(Palette.ink)
@@ -663,7 +673,8 @@ private struct ThoughtStepLine: View {
   var time: TimeInterval?
   var inline = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: WorkMetrics.gap) {
       ToolTile(icon: .brain)
       if thought.streaming {
@@ -704,7 +715,8 @@ private struct ThoughtStepLine: View {
 private struct ThoughtDetails: View {
   let thought: ThoughtEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarkdownText(markdown: thought.markdown, font: .subheadline, streaming: thought.streaming)
       .foregroundStyle(Palette.ink2)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -729,7 +741,8 @@ extension SessionModel {
 struct ToolStatusMark: View {
   let tool: ToolEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
     switch tool.status {
     case .pending, .inProgress, .completed: EmptyView()
@@ -826,7 +839,8 @@ struct ToolCallCard: View {
     return sections
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       Button(action: close) {
@@ -856,12 +870,13 @@ struct ToolCallDetails: View {
 
   private var sections: [ToolCallCard.Section] { ToolCallCard.sections(tool) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       let sections = sections
-      ForEach(sections) { section in
+      ForEach(sections) { section in WithPerceptionTracking {
         sectionView(section)
-      }
+      } }
       if tool.isDigested { whole }
       let media = MediaReferences.inTool(tool)
       if !media.isEmpty {
@@ -919,7 +934,7 @@ struct ToolCallDetails: View {
   /// the player, a link as a chip.
   private func carried(_ refs: [ToolCallCard.IndexedRef]) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(refs, id: \.index) { item in
+      ForEach(refs, id: \.index) { item in WithPerceptionTracking {
         if case .image = item.ref,
           let picture = MediaItem(ref: item.ref, sessionId: model.id, entryId: tool.id, index: item.index)
         {
@@ -927,7 +942,7 @@ struct ToolCallDetails: View {
         } else {
           CarriedRef(ref: item.ref, entryId: tool.id, index: item.index, model: model)
         }
-      }
+      } }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -960,7 +975,8 @@ private struct CardSection<Content: View>: View {
   @ViewBuilder let content: () -> Content
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
         Text(label)
@@ -1042,7 +1058,8 @@ private struct ClampedCommand: View {
     return text
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let long = isLong
     VStack(alignment: .leading, spacing: 0) {
       ScrollView(.horizontal, showsIndicators: false) {
@@ -1136,7 +1153,8 @@ private struct OutputSection: View {
     return value
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let prepared = Self.prepared(for: text, whole: whole)
     CardSection(label: label, copy: text) {
       VStack(alignment: .leading, spacing: 4) {
@@ -1157,11 +1175,11 @@ private struct OutputSection: View {
         }
         ScrollView(.horizontal, showsIndicators: false) {
           VStack(alignment: .leading, spacing: 3) {
-            ForEach(Array(prepared.chunks.enumerated()), id: \.offset) { _, chunk in
+            ForEach(Array(prepared.chunks.enumerated()), id: \.offset) { _, chunk in WithPerceptionTracking {
               Text(chunk)
                 .lineSpacing(3)
                 .fixedSize(horizontal: true, vertical: false)
-            }
+            } }
           }
           .font(Typography.mono(12.5, relativeTo: .footnote))
           .tracking(-0.25)

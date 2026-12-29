@@ -27,19 +27,13 @@ extension EnvironmentValues {
   @Entry var formWideIcons = false
 }
 
-extension ContainerValues {
-  @Entry var formBare = false
-  @Entry var formRowInsets: EdgeInsets?
-  @Entry var formRowFill: Color?
-  @Entry var formFootnote = false
-}
-
 /// A section's footnote. A form's sections hand their footers over among their rows, so each footer
 /// carries this mark to be told apart and drawn under its card.
 struct FormFootnoteMark<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 4) { content }.containerValue(\.formFootnote, true)
   }
 }
@@ -52,7 +46,8 @@ private struct HeroTopEdge<Mark: View>: ViewModifier {
   @State private var passed = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .onScrollGeometryChange(for: Bool.self) {
         $0.contentOffset.y + $0.contentInsets.top > 44
@@ -170,21 +165,10 @@ private struct DeskFormList<Content: View>: View {
   let content: Content
   @Environment(\.kettuAnchoredBottomBarHeight) private var anchoredBottomBarHeight
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
-      Group(sections: content) { sections in
-        ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
-          if section.header.isEmpty {
-            Color.clear.frame(height: index == 0 ? 10 : 22).formPlainRow(EdgeInsets())
-          } else {
-            FormSectionLabel { section.header }
-          }
-          FormCard(rows: section.content)
-          if !section.footer.isEmpty {
-            FormFootnote { section.footer }
-          }
-        }
-      }
+      Group(subviews: content) { FormCard(rows: $0) }
     }
     .listStyle(.plain)
     .environment(\.defaultMinListRowHeight, 1)
@@ -192,26 +176,12 @@ private struct DeskFormList<Content: View>: View {
   }
 }
 
-/// A section's label (`.group-h`): 13.5 points, medium, in the tertiary gray.
-private struct FormSectionLabel<Content: View>: View {
-  @ViewBuilder var content: Content
-
-  var body: some View {
-    HStack(spacing: 6) { content }
-      .font(Typography.section)
-      .foregroundStyle(Palette.ink3)
-      .textCase(nil)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityAddTraits(.isHeader)
-      .formPlainRow(EdgeInsets(top: 22, leading: 32, bottom: 8, trailing: 32))
-  }
-}
-
 /// A section's footnote (`.group-f`): 13 points in the tertiary gray, 8 points under the card.
 private struct FormFootnote<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 4) { content }
       .font(Typography.scaled(13, relativeTo: .footnote))
       .foregroundStyle(Palette.ink3)
@@ -221,14 +191,18 @@ private struct FormFootnote<Content: View>: View {
   }
 }
 
-/// A section's rows on one card; a bare row breaks the card around it.
+/// A form's rows, each section's on one card; a bare row breaks the card around it, and so do the
+/// head and the footer that `Section` hands over around its rows.
 private struct FormCard: View {
   let rows: SubviewsCollection
   @Environment(\.formDensity) private var density
 
-  var body: some View {
-    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-      if row.containerValues.formFootnote {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
+      if row.containerValues.formPart != .row {
+        row.environment(\.formOpens, index == 0)
+      } else if row.containerValues.formFootnote {
         FormFootnote { row }
       } else if row.containerValues.formBare {
         row
@@ -251,13 +225,13 @@ private struct FormCard: View {
           .listRowSeparatorTint(Palette.line)
           .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] + inner.trailing }
       }
-    }
+    } }
   }
 }
 
 extension FormCard {
   fileprivate static func breaks(_ row: Subview) -> Bool {
-    row.containerValues.formBare || row.containerValues.formFootnote
+    row.containerValues.formBare || row.containerValues.formFootnote || row.containerValues.formPart != .row
   }
 }
 
@@ -270,7 +244,8 @@ private struct FormCardSlice: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.kettuProtectedSurface) private var protectedSurface
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let radius = Palette.radii(dark: colorScheme == .dark, protected: protectedSurface).card
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: first ? radius : 0, bottomLeadingRadius: last ? radius : 0,
@@ -287,7 +262,7 @@ private struct FormCardSlice: View {
 }
 
 extension View {
-  fileprivate func formPlainRow(_ insets: EdgeInsets) -> some View {
+  func formPlainRow(_ insets: EdgeInsets) -> some View {
     listRowInsets(insets).listRowBackground(Color.clear).listRowSeparator(.hidden)
   }
 }
@@ -330,7 +305,8 @@ struct CountedHeader: View {
   let title: Text
   let count: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       title
       Text(count, format: .number).monospacedDigit().fontWeight(.regular).foregroundStyle(Palette.faint)
@@ -345,7 +321,8 @@ struct ComputerHeader: View {
   let name: String
   var offline = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       HostIcon(info, size: 14, relativeTo: .subheadline)
       Text(verbatim: name)
@@ -362,7 +339,8 @@ struct OutLink: View {
   var value: Text?
   let url: URL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: url) {
       LabeledContent {
         HStack(spacing: 6) {
@@ -392,7 +370,8 @@ struct ChoiceRow: View {
   let on: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack {
         VStack(alignment: .leading, spacing: 1) {
@@ -413,7 +392,8 @@ struct ChoiceRow: View {
 struct MenuValue: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       text.lineLimit(1)
       Image(icon: .upDown).font(Typography.icon(14))
@@ -427,7 +407,8 @@ struct DestructiveRow: View {
   let title: Text
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(role: .destructive, action: action) {
       title.foregroundStyle(Palette.dangerStrong).frame(maxWidth: .infinity)
     }
@@ -440,7 +421,8 @@ struct TwoLineLabel: View {
   var note: Text?
   let icon: ImageResource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Label {
       VStack(alignment: .leading, spacing: 1) {
         title
@@ -454,7 +436,8 @@ struct TwoLineLabel: View {
 
 /// A row that stands in while its section reads from a computer or the account.
 struct FormLoadingRow: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DotMatrix(phase: .chase, size: 18, tint: Palette.ink3)
       .frame(maxWidth: .infinity)
       .accessibilityLabel(Text("Loading"))
@@ -465,7 +448,8 @@ struct FormLoadingRow: View {
 struct ChevronRow<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       HStack { content }.frame(maxWidth: .infinity, alignment: .leading)
       Image(icon: .chevronRight).font(Typography.icon(14, .semibold)).foregroundStyle(Palette.faint)
@@ -494,7 +478,8 @@ struct RadioRow<Extra: View>: View {
   let action: () -> Void
   @ViewBuilder var extra: Extra
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: action) {
         HStack(alignment: .top, spacing: 12) {

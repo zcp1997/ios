@@ -9,14 +9,15 @@ import SwiftUI
 struct DockFacts<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           row.overlay(alignment: .top) {
             if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
           }
-        }
+        } }
       }
     }
     .padding(.horizontal, 12)
@@ -35,7 +36,8 @@ struct DockFact<Value: View>: View {
   var compact = false
   @ViewBuilder var value: Value
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: compact ? .top : .firstTextBaseline, spacing: 10) {
       label
         .font(Typography.scaled(compact ? 12.5 : 13.5, relativeTo: .footnote))
@@ -69,7 +71,8 @@ struct ProjectSettingsDock: View {
   let entry: ProjectMcpEntry
   let agentName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 7) {
       reason
         .font(Typography.scaled(13, relativeTo: .footnote))
@@ -84,7 +87,7 @@ struct ProjectSettingsDock: View {
         .padding(.top, 4)
         .accessibilityAddTraits(.isHeader)
       DockFacts {
-        ForEach(Array(entry.servers.enumerated()), id: \.offset) { _, server in
+        ForEach(Array(entry.servers.enumerated()), id: \.offset) { _, server in WithPerceptionTracking {
           DockFact(label: Text("MCP server"), width: 86, compact: true) {
             VStack(alignment: .leading, spacing: 1) {
               Text(verbatim: server.name).fontWeight(.medium)
@@ -93,12 +96,12 @@ struct ProjectSettingsDock: View {
               }
             }
           }
-        }
-        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+        } }
+        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in WithPerceptionTracking {
           DockFact(label: row.label, width: 86, compact: true) {
             mono(row.text, size: 12.5)
           }
-        }
+        } }
       }
     }
   }
@@ -185,7 +188,8 @@ struct McpChangeDock: View {
   let entry: McpChangeEntry
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 7) {
       if let server = entry.server {
         DockFacts {
@@ -197,7 +201,7 @@ struct McpChangeDock: View {
           if server.remote {
             DockFact(label: Text("Sign-in")) { signIn(server) }
           }
-          ForEach(server.values, id: \.name) { value in
+          ForEach(server.values, id: \.name) { value in WithPerceptionTracking {
             DockFact(label: Text(verbatim: value.name)) {
               switch value.state {
               case .reference: mono(value.reference ?? "", size: 13.5)
@@ -205,7 +209,7 @@ struct McpChangeDock: View {
               case .fixed: Text("Fixed value, not shown").foregroundStyle(Palette.ink2)
               }
             }
-          }
+          } }
           DockFact(label: Text("For")) { agents(server) }
         }
         if !server.remote {
@@ -219,7 +223,7 @@ struct McpChangeDock: View {
         }
       } else {
         DockFacts {
-          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in
+          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
             DockFact(label: Text(verbatim: item.title)) {
               HStack(spacing: 5) {
                 McpTargetWords(target: item.target, host: host).lineLimit(1)
@@ -230,7 +234,7 @@ struct McpChangeDock: View {
                 Text(item.to ? "On" : "Off").fontWeight(.medium)
               }
             }
-          }
+          } }
         }
       }
     }
@@ -261,12 +265,12 @@ struct McpChangeDock: View {
   @ViewBuilder private func agents(_ server: McpChangeEntry.Server) -> some View {
     if let ids = server.agents {
       HStack(spacing: 6) {
-        ForEach(ids, id: \.self) { id in
+        ForEach(ids, id: \.self) { id in WithPerceptionTracking {
           HStack(spacing: 4) {
             AgentMark(id, size: 14)
             Text(verbatim: host.agentName(id))
           }
-        }
+        } }
       }
       .lineLimit(1)
     } else {
@@ -280,7 +284,8 @@ struct McpTargetWords: View {
   let target: McpChangeEntry.Target
   let host: HostModel
 
-  var body: some View { Self.text(target, host: host) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { Self.text(target, host: host) }
 
   static func text(_ target: McpChangeEntry.Target, host: HostModel) -> Text {
     switch target {
@@ -299,7 +304,8 @@ struct DockScroll<Content: View>: View {
   @ViewBuilder var content: Content
   @State private var height: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       content.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
     }

@@ -6,7 +6,8 @@ struct RemoteDelegationEntryView: View {
   let entry: RemoteDelegationEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry.phase {
     case .started:
       RemoteDelegationStartedRow(entry: entry, model: model)
@@ -91,7 +92,8 @@ private struct RemoteDelegationStartedRow: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let target = RemoteDelegationTarget(entry: entry, model: model, app: app)
     let status = badgeState(for: target)
     let canOpen = target.host != nil
@@ -256,7 +258,8 @@ private struct RemoteDelegationReportCard: View {
     return summaryText.count > 160 || summaryText.components(separatedBy: .newlines).count > 3
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let target = RemoteDelegationTarget(entry: entry, model: model, app: app)
     let canOpen = target.host != nil
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)

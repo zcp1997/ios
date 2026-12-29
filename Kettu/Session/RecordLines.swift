@@ -11,7 +11,8 @@ struct SettingsChangeLine: View {
   @State private var open = false
   @State private var undoing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
         Image(icon: mark.icon).font(Typography.icon(14)).foregroundStyle(mark.color)
@@ -55,7 +56,7 @@ struct SettingsChangeLine: View {
       .frame(minHeight: 24)
       if open {
         VStack(alignment: .leading, spacing: 5) {
-          ForEach(entry.items, id: \.id) { item in
+          ForEach(entry.items, id: \.id) { item in WithPerceptionTracking {
             DoneLineRow(
               label: Text(
                 "\(Text(verbatim: item.place + " ›").foregroundStyle(Palette.threadFaint)) \(Text(verbatim: item.name))"
@@ -68,7 +69,7 @@ struct SettingsChangeLine: View {
                 Text(verbatim: shownTo(item)).foregroundStyle(Palette.threadInk)
               }
             }
-          }
+          } }
         }
         .threadFont(13.5, relativeTo: .footnote)
         .padding(.horizontal, 12)
@@ -146,7 +147,8 @@ struct SurfaceAccessLine: View {
   let model: SessionModel
   @State private var revoking = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DoneLine(mark: mark, answer: title, device: model.otherDevice(entry.device), subjectText: subject) {
       if canRevoke {
         LineButton(title: Text("Revoke"), busy: revoking) {

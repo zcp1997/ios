@@ -11,7 +11,8 @@ struct SettingsChangeCard: View {
   /// Opens the phone's page for the first setting's section, where it has one.
   var viewInSettings: (() -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .top, spacing: 10) {
         Image(icon: .settings).font(Typography.icon(19)).foregroundStyle(Palette.ink2).padding(.top, 1)
@@ -26,10 +27,10 @@ struct SettingsChangeCard: View {
         }
       }
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(entry.items.enumerated()), id: \.offset) { offset, item in
+        ForEach(Array(entry.items.enumerated()), id: \.offset) { offset, item in WithPerceptionTracking {
           if offset > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
           row(item)
-        }
+        } }
       }
       .padding(.horizontal, 12)
       .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
@@ -84,7 +85,8 @@ struct SurfaceAccessCard: View {
   let agentId: String
   let agentName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       RequestHeading(
         agentId: agentId,
@@ -115,7 +117,7 @@ struct SurfaceAccessCard: View {
             .threadFont(12, .medium, relativeTo: .caption)
             .foregroundStyle(Palette.ink3)
             VStack(alignment: .leading, spacing: 5) {
-              ForEach(Array(upload.files.enumerated()), id: \.offset) { _, file in
+              ForEach(Array(upload.files.enumerated()), id: \.offset) { _, file in WithPerceptionTracking {
                 HStack(spacing: 8) {
                   Image(icon: .file).font(Typography.icon(13)).foregroundStyle(Palette.ink3).accessibilityHidden(true)
                   Text(verbatim: file.name)
@@ -129,7 +131,7 @@ struct SurfaceAccessCard: View {
                     .foregroundStyle(Palette.ink3)
                     .monospacedDigit()
                 }
-              }
+              } }
             }
             .padding(10)
             .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))

@@ -55,7 +55,8 @@ struct MarketPublicPublisherPage: View {
     cloudItems.reduce(0) { $0 + ($1.installs ?? 0) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         headerView
@@ -81,9 +82,9 @@ struct MarketPublicPublisherPage: View {
         }
       } else {
         Section {
-          ForEach(visibleEntries) { entry in
+          ForEach(visibleEntries) { entry in WithPerceptionTracking {
             DiscoverEntryLink(model: model, entry: entry, hideKind: filter != .all, open: $open)
-          }
+          } }
         } header: {
           MarketGroupHeader(title: Text("Listings"), count: visibleEntries.count) { EmptyView() }
         }
@@ -176,12 +177,12 @@ struct MarketPublicPublisherPage: View {
     }
     return ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        ForEach(available, id: \.self) { kind in
+        ForEach(available, id: \.self) { kind in WithPerceptionTracking {
           let count = kind == .all ? allEntries.count : allEntries.count { $0.filterKind == kind }
           FilterChip(title: Text(verbatim: "\(kind.name) \(count)"), on: filter == kind) {
             filter = kind
           }
-        }
+        } }
       }
       .padding(.horizontal, 16)
     }

@@ -542,7 +542,8 @@ struct MarketDiscoverBody: View {
 
   private var query: String { model.query.trimmingCharacters(in: .whitespaces) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if model.discoverFilter == .plugins, !model.kettuPlugins.supported {
       Section { MarketNote(text: Text(verbatim: PluginsUnavailable.message)).padding(.top, 4) }
     } else if !query.isEmpty {
@@ -574,9 +575,9 @@ struct MarketDiscoverBody: View {
         }
       }
     } else {
-      ForEach(groups) {
+      ForEach(groups) { WithPerceptionTracking(content:
         DiscoverGroupSection(model: model, group: $0, hideKind: model.discoverFilter != .all, open: $open)
-      }
+      ) }
       if model.discoverFilter != .all { DiscoverMore(model: model) }
     }
   }
@@ -603,9 +604,9 @@ struct MarketDiscoverBody: View {
       }
     } else {
       Section {
-        ForEach(hits) {
+        ForEach(hits) { WithPerceptionTracking(content:
           DiscoverEntryLink(model: model, entry: $0, hideKind: model.discoverFilter != .all, open: $open)
-        }
+        ) }
       } header: {
         CountedHeader(title: Text("Results"), count: hits.count)
       }
@@ -686,12 +687,13 @@ private struct DiscoverGroupSection: View {
 
   private static let shown = 3
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let more = group.entries.count > Self.shown + 1
     Section {
-      ForEach(more ? Array(group.entries.prefix(Self.shown)) : group.entries) {
+      ForEach(more ? Array(group.entries.prefix(Self.shown)) : group.entries) { WithPerceptionTracking(content:
         DiscoverEntryLink(model: model, entry: $0, hideKind: hideKind, open: $open)
-      }
+      ) }
     } header: {
       HStack(spacing: 8) {
         Text(verbatim: group.title)
@@ -714,7 +716,8 @@ private struct DiscoverGroupSection: View {
 private struct DiscoverMore: View {
   let model: MarketplaceModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let scope = model.communityScope()
     if let pages = model.communityPages[scope], let next = pages.next {
       Section {
@@ -744,16 +747,17 @@ struct MarketDiscoverGroupPage: View {
   let hideKind: Bool
   @State private var open: MarketOpen?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Its entries grow as more of the directory is read.
     let now = DiscoverCatalog.groups(
       model: model, library: WorkflowLibrary.of(model.host), filter: model.discoverFilter
     ).first { $0.id == group.id }
     Form {
       Section {
-        ForEach((now ?? group).entries) {
+        ForEach((now ?? group).entries) { WithPerceptionTracking(content:
           DiscoverEntryLink(model: model, entry: $0, hideKind: hideKind, open: $open)
-        }
+        ) }
       }
       DiscoverMore(model: model)
     }
@@ -771,7 +775,8 @@ struct DiscoverEntryLink: View {
   let hideKind: Bool
   @Binding var open: MarketOpen?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if case .community(let item) = entry, item.kind == "theme" {
       ThemeDiscoverRow(model: model, item: item, hideKind: hideKind)
     } else {
@@ -822,7 +827,8 @@ private struct DiscoverEntryAction: View {
   @Environment(AppModel.self) private var app
   @State private var reading = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch entry {
     case .server(let server): MarketThingAction(lead: model, thing: .server(server), open: $open)
     case .skill(let skill): MarketThingAction(lead: model, thing: .skill(skill), open: $open)

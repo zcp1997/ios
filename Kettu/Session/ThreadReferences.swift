@@ -523,7 +523,8 @@ struct ThreadRefCard: View {
   let agent: String
   @Environment(\.colorScheme) private var colorScheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 6) {
         Image(uiImage: mark.image(points: 14, dark: colorScheme == .dark).image).accessibilityHidden(true)
@@ -549,7 +550,7 @@ struct ThreadRefCard: View {
 
   /// The card as the preview a text item's menu shows, no wider than `width`.
   func preview(width: CGFloat) -> UIView {
-    let view = UIHostingConfiguration { self }.margins(.all, 0).makeContentView()
+    let view = UIHostingConfiguration { WithPerceptionTracking { self } }.margins(.all, 0).makeContentView()
     let fitted = view.systemLayoutSizeFitting(
       CGSize(width: width, height: 0), withHorizontalFittingPriority: .required,
       verticalFittingPriority: .fittingSizeLevel)

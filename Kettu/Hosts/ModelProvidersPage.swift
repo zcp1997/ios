@@ -15,7 +15,8 @@ struct ModelProvidersPage: View {
   @State private var adding = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let found = discovered.filter { $0.matchedProviderId == nil }
     Form {
       if unsupported {
@@ -35,7 +36,7 @@ struct ModelProvidersPage: View {
               ) {}
             }
           }
-          ForEach(providers) { provider in
+          ForEach(providers) { provider in WithPerceptionTracking {
             SetPush {
               ModelProviderDetailPage(
                 host: host, provider: provider, bindings: $bindings,
@@ -50,7 +51,7 @@ struct ModelProvidersPage: View {
             } label: {
               row(provider)
             }
-          }
+          } }
         } header: {
           SetHead(Text("On this computer"), count: providers.count)
         } footer: {
@@ -58,7 +59,7 @@ struct ModelProvidersPage: View {
         }
         if !found.isEmpty {
           Section {
-            ForEach(found) { foundRow($0) }
+            ForEach(found) { WithPerceptionTracking(content: foundRow($0) ) }
           } header: {
             SetHead(Text("Found in config files"), count: found.count)
           } footer: {
@@ -209,7 +210,8 @@ struct NeedsNewerKettu: View {
   let host: HostModel
   let icon: ImageResource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SetRow(
       Text("Needs a newer Kettu"), note: Text("Update Kettu on \(host.displayName) to use this."), lead: .icon(icon))
   }
@@ -246,7 +248,8 @@ struct ProviderMark: View {
     self.size = size
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let vendor {
       AgentMark(vendor, size: size)
     } else if local {
@@ -304,7 +307,8 @@ struct ModelProviderDetailPage: View {
     _provider = State(initialValue: provider)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         SetHero(title: Text(verbatim: provider.name), line: line) {
@@ -399,7 +403,7 @@ struct ModelProviderDetailPage: View {
             Button("Try again") { Task { await readAgents() } }.buttonStyle(.secondary(.small))
           }
         } else {
-          ForEach(agents) { agent in
+          ForEach(agents) { agent in WithPerceptionTracking {
             let on = isOn(agent)
             let lacks = lacks(agent)
             SetSwitch(
@@ -408,7 +412,7 @@ struct ModelProviderDetailPage: View {
               on: Binding(get: { on }, set: { use([agent], $0) })
             )
             .disabled((lacks != nil && !on) || changing.contains(agent.id))
-          }
+          } }
         }
       } header: {
         SetHead(title: Text("Agents that use it"), count: bindings == nil ? nil : agents.count(where: isOn)) {
@@ -482,7 +486,7 @@ struct ModelProviderDetailPage: View {
       if provider.models.isEmpty {
         SetRow(Text("No models yet"), note: Text("Fetch them from the provider, or add a model ID."))
       }
-      ForEach(provider.models) { model in
+      ForEach(provider.models) { model in WithPerceptionTracking {
         HStack(spacing: 12) {
           Button {
             shownModel = model
@@ -511,7 +515,7 @@ struct ModelProviderDetailPage: View {
           ) { Text(verbatim: model.displayName) }
           .labelsHidden()
         }
-      }
+      } }
     } header: {
       SetHead(title: Text("Models"), count: provider.models.count) {
         SetHeadButton(title: Text("Fetch again"), busy: sync.isSyncing) { Task { await fetchModels() } }
@@ -566,11 +570,11 @@ struct ModelProviderDetailPage: View {
 
   private func balance(_ parts: [ProviderBalancePart]) -> some View {
     Section {
-      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
         SetRow(
           Text(verbatim: part.label ?? part.kind),
           value: Text(verbatim: ProviderFormat.money(part.amount, currency: part.currency)))
-      }
+      } }
     } header: {
       Text("Balance")
     }
@@ -668,7 +672,8 @@ private struct ProviderModelDrawer: View {
   @Environment(\.putAway) private var putAway
   @State private var context: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = context ?? model.contextWindow
     VStack(spacing: 0) {
       DrawerBar(title: Text(verbatim: model.displayName))
@@ -723,7 +728,8 @@ private struct ProviderSecretDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("API key for \(provider.name)"))
       SetFieldCard {
@@ -773,7 +779,8 @@ private struct ProviderAddresses: View {
   @Binding var endpoints: ProviderEndpoints
   @Binding var auth: ProviderAuthKind
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SetGroupTitle(Text("Address by format"))
     SetFieldCard {
       field(Text("Anthropic"), \.anthropic, "https://api.example.com")
@@ -820,7 +827,8 @@ private struct EditProviderDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Edit \(provider.name)"))
       ScrollView {
@@ -872,7 +880,8 @@ private struct AddCustomModelDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Add a model"))
       SetFieldCard {
@@ -928,7 +937,8 @@ private struct ProviderModelSyncDrawer: View {
 
   private var same: Bool { found.added.isEmpty && found.missing.isEmpty }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Models from \(provider.name)"))
       if same {
@@ -938,16 +948,16 @@ private struct ProviderModelSyncDrawer: View {
         Form {
           if !found.added.isEmpty {
             Section {
-              ForEach(found.added) { model in
+              ForEach(found.added) { model in WithPerceptionTracking {
                 pick(model.name ?? model.id, note: model.name == nil ? nil : model.id, in: $add, id: model.id)
-              }
+              } }
             } header: {
               SetHead(Text("New"), count: found.added.count)
             }
           }
           if !found.missing.isEmpty {
             Section {
-              ForEach(found.missing, id: \.self) { pick($0, note: nil, in: $drop, id: $0) }
+              ForEach(found.missing, id: \.self) { WithPerceptionTracking(content: pick($0, note: nil, in: $drop, id: $0) ) }
             } header: {
               SetHead(Text("No longer listed"), count: found.missing.count)
             } footer: {
@@ -1032,7 +1042,8 @@ private struct AddModelProviderDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       ZStack {
         DrawerBar(title: title)
@@ -1112,7 +1123,7 @@ private struct AddModelProviderDrawer: View {
     }
     if !items.isEmpty {
       Section {
-        ForEach(items) { preset in
+        ForEach(items) { preset in WithPerceptionTracking {
           SetAction {
             choose(preset)
           } row: {
@@ -1121,7 +1132,7 @@ private struct AddModelProviderDrawer: View {
               lead: .view(ProviderMark(name: preset.name, icon: preset.icon, local: preset.category == .local)),
               value: known.contains(preset.id) ? Text("Added") : nil)
           }
-        }
+        } }
       } header: {
         title
       }
@@ -1253,11 +1264,11 @@ private struct AddModelProviderDrawer: View {
         if models.isEmpty {
           SetRow(Text("It lists no models"), note: Text("Add their IDs on its page once it is here."))
         }
-        ForEach($models) { $model in
+        ForEach($models) { WithPerceptionTracking { $model in
           SetSwitch(
             Text(verbatim: model.displayName),
             note: model.contextWindow.map { Text("\(ProviderFormat.contextTokens($0)) context") }, on: $model.enabled)
-        }
+        } }
       } header: {
         SetHead(Text("Shown in model menus"), count: models.count { $0.enabled })
       }

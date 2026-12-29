@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// Two computers whose sessions each wait on a request of another kind, a workflow task waiting
   /// for a review, a Bot's work session and a routine's run waiting too, sessions at work, a failed

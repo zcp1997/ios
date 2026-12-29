@@ -24,7 +24,8 @@ struct SheetArtifactView: View {
     return workbook.sheets[safeIndex]
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if let sheet = currentSheet {
         let grid = SheetGridData(workbook: workbook, sheet: sheet)
@@ -139,7 +140,7 @@ struct SheetArtifactView: View {
   private var sheetTabs: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 6) {
-        ForEach(Array(workbook.sheets.enumerated()), id: \.offset) { idx, sheet in
+        ForEach(Array(workbook.sheets.enumerated()), id: \.offset) { idx, sheet in WithPerceptionTracking {
           let active = idx == safeIndex
           Button {
             activeSheetIndex = idx
@@ -160,7 +161,7 @@ struct SheetArtifactView: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(active ? .isSelected : [])
-        }
+        } }
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
@@ -272,14 +273,15 @@ private struct SheetGridView: View {
   private let rowHeaderWidth: CGFloat = 42
   private let colHeaderHeight: CGFloat = 28
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView([.horizontal, .vertical]) {
       VStack(alignment: .leading, spacing: 0) {
         headerRow
         LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(0..<grid.rowCount, id: \.self) { row in
+          ForEach(0..<grid.rowCount, id: \.self) { row in WithPerceptionTracking {
             gridRow(row)
-          }
+          } }
         }
       }
       .background(Palette.card)
@@ -294,7 +296,7 @@ private struct SheetGridView: View {
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.line).frame(width: 0.5) }
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 0.5) }
 
-      ForEach(0..<grid.colCount, id: \.self) { col in
+      ForEach(0..<grid.colCount, id: \.self) { col in WithPerceptionTracking {
         let isColSelected = selectedCell?.col == col
         Text(verbatim: Workbook.columnName(col))
           .font(Typography.mono(11.5, relativeTo: .caption2).weight(isColSelected ? .semibold : .medium))
@@ -303,7 +305,7 @@ private struct SheetGridView: View {
           .background(isColSelected ? Palette.primaryBg.opacity(0.6) : Palette.subtle)
           .overlay(alignment: .trailing) { Rectangle().fill(Palette.line).frame(width: 0.5) }
           .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 0.5) }
-      }
+      } }
     }
   }
 
@@ -319,7 +321,7 @@ private struct SheetGridView: View {
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.line).frame(width: 0.5) }
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5) }
 
-      ForEach(0..<grid.colCount, id: \.self) { col in
+      ForEach(0..<grid.colCount, id: \.self) { col in WithPerceptionTracking {
         let at = CellAt(row: row, col: col)
         if grid.coveredByMerge.contains(at) {
           Color.clear.frame(width: grid.colWidths[col], height: height)
@@ -335,7 +337,7 @@ private struct SheetGridView: View {
         } else {
           cellBox(at: at, width: grid.colWidths[col], height: height)
         }
-      }
+      } }
     }
   }
 
@@ -454,7 +456,8 @@ private struct SheetGridView: View {
 struct SheetMiniPreview: View {
   let workbook: Workbook
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let sheet = workbook.sheets.first {
       let grid = SheetGridData(workbook: workbook, sheet: sheet, maxRows: 8, maxCols: 5)
       let rows = min(grid.rowCount, 7)
@@ -462,20 +465,20 @@ struct SheetMiniPreview: View {
       VStack(alignment: .leading, spacing: 0) {
         // Mini column header bar
         HStack(spacing: 0) {
-          ForEach(0..<cols, id: \.self) { c in
+          ForEach(0..<cols, id: \.self) { c in WithPerceptionTracking {
             Text(verbatim: Workbook.columnName(c))
               .font(.system(size: 7, weight: .semibold, design: .monospaced))
               .foregroundStyle(Palette.ink3)
               .frame(maxWidth: .infinity, minHeight: 11)
               .background(Palette.subtle)
               .overlay(alignment: .trailing) { Rectangle().fill(Palette.lineSubtle).frame(width: 0.5) }
-          }
+          } }
         }
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 0.5) }
 
-        ForEach(0..<rows, id: \.self) { r in
+        ForEach(0..<rows, id: \.self) { r in WithPerceptionTracking {
           HStack(spacing: 0) {
-            ForEach(0..<cols, id: \.self) { c in
+            ForEach(0..<cols, id: \.self) { c in WithPerceptionTracking {
               let cell = grid.cell(row: r, col: c)
               let fill = cell?.style.fill.flatMap(Color.fromHexString)
               Text(verbatim: cell?.displayText ?? "")
@@ -488,10 +491,10 @@ struct SheetMiniPreview: View {
                 )
                 .background(fill ?? Palette.card)
                 .overlay(alignment: .trailing) { Rectangle().fill(Palette.lineSubtle).frame(width: 0.5) }
-            }
+            } }
           }
           .overlay(alignment: .bottom) { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5) }
-        }
+        } }
         Spacer(minLength: 0)
       }
       .background(Palette.card)

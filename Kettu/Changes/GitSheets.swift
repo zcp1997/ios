@@ -77,7 +77,8 @@ struct CommitSheet: View {
     !subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.ticked.isEmpty && model.moving == nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerHead(title: Text("Commit"), note: Text(verbatim: status?.head.branch ?? ""))
       VStack(alignment: .leading, spacing: 0) {
@@ -93,7 +94,7 @@ struct CommitSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 16)
         .padding(.bottom, 6)
-        ForEach(model.files) { file in
+        ForEach(model.files) { file in WithPerceptionTracking {
           Button {
             model.tick(file.path)
           } label: {
@@ -105,7 +106,7 @@ struct CommitSheet: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(model.unticked.contains(file.path) ? [] : .isSelected)
-        }
+        } }
         HStack(spacing: 8) {
           if canPush {
             Button {
@@ -327,7 +328,8 @@ struct CreatePullRequestSheet: View {
     return ([first] + chosen + others).filter { !$0.isEmpty }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
       DrawerHead(title: Text("Create pull request"), note: footer).padding(.bottom, -14)
       VStack(alignment: .leading, spacing: 8) {
@@ -457,7 +459,8 @@ struct BranchSheet: View {
   @State private var query = ""
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let known = list?.branches ?? []
     let typed = query.trimmingCharacters(in: .whitespaces)
     let found = known.filter { typed.isEmpty || $0.name.localizedCaseInsensitiveContains(typed) }
@@ -491,10 +494,10 @@ struct BranchSheet: View {
               }
               if !ordered.isEmpty { DrawerLine() }
             }
-            ForEach(Array(ordered.enumerated()), id: \.element.name) { index, branch in
+            ForEach(Array(ordered.enumerated()), id: \.element.name) { index, branch in WithPerceptionTracking {
               if index > 0 { DrawerLine() }
               row(branch)
-            }
+            } }
           }
           .padding(.bottom, 20)
         }

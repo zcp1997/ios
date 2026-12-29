@@ -18,7 +18,8 @@ struct AccountView: View {
 
   @State private var confirmingSignOut = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let account = app.account.account {
         Section {
@@ -139,11 +140,11 @@ struct AccountView: View {
 
   @ViewBuilder private var devices: some View {
     if let clients {
-      ForEach(clients) { client in
+      ForEach(clients) { client in WithPerceptionTracking {
         DeviceRow(client: client) {
           signingOutClient = client
         }
-      }
+      } }
     } else if failed {
       HStack {
         Text("Couldn't load the devices.").foregroundStyle(Palette.ink3)
@@ -200,7 +201,8 @@ private struct DeviceRow: View {
   let client: AccountClient
   let onSignOut: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SetRow(
       Text(verbatim: client.name), note: Text(verbatim: client.current ? client.kettuLine : line),
       tag: client.current ? Text("This \(UIDevice.current.model)") : nil, lead: mark
@@ -263,19 +265,20 @@ struct StorageBar: View {
   let line: String
   let fraction: Double
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 9) {
       LabeledContent {
         Text(verbatim: line).monospacedDigit()
       } label: {
         Label("Cloud storage", image: .cloud)
       }
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         Capsule().fill(Palette.ringTrack)
           .overlay(alignment: .leading) {
             Capsule().fill(Palette.limitOk).frame(width: geo.size.width * min(max(fraction, 0), 1))
           }
-      }
+      } }
       .frame(height: 6)
       .accessibilityHidden(true)
     }

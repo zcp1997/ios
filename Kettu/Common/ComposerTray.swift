@@ -37,7 +37,8 @@ struct ComposerTray<Field: View, Row: View, Note: View, StateRow: View>: View {
     return tray
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let radii = Palette.radii(dark: colorScheme == .dark, protected: protectedSurface)
     let innerRadius: CGFloat = radii.hasCustomRadius ? radii.composerCard : 25
     let outerRadius: CGFloat = radii.hasCustomRadius ? radii.composerTray : 30
@@ -129,7 +130,8 @@ struct TrayItem<Leading: View>: View {
   var picks = false
   @ViewBuilder let icon: () -> Leading
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       icon().frame(width: 15, height: 15)
       HStack(spacing: 3) {

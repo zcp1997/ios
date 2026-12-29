@@ -48,7 +48,8 @@ struct ChangesPage: View {
 
   private var host: HostModel { session.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
       Group {
         content
@@ -84,13 +85,13 @@ struct ChangesPage: View {
           .padding(.bottom, 6)
       }
     }
-    .navigationDestination(item: $route) { route in
+    .navigationDestination(item: $route) { route in WithPerceptionTracking {
       switch route {
       case .file(let path): DiffPage(changes: model.uncommitted, path: path)
       case .commit(let commit, let path):
         CommitDiffPage(host: host, projectPath: model.projectPath, commit: commit, path: path)
       }
-    }
+    } }
     .drawer(item: $pullRequestSheet) { target in
       PullRequestSheet(host: host, target: target, known: model.pullRequest)
     }
@@ -286,7 +287,7 @@ struct ChangesPage: View {
       .padding(.trailing, 10)
       .frame(minHeight: 40)
       .padding(.top, 16)
-      ForEach(model.files) { file in
+      ForEach(model.files) { file in WithPerceptionTracking {
         HStack(spacing: 10) {
           Button {
             model.tick(file.path)
@@ -315,7 +316,7 @@ struct ChangesPage: View {
           .tint(Palette.dangerStrong)
           .disabled(model.moving != nil || model.offline)
         }
-      }
+      } }
     }
   }
 
@@ -393,7 +394,8 @@ private struct BranchCard: View {
   let fetch: () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack(spacing: 11) {
         Tile(icon: .branch, size: .small)
@@ -467,7 +469,8 @@ private struct ProgressLine: View {
   let steps: [GitJourneyStep]
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if typeSize.isAccessibilitySize { list } else { line }
     }
@@ -477,7 +480,7 @@ private struct ProgressLine: View {
 
   private var list: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(steps) { step in
+      ForEach(steps) { step in WithPerceptionTracking {
         HStack(spacing: 12) {
           dot(step).frame(width: 32)
           label(step)
@@ -485,14 +488,14 @@ private struct ProgressLine: View {
           note(step)
         }
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
     .padding(.horizontal, 6)
   }
 
   private var line: some View {
     HStack(alignment: .top, spacing: 0) {
-      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         VStack(spacing: 0) {
           ZStack {
             HStack(spacing: 0) {
@@ -508,7 +511,7 @@ private struct ProgressLine: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
   }
 
@@ -575,7 +578,8 @@ struct TickBox: View {
   let on: Bool
   var partly = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let filled = on || partly
     RoundedRectangle(cornerRadius: 6, style: .continuous)
       .fill(filled ? Palette.control : .clear)
@@ -599,7 +603,8 @@ struct TickedFileRow: View {
   let counts: (insertions: Int, deletions: Int)?
   var bar = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let deleted = file.status == .deleted
     HStack(spacing: 10) {
       ChangeLetter(status: file.status).frame(width: 14)
@@ -631,15 +636,16 @@ private struct ChangeBar: View {
   let insertions: Int
   let deletions: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let total = insertions + deletions
     let added = total == 0 ? 0 : Int((5 * Double(insertions) / Double(total)).rounded())
     HStack(spacing: 2) {
-      ForEach(0..<5, id: \.self) { index in
+      ForEach(0..<5, id: \.self) { index in WithPerceptionTracking {
         RoundedRectangle(cornerRadius: 1.5)
           .fill(total == 0 ? Palette.line : index < added ? Palette.added : Palette.removed)
           .frame(width: 6, height: 6)
-      }
+      } }
     }
     .accessibilityHidden(true)
   }
@@ -654,7 +660,8 @@ private struct BranchPullRequest: View {
   let open: () -> Void
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: open) {
         VStack(alignment: .leading, spacing: 6) {
@@ -714,21 +721,21 @@ private struct BranchPullRequest: View {
     ]
     return HStack(spacing: 3) {
       if checks.total <= 24 {
-        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-          ForEach(0..<part.1, id: \.self) { _ in Capsule().fill(part.0).frame(height: 6) }
-        }
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
+          ForEach(0..<part.1, id: \.self) { _ in WithPerceptionTracking { Capsule().fill(part.0).frame(height: 6) } }
+        } }
       } else {
-        GeometryReader { proxy in
+        GeometryReader { proxy in WithPerceptionTracking {
           let room = max(0, GeometrySafety.nonNegativeFinite(proxy.size.width) - 6)
           HStack(spacing: 3) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
               if part.1 > 0, checks.total > 0 {
                 Capsule().fill(part.0)
                   .frame(width: max(6, room * CGFloat(part.1) / CGFloat(checks.total)))
               }
-            }
+            } }
           }
-        }
+        } }
         .frame(height: 6)
       }
     }
@@ -814,7 +821,8 @@ private struct BranchTree: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let behind = status.upstream?.behind ?? 0
     if !status.commits.isEmpty || behind > 0 {
       SectionTitle(text: Text("On this branch"), count: status.commits.count) {
@@ -822,9 +830,9 @@ private struct BranchTree: View {
       }
       let lines = self.lines(behind: behind)
       VStack(spacing: 0) {
-        ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+        ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in WithPerceptionTracking {
           row(line, first: index == 0, last: index == lines.count - 1)
-        }
+        } }
       }
       .padding(.horizontal, 20)
       .padding(.top, 2)
@@ -1029,7 +1037,8 @@ private struct NextStepDock: View {
   let copied: Bool
   let perform: (GitNextStep.Action) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let words = GitWords.words(step, status)
     let mark = GitWords.mark(step)
     AnswerDock(waiting: false) {
@@ -1105,7 +1114,8 @@ struct DiffCounts: View {
   let insertions: Int
   let deletions: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if insertions > 0 { Text(verbatim: "+\(insertions)").foregroundStyle(Palette.ok) }
       if deletions > 0 { Text(verbatim: "\u{2212}\(deletions)").foregroundStyle(Palette.dangerStrong) }

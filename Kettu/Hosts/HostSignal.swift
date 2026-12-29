@@ -106,7 +106,8 @@ struct ConnectionMark: View {
   var size: CGFloat = 7
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     mark.accessibilityHidden(true)
   }
 
@@ -141,13 +142,14 @@ struct ConnectionCapsule: View {
   /// Shown just after the connection came back.
   var back = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let signal: HostSignal = back ? .online : host.signal
     Group {
       if !back && host.nextTry != nil {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
           row(signal: signal, at: context.date)
-        }
+        } }
       } else {
         row(signal: signal, at: .now)
       }

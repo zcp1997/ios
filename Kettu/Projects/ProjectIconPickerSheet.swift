@@ -65,7 +65,8 @@ struct ProjectIconPickerSheet: View {
 
   private static let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 6)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       header
       Segmented(selection: $tab, options: PickerTab.allCases, large: true) { tab in
@@ -172,10 +173,10 @@ struct ProjectIconPickerSheet: View {
           .font(Typography.tag)
           .foregroundStyle(Palette.ink3)
         HStack(spacing: 0) {
-          ForEach(Array(ProjectIconCatalog.colorSwatches.enumerated()), id: \.offset) { _, swatch in
+          ForEach(Array(ProjectIconCatalog.colorSwatches.enumerated()), id: \.offset) { _, swatch in WithPerceptionTracking {
             colorSwatchButton(swatch)
               .frame(maxWidth: .infinity)
-          }
+          } }
         }
       }
       .padding(.horizontal, 16)
@@ -189,9 +190,9 @@ struct ProjectIconPickerSheet: View {
         } else {
           let tint = activeColor?.paletteColor ?? Palette.iconInk
           LazyVGrid(columns: Self.gridColumns, spacing: 6) {
-            ForEach(filteredIcons) { entry in
+            ForEach(filteredIcons) { entry in WithPerceptionTracking {
               iconCell(entry, tint: tint)
-            }
+            } }
           }
           .padding(8)
         }
@@ -304,9 +305,9 @@ struct ProjectIconPickerSheet: View {
 
       ScrollView {
         LazyVGrid(columns: Self.gridColumns, spacing: 6) {
-          ForEach(ProjectIconCatalog.curatedEmojis, id: \.self) { emoji in
+          ForEach(ProjectIconCatalog.curatedEmojis, id: \.self) { emoji in WithPerceptionTracking {
             emojiCell(emoji)
-          }
+          } }
         }
         .padding(8)
       }

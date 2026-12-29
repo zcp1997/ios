@@ -22,7 +22,8 @@
 
     private var name: String { Self.pages[page % Self.pages.count] }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       VStack(spacing: 0) {
         HStack {
           Text(verbatim: name).font(.footnote.monospaced()).foregroundStyle(Palette.ink3)
@@ -119,7 +120,7 @@
         case "extension-switch":
           card(Self.extensionSwitch, agent).environment(\.answersInDock, true)
         case "extension-states":
-          ForEach(Self.extensionStates, id: \.id) { card($0, agent) }
+          ForEach(Self.extensionStates, id: \.id) { WithPerceptionTracking(content: card($0, agent) ) }
           caption("A sub-agent's card, answered on the card")
           card(Self.skillCard, agent).environment(\.answersInDock, false)
         default:

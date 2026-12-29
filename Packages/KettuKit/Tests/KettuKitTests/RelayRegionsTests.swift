@@ -1,7 +1,6 @@
 import CryptoKit
 import Foundation
 import Security
-import Synchronization
 import Testing
 
 @testable import KettuKit

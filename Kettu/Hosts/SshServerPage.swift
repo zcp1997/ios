@@ -21,8 +21,9 @@ struct SshServerPage: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
-    @Bindable var model = model
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    @Perception.Bindable var model = model
     Group {
       if let server = model.server(id) {
         Form {
@@ -111,8 +112,8 @@ struct SshServerPage: View {
         note: model.snapshot.enabled
           ? Text("They ask before each connection") : Text("SSH servers are off for agents"),
         lead: .icon(.command), value: model.snapshot.enabled ? Text("Ask") : Text("Off"))
-      ForEach(held) { SshLeaseRow(model: model, lease: $0) }
-      ForEach(bots, id: \.0.id) { bot, level in
+      ForEach(held) { WithPerceptionTracking(content: SshLeaseRow(model: model, lease: $0) ) }
+      ForEach(bots, id: \.0.id) { bot, level in WithPerceptionTracking {
         SetLink(.botSettings(BotSettingsRoute(hostId: host.id, botId: bot.id))) {
           SetRow(
             Text(verbatim: bot.name),
@@ -121,7 +122,7 @@ struct SshServerPage: View {
               BotAvatarView(avatar: bot.avatar, size: 24, host: host, botId: bot.id, fallbackName: bot.name)),
             value: level == .exec ? Text("Full access") : Text("Read-only"))
         }
-      }
+      } }
     } header: {
       Text("Who can use it")
     } footer: {
@@ -322,7 +323,8 @@ private struct SshSignInDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       SetDrawerBar(title: Text("Sign in with"), subtitle: Text(verbatim: server.endpoint))
       SshSignInFields(model: model, signIn: $signIn)
@@ -366,7 +368,8 @@ struct SshCredentialsPage: View {
   @State private var editing: SshCredentialMeta?
   @State private var adding = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let list = model.snapshot.activeCredentials
     Form {
       Section {
@@ -380,7 +383,7 @@ struct SshCredentialsPage: View {
             ) {}
           }
         }
-        ForEach(list) { item in
+        ForEach(list) { item in WithPerceptionTracking {
           SetAction {
             editing = item
           } row: {
@@ -390,7 +393,7 @@ struct SshCredentialsPage: View {
               lead: .icon(item.icon)
             ) {}
           }
-        }
+        } }
       } footer: {
         FormFootnoteMark {
           model.snapshot.plainTextSecrets
@@ -425,7 +428,8 @@ private struct SshCredentialDrawer: View {
 
   private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: existing.map { Text(verbatim: $0.name) } ?? Text("Add a sign-in"))
       ScrollView {

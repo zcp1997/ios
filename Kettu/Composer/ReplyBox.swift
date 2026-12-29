@@ -16,7 +16,8 @@ struct ReplyBox: View {
 
   private var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.cachedAt == nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       Text(quote)
         .font(.system(size: 13.5))

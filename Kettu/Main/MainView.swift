@@ -203,10 +203,11 @@ struct MainView: View {
     AnyView(TabletSessionWorkbenchGrid(session: session, onSelectPanel: onSelect))
   }
 
-  var body: some View {
-    @Bindable var app = app
-    @Bindable var requests = app.requests
-    @Bindable var overviewStore = app.overviewStore
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    @Perception.Bindable var app = app
+    @Perception.Bindable var requests = app.requests
+    @Perception.Bindable var overviewStore = app.overviewStore
     let connectedHostIds = Set(app.hosts.filter { $0.state.isConnected }.map(\.id))
     Group {
       if sizeClass == .regular {
@@ -246,14 +247,14 @@ struct MainView: View {
     .drawer(item: $app.pinning) { PinPlaceDrawer(target: $0) }
     .modifier(RequestReads())
     .pairingRequestSheet(app.pairingRequests)
-    .fullScreenCover(item: $app.pairing) { request in
+    .fullScreenCover(item: $app.pairing) { request in WithPerceptionTracking {
       PairingView(app: app, link: request.link, added: { app.addedComputers += 1 }) { app.pairing = nil }
-    }
-    .fullScreenCover(item: $app.remoteDesktop) { target in
+    } }
+    .fullScreenCover(item: $app.remoteDesktop) { target in WithPerceptionTracking {
       if let host = app.host(target.hostId) {
         RemoteDesktopView(host: host) { app.remoteDesktop = nil }
       }
-    }
+    } }
     .onOpenURL { app.handle($0, regular: app.usesSplitSelection) }
     .onChange(of: app.openedPairing?.id, initial: true) { showOpenedPairing() }
     .onChange(of: app.lock.locked) { showOpenedPairing() }
@@ -348,7 +349,8 @@ extension MainView {
 private struct CrashNotice: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 11) {
       Tile(icon: .alert, tone: .warn, size: .small)
       VStack(alignment: .leading, spacing: 2) {
@@ -390,7 +392,8 @@ struct RouteView: View {
   let route: AppRoute
   @Environment(AppModel.self) private var app
 
-  var body: some View { page.id(ownPage) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { page.id(ownPage) }
 
   /// A link can put another session or task where one is on screen. Named by what it shows, such a
   /// page is then a new one that reads it, not the old one with its state.

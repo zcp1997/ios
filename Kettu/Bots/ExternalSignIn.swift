@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The sign-ins started here on one computer, and how each goes. They go on at the computer when
 /// their page is left, so they are kept here rather than with the page.
-@MainActor @Observable
+@MainActor @Perceptible
 final class ExternalSignIns {
   /// What a sign-in is for: a new Bot of a service, or one that has to sign in again.
   struct Target: Hashable {
@@ -125,7 +125,8 @@ struct ExternalSignInRow: View {
   var another = false
   var icon = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let codex = form.options?.dots?.codex
     HStack(spacing: 12) {
       if icon {
@@ -166,7 +167,8 @@ struct ExternalKeyField: View {
   /// Return on the keyboard, which lies over the page's own button.
   let submit: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       SecureField("Manus API key", text: $key, prompt: Text("Paste the key").foregroundStyle(Palette.faint))
         .font(Typography.mono(15, relativeTo: .subheadline))
@@ -193,7 +195,8 @@ struct ExternalKeyField: View {
 struct ExternalKeyNote: View {
   let computer: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text("Kept in the keychain of \(computer). [Create one at Manus](https://manus.im/app#settings/developers)")
       .tint(Palette.primaryInk)
   }
@@ -205,7 +208,8 @@ struct ExternalSignInProgress: View {
   let phase: ExternalConnectState.Phase
   let computer: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if phase == .waiting {
         Image(icon: .laptop).font(Typography.icon(58)).foregroundStyle(Palette.iconInk).frame(height: 62)
@@ -257,7 +261,8 @@ struct ExternalStateBar: View {
 
   @State private var signingIn = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if host.state.isConnected { line }
     }
@@ -317,7 +322,8 @@ struct ExternalSignInDrawer: View {
   /// The sign-in still holds, and only its key is to be another.
   private var changesKey: Bool { provider == .cue && bot.externalTrouble != .signedOut }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: changesKey ? Text("Change key") : Text("Sign in to \(bot.name) again"))
       VStack(spacing: 0) {

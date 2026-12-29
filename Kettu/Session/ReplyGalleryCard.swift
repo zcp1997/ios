@@ -24,7 +24,8 @@ struct ReplyGalleryCard: View {
     return max(200, raw)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items = card.galleryItems
     let shape = RoundedRectangle(cornerRadius: Self.cardCornerRadius, style: .continuous)
 
@@ -85,28 +86,28 @@ struct ReplyGalleryCard: View {
       let columns = CGFloat(items.count)
       let tileWidth = ((innerWidth - gap * (columns - 1)) / columns).rounded(.down)
       HStack(alignment: .top, spacing: gap) {
-        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
           GalleryTile(
             item: item,
             model: model,
             projectPath: projectPath,
             layout: .strip(width: tileWidth, height: Self.stripStageHeight)
           )
-        }
+        } }
       }
       .padding(.horizontal, Self.horizontalPadding)
     } else {
       let tileWidth = Self.stripTileWidth(for: innerWidth)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(alignment: .top, spacing: gap) {
-          ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+          ForEach(Array(items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
             GalleryTile(
               item: item,
               model: model,
               projectPath: projectPath,
               layout: .strip(width: tileWidth, height: Self.stripStageHeight)
             )
-          }
+          } }
         }
       }
       .contentMargins(.horizontal, Self.horizontalPadding, for: .scrollContent)
@@ -118,7 +119,7 @@ struct ReplyGalleryCard: View {
     let stageShape = RoundedRectangle(cornerRadius: Self.stageCornerRadius, style: .continuous)
     return ScrollView(.horizontal, showsIndicators: false) {
       HStack(alignment: .top, spacing: Self.tileSpacing) {
-        ForEach(0..<2, id: \.self) { _ in
+        ForEach(0..<2, id: \.self) { _ in WithPerceptionTracking {
           VStack(alignment: .leading, spacing: 8) {
             stageShape
               .fill(Palette.subtle)
@@ -135,7 +136,7 @@ struct ReplyGalleryCard: View {
               .shimmering()
           }
           .frame(width: tileWidth, alignment: .leading)
-        }
+        } }
       }
     }
     .contentMargins(.horizontal, Self.horizontalPadding, for: .scrollContent)
@@ -162,7 +163,8 @@ struct ReplyGalleryCard: View {
 private struct OptionalAccessibilityLabel: ViewModifier {
   let text: String?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if let text, !text.isEmpty {
       content.accessibilityLabel(Text(verbatim: text))
     } else {
@@ -227,7 +229,8 @@ private struct GalleryTile: View {
     return MediaReferences.displayName(for: item.path)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       switch target {
       case .media(let mediaItem) where mediaItem.kind == .video:
@@ -305,7 +308,8 @@ private struct GalleryImageStage: View {
     item.isMutableFile ? model.mediaGeneration : 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     stageContent
       .task(id: LoadKey(id: item.id, attempt: attempt, scale: displayScale, refreshGeneration: refreshGeneration)) {
         await load()
@@ -486,7 +490,8 @@ private struct GalleryVideoStage: View {
 
   private static let stageShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       model.view(item)
     } label: {
@@ -552,7 +557,8 @@ private struct GalleryLinkStage: View {
     return path
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       _ = LinkConfirmation.shared.ask(url)
     } label: {
@@ -629,7 +635,8 @@ private struct GalleryFileFallbackStage: View {
     return LocalFileLink.wrap(target: path)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let wrappedLink, let openFileLink {
       Button {
         _ = openFileLink(wrappedLink)
@@ -669,7 +676,8 @@ private struct GalleryFileFallbackStage: View {
 }
 
 private struct GalleryBrokenImageIcon: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Image(icon: .image)
         .font(Typography.icon(22))

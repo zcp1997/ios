@@ -180,7 +180,8 @@ struct BatteryMark: View {
   var power: HostPowerLoad? = nil
   var ink: Color = Palette.ink3
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
       Image(icon: battery.icon).font(Typography.icon(14))
       if !text.isEmpty { Text(verbatim: text).monospacedDigit() }
@@ -198,7 +199,8 @@ struct PowerMark: View {
   let power: HostPowerLoad
   var ink: Color = Palette.ink3
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let primary = power.primaryReading {
       HStack(spacing: 3) {
         Image(icon: .bolt).font(Typography.icon(13))
@@ -217,7 +219,8 @@ struct PowerMark: View {
 struct LoadPowerCard: View {
   let power: HostPowerLoad
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let primary = power.primaryReading {
       card(
         title: primary.kind == .cpu ? Text("CPU power") : Text("System power"),
@@ -267,7 +270,7 @@ struct LoadPowerCard: View {
       if !details.isEmpty {
         VStack(spacing: 6) {
           Rectangle().fill(Palette.line).frame(height: 0.5).padding(.top, 10).padding(.bottom, 2)
-          ForEach(Array(details.enumerated()), id: \.offset) { _, row in
+          ForEach(Array(details.enumerated()), id: \.offset) { _, row in WithPerceptionTracking {
             HStack(spacing: 8) {
               Text(verbatim: row.label)
                 .foregroundStyle(Palette.ink3)
@@ -279,7 +282,7 @@ struct LoadPowerCard: View {
             }
             .font(Typography.scaled(13.5, relativeTo: .footnote))
             .lineLimit(1)
-          }
+          } }
         }
       }
     }
@@ -301,7 +304,8 @@ struct LoadTiles: View {
 
   private var load: HostLoad { live.load }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Grid(horizontalSpacing: 10, verticalSpacing: 10) {
       GridRow {
         cpu
@@ -400,7 +404,8 @@ private struct FigureWithUnit: View {
   let figure: String
   var detailed = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  private var tracked: some View {
     var shown = AttributedString(text)
     shown.font = Typography.scaled(detailed ? 15.5 : 14, .medium, relativeTo: .subheadline)
     shown.foregroundColor = Palette.ink3
@@ -430,7 +435,8 @@ struct LoadTile<Value: View, Below: View, Art: View>: View {
   @ScaledMetric(relativeTo: .title2) private var height: CGFloat = 106
   @ScaledMetric(relativeTo: .title2) private var detailedHeight: CGFloat = 132
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 5) {
         Image(icon: icon).font(Typography.icon(detailed ? 15 : 14))
@@ -452,7 +458,7 @@ struct LoadTile<Value: View, Below: View, Art: View>: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(.top, 4)
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
         Text(verbatim: line)
           .font(Typography.scaled(detailed ? 13.5 : 12.5, relativeTo: .caption))
           .foregroundStyle(Palette.ink3)
@@ -460,17 +466,17 @@ struct LoadTile<Value: View, Below: View, Art: View>: View {
           .lineLimit(1)
           .minimumScaleFactor(0.85)
           .padding(.top, 1)
-      }
+      } }
       Spacer(minLength: 6)
       below
     }
     .padding(EdgeInsets(top: 11, leading: 13, bottom: 12, trailing: 13))
     .frame(maxWidth: .infinity, minHeight: detailed ? detailedHeight : height, alignment: .topLeading)
     .background(alignment: .bottomTrailing) {
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         art.frame(width: proxy.size.width * 0.58, height: 44)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-      }
+      } }
       .clipShape(shape)
     }
     .hairlineCard()
@@ -497,8 +503,9 @@ struct Sparkline: View {
   var color: Color = Palette.primaryInk
   var tint = 0.11
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let points = Self.points(readings, value: value, in: proxy.size)
       if points.count > 1 {
         ZStack {
@@ -513,7 +520,7 @@ struct Sparkline: View {
             .stroke(color, style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
         }
       }
-    }
+    } }
     .accessibilityHidden(true)
   }
 

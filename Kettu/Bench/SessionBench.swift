@@ -1,6 +1,6 @@
 #if DEBUG
   import KettuKit
-  import Observation
+  import Perception
   import QuartzCore
   import UIKit
   import os
@@ -22,7 +22,7 @@
   /// while a computer reads its agents' logs; `hand` times the open thread for 20 s while a finger,
   /// or a UI test, scrolls it, and `live` does while the turn is written; `busy` scrolls it while the
   /// home bench's sessions work.
-  @Observable
+  @Perceptible
   final class SessionBench {
     static let shared = SessionBench()
 

@@ -50,7 +50,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				B00000000000000000000003 /* KettuWidgets.appex in Embed Foundation Extensions */,
 				B00000000000000000000004 /* KettuShare.appex in Embed Foundation Extensions */,
 				C00000000000000000000003 /* KettuNotifications.appex in Embed Foundation Extensions */,
 			);
@@ -124,6 +123,7 @@
 		B00000000000000000000045 /* Exceptions for "Kettu" folder in "KettuShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				iOS16/Views.swift,
 				Theme/AgentMark.swift,
 				Theme/AgentMarkArt.swift,
 				Theme/ExternalMarkArt.swift,
@@ -260,7 +260,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				B00000000000000000000061 /* PBXTargetDependency */,
 				B00000000000000000000062 /* PBXTargetDependency */,
 				C00000000000000000000061 /* PBXTargetDependency */,
 			);
@@ -496,7 +495,7 @@
 					"DEBUG=1",
 					"$(inherited)",
 				);
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.0.10;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -521,7 +520,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.0.10;
 				MTL_ENABLE_DEBUG_INFO = NO;

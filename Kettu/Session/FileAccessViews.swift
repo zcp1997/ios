@@ -7,7 +7,8 @@ struct FileAccessEntryView: View {
   let entry: FileAccessEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if entry.isSettledTool {
       FileAccessSettledLine(entry: entry, model: model)
     } else if entry.isActiveFallback {
@@ -71,16 +72,17 @@ struct FileAccessWaitingCard: View {
     return Text(verbatim: key).fontWeight(.semibold)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 10) {
         RequestHeading(agentId: model.agentId ?? "", text: headingText)
 
         if !describedPaths.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(describedPaths.enumerated()), id: \.offset) { _, info in
+            ForEach(Array(describedPaths.enumerated()), id: \.offset) { _, info in WithPerceptionTracking {
               FileAccessPathRow(info: info)
-            }
+            } }
             if extraCount > 0 {
               Text("and \(extraCount) more")
                 .threadFont(12.5, relativeTo: .caption)
@@ -196,7 +198,8 @@ struct FileAccessPathRow: View {
     return ([base] + info.crumbs).joined(separator: " › ")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 9) {
       Image(icon: info.isDirectory ? .folder : .file)
         .font(Typography.icon(15))
@@ -270,7 +273,8 @@ struct FileAccessFallbackCard: View {
       : String(localized: "macOS blocked \(agent) from reading \(fileLabel)")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
     HStack(alignment: .top, spacing: 10) {
       Image(icon: .lock)
@@ -341,7 +345,8 @@ struct FileAccessSettledLine: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       mark,
       String(localized: "Request file access"),

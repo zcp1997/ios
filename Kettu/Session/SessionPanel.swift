@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// Core session panels kept backward-compatible with `AppRoute.sessionPanel` and existing callers.
@@ -140,15 +140,15 @@ extension WorkbenchPanel {
 /// What each panel page holds right now, for the Workbench tiles and menu rows: uncommitted changes,
 /// pull request number, artifacts count, and model request count. What a part held when last opened
 /// is kept so the panel button can indicate fresh updates.
-@Observable
+@Perceptible
 final class PanelSummary {
   private struct CacheEntry {
     weak var host: HostModel?
     let summary: PanelSummary
   }
 
-  @ObservationIgnored private static var cache: [String: CacheEntry] = [:]
-  @ObservationIgnored private static var cacheOrder: [String] = []
+  @PerceptionIgnored private static var cache: [String: CacheEntry] = [:]
+  @PerceptionIgnored private static var cacheOrder: [String] = []
   private static let maxCachedSessions = 24
 
   /// Returns a shared `PanelSummary` for `(session.host, session.id)` so `SessionScreen` and
@@ -202,9 +202,9 @@ final class PanelSummary {
   /// The changes and artifacts as they were when their part was last opened, or first read.
   private var seenChanges: [Int]?
   private var seenArtifacts: Int?
-  @ObservationIgnored private var followers = 0
-  @ObservationIgnored private var activeFollowKey: String?
-  @ObservationIgnored private var followTask: Task<Void, Never>?
+  @PerceptionIgnored private var followers = 0
+  @PerceptionIgnored private var activeFollowKey: String?
+  @PerceptionIgnored private var followTask: Task<Void, Never>?
 
   var insertions: Int { changes?.insertions ?? 0 }
   var deletions: Int { changes?.deletions ?? 0 }
@@ -373,7 +373,8 @@ struct SessionPanelPage: View {
     self.onOpenMemberSession = onOpenMemberSession
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch target {
       case .files:
@@ -432,7 +433,8 @@ struct SessionToolsDrawer: View {
   let openMarketplace: () -> Void
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(
         title: Text("Around this session"),
@@ -474,7 +476,8 @@ struct SessionWorkbenchView: View {
   let onInfo: () -> Void
   let onOpenMarketplace: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       SessionToolsGrid(
         session: session, summary: summary, onSelectPanel: onSelectPanel, onSideChat: onSideChat,
@@ -546,7 +549,8 @@ private struct SessionToolsGrid: View {
       : [GridItem(.adaptive(minimum: 96), spacing: 9, alignment: .top)]
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 16) {
       tileGrid.padding(.horizontal, 16)
       DrawerCard { rows }
@@ -751,7 +755,8 @@ private struct SubSessionsRow: View {
   let sessionId: String
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let subs = host.subSessionList(of: sessionId)
     if !subs.isEmpty {
       let waiting = subs.count(where: \.needsAnswer)
@@ -776,7 +781,8 @@ private struct BoardTile: View {
   let session: SessionModel
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let waiting = host.subagents(of: session.id).count(where: \.needsAnswer)
     let running = BoardPage.running(host, session: session)
     SessionToolTile(.overview, Text("Board"), waiting: waiting > 0, action: action) {
@@ -795,7 +801,8 @@ private struct SwarmTile: View {
   let swarm: SwarmSessionModel
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let counts = swarm.activityCounts
     SessionToolTile(.users, Text("Swarm"), waiting: counts.needsYouCount > 0, action: action) {
       if counts.needsYouCount > 0 {
@@ -814,10 +821,11 @@ private struct PluginTiles: View {
   let plugins: HostPlugins
   let onSelectPanel: (WorkbenchPanel) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Read here, so a plugin that loads redraws its tile.
     let _ = plugins.installed
-    ForEach(OpenedPluginPanels.openedEntries(on: host)) { entry in
+    ForEach(OpenedPluginPanels.openedEntries(on: host)) { entry in WithPerceptionTracking {
       SessionToolTile(
         art: AnyView(PluginPanelMark(plugin: entry.plugin, size: 21, cornerRadius: 6)),
         Text(verbatim: entry.pluginTitle)
@@ -830,7 +838,7 @@ private struct PluginTiles: View {
           Text(verbatim: entry.viewTitle)
         }
       }
-    }
+    } }
   }
 }
 
@@ -862,7 +870,8 @@ private struct SessionToolTile<Note: View>: View {
       action: action, note: note)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
     Button(action: action) {
       VStack(alignment: .leading, spacing: 0) {
@@ -918,7 +927,8 @@ struct SessionArtifactsPane: View {
     return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rawArtifacts =
       host.state.isConnected ? (model.live[host.id] ?? []) : (model.copies[host.id]?.artifacts ?? [])
     let snapshot = SessionArtifactsSnapshot.build(
@@ -960,7 +970,7 @@ struct SessionArtifactsPane: View {
           )
         } else {
           LazyVGrid(columns: gridColumns, spacing: 12) {
-            ForEach(snapshot.shownArtifacts) { artifact in
+            ForEach(snapshot.shownArtifacts) { artifact in WithPerceptionTracking {
               Button {
                 app.open(.artifact(hostId: host.id, id: artifact.id, sheet: nil))
               } label: {
@@ -972,7 +982,7 @@ struct SessionArtifactsPane: View {
                 )
               }
               .buttonStyle(.plain)
-            }
+            } }
           }
           .padding(.horizontal, 16)
         }

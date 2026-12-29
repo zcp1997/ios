@@ -39,7 +39,8 @@ struct UsageView: View {
       savedOrder.components(separatedBy: "\t"), prefix: PlanCard.accountPrefix)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = hosts
     let quota = QuotaBoard(
       hosts: hosts, readings: app.planReadings, used: model.used, reads: model.limitReads, sort: sort, saved: order,
@@ -124,7 +125,7 @@ struct UsageView: View {
 
   @ViewBuilder private func stats(_ hosts: [HostModel], _ quota: QuotaBoard) -> some View {
     if let board = model.board, !model.isImporting, !(board.first == nil && board.ask.plain) {
-      Section {
+      SwiftUI.Section {
         UsageTools(model: model, hosts: hosts, windows: windows(quota)) { export($0) }
         StatsView(model: model, hosts: hosts)
       } header: {
@@ -290,7 +291,8 @@ private struct UsageBar: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var still
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .navigationBarTitleDisplayMode(.inline)
       .kettuNavigationTitle(Text("Usage")) { subtitle }
@@ -352,15 +354,19 @@ private struct UsageBar: ViewModifier {
 private struct UsageSpin: ViewModifier {
   let on: Bool
 
-  func body(content: Content) -> some View {
-    if on {
-      content.phaseAnimator([0.0, 360.0]) {
-        $0.rotationEffect(.degrees($1))
-      } animation: { angle in
-        angle == 0 ? nil : .linear(duration: 0.9)
-      }
-    } else {
-      content
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    if on { content.modifier(Turning()) } else { content }
+  }
+
+  private struct Turning: ViewModifier {
+    @State private var turned = false
+
+    func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+    @ViewBuilder private func tracked(content: Content) -> some View {
+      content.rotationEffect(.degrees(turned ? 360 : 0))
+        .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: turned)
+        .onAppear { turned = true }
     }
   }
 }

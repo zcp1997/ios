@@ -12,7 +12,8 @@ struct McpTerminalGroup: View {
 
   private var library: McpLibrary { McpLibrary.of(model.host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rows = library.terminal ?? []
     Section {
       if library.terminalFailed {
@@ -22,9 +23,9 @@ struct McpTerminalGroup: View {
       } else if library.terminal == nil {
         FormLoadingRow().padding(.vertical, 12)
       }
-      ForEach(rows) { row in
+      ForEach(rows) { row in WithPerceptionTracking {
         McpTerminalRowView(model: model, row: row, sheet: $sheet)
-      }
+      } }
     } header: {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 6) {
@@ -54,7 +55,8 @@ struct McpTerminalRowView: View {
   private var host: HostModel { model.host }
   private var name: String { McpWords.target(row.target, host: host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     McpRow(tile: McpTiles.target(row.target), name: Text(verbatim: name)) {
       state
       McpPath(path: row.file)
@@ -160,7 +162,8 @@ private struct TerminalHead: View {
   var note: Text?
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       McpTiles.target(target, size: .small).padding(.top, 2)
       VStack(alignment: .leading, spacing: 3) {
@@ -184,7 +187,8 @@ private struct SheetGroupTitle: View {
   let title: Text
   let count: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // The frame's -0.01em keeps a long title on one line.
     CountedHeader(title: title, count: count)
       .font(Typography.scaled(13.5, .medium, relativeTo: .footnote)).kerning(-0.135)
@@ -205,7 +209,8 @@ struct McpPlanLine: View {
   var tagTone: Tone?
   var tile: AnyView?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 11) {
       if let tile { tile }
       VStack(alignment: .leading, spacing: 2) {
@@ -229,13 +234,14 @@ struct McpPlanLine: View {
 struct McpSheetGroup<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
           row
-        }
+        } }
       }
     }
     .kitCard(padding: nil)
@@ -253,7 +259,8 @@ struct McpSheetFoot: View {
   let onCancel: () -> Void
   let onConfirm: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       if let note {
         note.font(Typography.scaled(13.5, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
@@ -288,7 +295,8 @@ struct McpSheetFoot: View {
 private struct SheetError: View {
   let text: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: text).font(Typography.scaled(14, relativeTo: .subheadline)).foregroundStyle(Palette.dangerStrong)
       .padding(.horizontal, 20).padding(.vertical, 8)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,7 +319,8 @@ struct McpTerminalOnSheet: View {
   private var name: String { McpWords.target(target, host: host) }
   private var app: String? { McpTerminalApps.app(of: target) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       TerminalHead(
         target: target,
@@ -351,7 +360,7 @@ struct McpTerminalOnSheet: View {
 
   @ViewBuilder private func content(_ plan: McpTerminalPlan) -> some View {
     VStack(spacing: 8) {
-      ForEach(plan.files, id: \.path) { file in
+      ForEach(plan.files, id: \.path) { file in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 8) {
             Image(icon: .file).font(Typography.icon(15)).foregroundStyle(Palette.ink3)
@@ -376,7 +385,7 @@ struct McpTerminalOnSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .kitCard(padding: nil)
         .padding(.horizontal, 16)
-      }
+      } }
     }
     if app != nil {
       Text("\(name) gets the servers Kettu gives every agent.")
@@ -392,13 +401,13 @@ struct McpTerminalOnSheet: View {
             : "First, \(name)’s own servers move into Kettu, for every agent"),
         count: plan.imports.count)
       McpSheetGroup {
-        ForEach(plan.imports, id: \.name) { item in
+        ForEach(plan.imports, id: \.name) { item in WithPerceptionTracking {
           McpPlanLine(
             name: item.name,
             line: item.keys ? Text("Its key moves into the keychain") : Text(verbatim: item.command),
             lineTone: item.keys ? Palette.warning : Palette.ink3, tag: Text("Imported"), tagTone: nil,
             tile: tile(item.name))
-        }
+        } }
       }
     }
     SheetGroupTitle(title: Text("Then \(name) gets these through Kettu"), count: plan.entries.count)
@@ -408,12 +417,12 @@ struct McpTerminalOnSheet: View {
         .padding(.horizontal, 32).frame(maxWidth: .infinity, alignment: .leading)
     } else {
       McpSheetGroup {
-        ForEach(allEntries ? plan.entries : Array(plan.entries.prefix(4)), id: \.name) { entry in
+        ForEach(allEntries ? plan.entries : Array(plan.entries.prefix(4)), id: \.name) { entry in WithPerceptionTracking {
           McpPlanLine(
             name: entry.name, line: transport(entry.name),
             tag: entry.replaces ? Text("Replaces its own") : Text("Added"), tagTone: entry.replaces ? nil : .blue,
             tile: tile(entry.name))
-        }
+        } }
         if !allEntries, plan.entries.count > 4 {
           MarketFold(
             tiles: plan.entries.dropFirst(4).prefix(4).map { tileArt($0.name) },
@@ -443,9 +452,9 @@ struct McpTerminalOnSheet: View {
       }
       .buttonStyle(.plain)
       if exact {
-        ForEach(plan.files, id: \.path) { file in
+        ForEach(plan.files, id: \.path) { file in WithPerceptionTracking {
           McpFileDiff(file: file).padding(14)
-        }
+        } }
       }
     }
     .padding(.top, 18)
@@ -495,11 +504,12 @@ struct McpTerminalOnSheet: View {
 struct McpFileDiff: View {
   let file: McpTerminalFileChange
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let lines = LineDiff(old: file.before, new: file.after, context: 2).lines
     VStack(alignment: .leading, spacing: 0) {
       McpPath(path: file.path).foregroundStyle(Palette.ink3).padding(.bottom, 6)
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
         HStack(alignment: .top, spacing: 6) {
           Text(verbatim: mark(line.kind)).foregroundStyle(tone(line.kind) ?? Palette.faint).frame(width: 9)
           Text(verbatim: line.text).foregroundStyle(line.kind == .context ? Palette.ink2 : Palette.ink)
@@ -509,7 +519,7 @@ struct McpFileDiff: View {
         .padding(.vertical, 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ground(line.kind))
-      }
+      } }
     }
   }
 
@@ -551,7 +561,8 @@ struct McpTerminalOffSheet: View {
   private var name: String { McpWords.target(row.target, host: host) }
   private var app: String? { McpTerminalApps.app(of: row.target) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       TerminalHead(
         target: row.target,
@@ -568,22 +579,22 @@ struct McpTerminalOffSheet: View {
             if !plan.back.isEmpty {
               SheetGroupTitle(title: Text("\(name)’s own entries come back"), count: plan.back.count)
               McpSheetGroup {
-                ForEach(plan.back, id: \.name) { item in
+                ForEach(plan.back, id: \.name) { item in WithPerceptionTracking {
                   McpPlanLine(
                     name: item.name, line: item.keys ? Text("With its key, as before") : Text(verbatim: item.command),
                     tag: Text("Back"), tagTone: .ok)
-                }
+                } }
               }
             }
             if !plan.removed.isEmpty {
               SheetGroupTitle(title: Text("Entries Kettu added are removed"), count: plan.removed.count)
               McpSheetGroup {
-                ForEach(plan.removed, id: \.self) { entry in
+                ForEach(plan.removed, id: \.self) { entry in WithPerceptionTracking {
                   McpPlanLine(
                     name: entry,
                     line: Text(app == nil ? "\(name) goes without it in a terminal" : "\(name) goes without it"),
                     tag: Text("Removed"), tagTone: .bad)
-                }
+                } }
               }
             }
             Text(
@@ -645,7 +656,8 @@ struct McpTerminalDriftSheet: View {
   private var app: String? { McpTerminalApps.app(of: row.target) }
   private var file: String { (row.file as NSString).lastPathComponent }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       TerminalHead(
         target: row.target, title: Text("\(name)’s file changed"),
@@ -657,7 +669,7 @@ struct McpTerminalDriftSheet: View {
         if drifts == nil && error == nil {
           DotMatrix(phase: .chase, size: 20, tint: Palette.ink3).padding(.vertical, 40)
         }
-        ForEach(drifts ?? []) { drift in entry(drift) }
+        ForEach(drifts ?? []) { drift in WithPerceptionTracking { entry(drift) } }
       }
       .padding(.bottom, 24)
       McpSheetFoot(
@@ -739,7 +751,8 @@ struct McpTerminalRestoreSheet: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       TerminalHead(
         target: row.target,
@@ -754,7 +767,7 @@ struct McpTerminalRestoreSheet: View {
         }
         if let backups {
           McpSheetGroup {
-            ForEach(backups) { backup in
+            ForEach(backups) { backup in WithPerceptionTracking {
               HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(title(backup)).font(Typography.scaled(15.5, .medium, relativeTo: .callout))
@@ -781,7 +794,7 @@ struct McpTerminalRestoreSheet: View {
                 .disabled(working != nil)
               }
               .padding(.horizontal, 14).padding(.vertical, 11)
-            }
+            } }
           }
           Text("Changes made to the file since then are lost.")
             .font(Typography.scaled(13, relativeTo: .footnote)).foregroundStyle(Palette.warning)

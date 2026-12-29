@@ -9,7 +9,8 @@ struct SubSessionsPage: View {
   let session: SessionModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SubSessionsList(session: session)
       .panelPage(
         Text("Sub-sessions"), subtitle: SubSessionsList.summary(session.host.subSessionList(of: session.id))
@@ -33,7 +34,8 @@ struct SubSessionsDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(
         title: Text("Sub-sessions"),
@@ -66,7 +68,8 @@ struct SubSessionsList: View {
   private var details: SubSessionDetails { host.subSessionDetails }
   private var ref: SessionRef { SessionRef(hostId: host.id, sessionId: session.id) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let all = host.subSessionList(of: session.id)
     let waiting = all.filter(\.needsAnswer)
     let running = all.filter { !$0.needsAnswer && $0.runs }
@@ -88,7 +91,7 @@ struct SubSessionsList: View {
         if !waiting.isEmpty {
           SectionTitle(text: Text("Needs you"), count: waiting.count) { EmptyView() }.padding(.top, -10)
           VStack(spacing: 0) {
-            ForEach(Array(waiting.enumerated()), id: \.element.id) { index, summary in
+            ForEach(Array(waiting.enumerated()), id: \.element.id) { index, summary in WithPerceptionTracking {
               SubSessionNeed(
                 host: host, summary: summary, detail: details[summary.id], kind: kind(summary), asks: asks
               ) {
@@ -97,7 +100,7 @@ struct SubSessionsList: View {
               .overlay(alignment: .top) {
                 if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 54) }
               }
-            }
+            } }
           }
           .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
           .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
@@ -135,7 +138,7 @@ struct SubSessionsList: View {
   @ViewBuilder private func group(_ title: Text, _ rows: [SessionSummary], first: Bool) -> some View {
     if !rows.isEmpty {
       SectionTitle(text: title, count: rows.count) { EmptyView() }.padding(.top, first ? -10 : 0)
-      ForEach(rows) { summary in
+      ForEach(rows) { summary in WithPerceptionTracking {
         Button {
           putAway()
           app.open(.session(SessionRef(hostId: host.id, sessionId: summary.id)))
@@ -143,7 +146,7 @@ struct SubSessionsList: View {
           SubSessionRow(host: host, summary: summary, detail: details[summary.id], kind: kind(summary))
         }
         .buttonStyle(PanelRowStyle())
-      }
+      } }
     }
   }
 }
@@ -169,7 +172,8 @@ private struct SubSessionNeed: View {
 
   private var ask: OpenRequest? { asks.ask(host, summary.id) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: open) { head }.buttonStyle(RowPressStyle())
       Group {
@@ -248,7 +252,8 @@ struct SubSessionRow: View {
 
   private var facts: SubagentFacts { SubagentFacts(host: host, summary: summary, detail: detail) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let state = facts.state
     SubagentClock(facts: facts) { now in
       Row(

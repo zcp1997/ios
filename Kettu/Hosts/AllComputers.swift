@@ -2,7 +2,7 @@ import KettuKit
 import SwiftUI
 
 /// The computers this device could still connect to: the account's, and those on its own relays.
-@MainActor @Observable
+@MainActor @Perceptible
 final class ComputerDiscovery {
   /// The account's computers, the ones added here too; nil until read.
   private(set) var account: [AccountComputer]?
@@ -63,10 +63,11 @@ extension View {
 }
 
 private struct PairsComputers: ViewModifier {
-  @Bindable var discovery: ComputerDiscovery
+  @Perception.Bindable var discovery: ComputerDiscovery
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .task(id: "\(app.account.isSignedIn):\(app.account.relayOn):\(app.ownRelayDiscoveryRevision):\(app.hosts.count)")
     {
@@ -86,7 +87,7 @@ private struct PairsComputers: ViewModifier {
         }
       }
       .onChange(of: discovery.pairing == nil) { _, closed in if closed { reread() } }
-      .sheet(item: $discovery.group, onDismiss: reread) { GroupPairSheet(model: $0) }
+      .sheet(item: $discovery.group, onDismiss: reread) { WithPerceptionTracking(content: GroupPairSheet(model: $0) ) }
       .accountPairingAlert($discovery.problem) { alert in
         Task {
           await discovery.read(app)
@@ -109,13 +110,14 @@ struct AllComputersSections: View {
   @Environment(AppModel.self) private var app
   @State private var draggingHost: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = app.hosts
     if hosts.isEmpty {
       Section { none.formBareRow() }
     } else {
       Section {
-        ForEach(hosts) { host in
+        ForEach(hosts) { host in WithPerceptionTracking {
           Button {
             choose(host.id)
           } label: {
@@ -146,7 +148,7 @@ struct AllComputersSections: View {
           }
           .contextMenu {
             if hosts.count > 1, let index = hosts.firstIndex(where: { $0.id == host.id }) {
-              Section {
+              SwiftUI.Section {
                 if index > 0 {
                   Button {
                     withAnimation(.snappy) { app.moveHosts(from: IndexSet(integer: index), to: index - 1) }
@@ -165,7 +167,7 @@ struct AllComputersSections: View {
             }
             ComputerMenu(host: host, asking: $asking)
           }
-        }
+        } }
       } footer: {
         if hosts.count > 1 {
           FormFootnoteMark { Text("Hold and drag to set the order they appear in.") }
@@ -243,10 +245,10 @@ struct AllComputersSections: View {
     let others = discovery.others
     if !others.isEmpty {
       Section {
-        ForEach(others) { computer in
+        ForEach(others) { computer in WithPerceptionTracking {
           AccountComputerRow(
             computer: computer, waiting: false, connect: { discovery.pairing = computer.host }, answer: {})
-        }
+        } }
         if discovery.connectable.count >= 2 { ConnectAllRow(discovery: discovery) }
       } header: {
         Text("Also on your account")
@@ -255,12 +257,12 @@ struct AllComputersSections: View {
     let own = discovery.onOwnRelays
     if !own.isEmpty {
       Section {
-        ForEach(own, id: \.relayId) { host in
+        ForEach(own, id: \.relayId) { host in WithPerceptionTracking {
           AccountComputerRow(
             computer: AccountComputer(
               id: host.relayId, name: host.name, platform: host.platform, client: nil, state: .connect(host)),
             waiting: false, connect: { discovery.pairing = host }, answer: {})
-        }
+        } }
         if others.isEmpty && own.count >= 2 { ConnectAllRow(discovery: discovery) }
       } header: {
         Text("On your own relay")
@@ -274,7 +276,8 @@ struct ConnectAllRow: View {
   let discovery: ComputerDiscovery
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       discovery.group = GroupPairingModel(hosts: discovery.connectable, app: app)
     } label: {
@@ -290,7 +293,8 @@ private struct ComputerOverviewRow: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let away = host.isAway || host.wasRemoved
     HStack(spacing: 13) {
       HostIcon(host.info, size: 26).frame(width: 24).foregroundStyle(Palette.ink).opacity(away ? 0.45 : 1)

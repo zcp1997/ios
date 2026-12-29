@@ -20,10 +20,11 @@ struct AgentGuide: View {
     Self.harnesses.compactMap { id in host.agents.first { $0.id == id } }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       PlainHead(Text("No agent on \(host.displayName) yet"))
-      ForEach(statuses) { row($0) }
+      ForEach(statuses) { WithPerceptionTracking(content: row($0) ) }
       HStack(spacing: 24) {
         Button(action: redetect) {
           HStack(spacing: 6) {

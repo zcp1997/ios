@@ -54,7 +54,8 @@ struct MarketPublishFlowSheet: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Group {
         switch step {
@@ -75,7 +76,7 @@ struct MarketPublishFlowSheet: View {
           stepHeader.modifier(TitleGround(color: Palette.desk))
         }
       }
-      .sheet(isPresented: $showingFolderBrowser) {
+      .sheet(isPresented: $showingFolderBrowser) { WithPerceptionTracking {
         HostFolderBrowser(
           host: host,
           action: "Check",
@@ -93,7 +94,7 @@ struct MarketPublishFlowSheet: View {
             showingFolderBrowser = false
             beginCheck(path: chosenPath, draft: nil)
           })
-      }
+      } }
     }
     .task(id: selectedPath) {
       if step == .check, let path = selectedPath {
@@ -133,7 +134,7 @@ struct MarketPublishFlowSheet: View {
     return Form {
       if !candidates.isEmpty {
         Section {
-          ForEach(candidates) { item in
+          ForEach(candidates) { item in WithPerceptionTracking {
             Button {
               beginCheck(path: item.path, draft: nil)
             } label: {
@@ -157,7 +158,7 @@ struct MarketPublishFlowSheet: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-          }
+          } }
         } header: {
           Text("On \(host.displayName)")
         }
@@ -400,11 +401,11 @@ struct MarketPublishFlowSheet: View {
           ))
         checkRow(ok: true, text: String(localized: "No secrets detected in checked files"))
       } else {
-        ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in
+        ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
           checkRow(
             ok: false,
             text: problem.path.map { "\($0): \(problem.message)" } ?? problem.message)
-        }
+        } }
         Button {
           openFixSession(problems: problems, name: ask.item.name)
         } label: {
@@ -424,9 +425,9 @@ struct MarketPublishFlowSheet: View {
           .font(Typography.scaled(14, relativeTo: .subheadline))
           .foregroundStyle(Palette.ink2)
       } else {
-        ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in
+        ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
           checkRow(ok: false, text: problem.path.map { "\($0): \(problem.message)" } ?? problem.message)
-        }
+        } }
       }
       Button {
         openFixSession(problems: problems, name: (selectedPath as NSString?)?.lastPathComponent ?? "this folder")

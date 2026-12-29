@@ -168,15 +168,16 @@ struct MarketMark: View {
   let art: MarketTileArt
   var size: CGFloat = 20
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch art {
     case .mark(let mark):
       ZStack {
-        ForEach(Array(mark.parts.enumerated()), id: \.offset) { _, part in
+        ForEach(Array(mark.parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
           VectorShape(path: part.path, viewBox: mark.viewBox)
             .fill(
               mark.parts.count == 1 && mark.tile != nil ? Palette.iconInk : part.fill ?? mark.ink ?? Palette.iconInk)
-        }
+        } }
       }
       .frame(width: size, height: size)
       .accessibilityHidden(true)
@@ -238,7 +239,8 @@ struct MarketSheets: ViewModifier {
   @Binding var open: MarketOpen?
   @State private var next: MarketSheet?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let speaking = open == nil ? models.first { $0.toast != nil } : nil
     content
       .modifier(MarketSheetPresenter(open: $open))
@@ -260,9 +262,10 @@ struct MarketSheetPresenter: ViewModifier {
   @Binding var open: MarketOpen?
   @State private var next: MarketOpen?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
-      .sheet(item: part(tall: true)) { sheet($0).popHost() }
+      .sheet(item: part(tall: true)) { WithPerceptionTracking(content: sheet($0).popHost() ) }
       .drawer(item: part(tall: false)) { sheet($0) }
       .onChange(of: open?.id) { _, now in
         guard now == nil, let next else { return }

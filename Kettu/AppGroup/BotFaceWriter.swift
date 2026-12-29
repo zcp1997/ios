@@ -180,7 +180,8 @@ private struct LettersTile: View {
   let color: Color
   let side: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let letters = String((trimmed.isEmpty ? String(name.prefix(1)) : trimmed).prefix(2)).uppercased()
     Text(verbatim: letters)
@@ -199,7 +200,8 @@ private struct PictureTile: View {
   let crop: BotAvatar.Crop?
   let side: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(uiImage: image)
       .resizable()
       .interpolation(.high)

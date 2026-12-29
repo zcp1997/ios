@@ -4,7 +4,7 @@ import SwiftUI
 /// Where the bars at the bottom of each tab's root begin, so what floats over them moves with them:
 /// the tab bar folds as the list scrolls and takes the request bar into its own row, which moves
 /// their top without changing the request bar's height.
-@Observable
+@Perceptible
 final class BottomBars {
   /// The bottom of the window's safe area, in the window.
   fileprivate var floor: CGFloat = 0
@@ -37,7 +37,8 @@ private struct AboveTabBar: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(BottomBars.self) private var bars: BottomBars?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let overBars = (bars?.height(app.section) ?? 0) + 12
     // Beside a page it stands over both the list's bars and the page.
     let room = !app.tabRootShows ? otherwise : app.nothingOpen ? overBars : max(overBars, otherwise)
@@ -55,7 +56,8 @@ private struct TabRootBottom: ViewModifier {
   let section: AppSection
   @Environment(BottomBars.self) private var bars: BottomBars?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.onGeometryChange(for: CGFloat.self) {
       $0.frame(in: .global).maxY
     } action: {
@@ -71,7 +73,8 @@ private struct TabRootBottom: ViewModifier {
 private struct FoldedBarInset: ViewModifier {
   @State private var nudged = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .safeAreaPadding(.bottom, nudged ? 1 : 0)
       .onGeometryChange(for: CGFloat.self) {

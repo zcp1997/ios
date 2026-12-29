@@ -26,7 +26,8 @@ struct BotAboutView: View {
     BotChatTerminals.session(ofChat: chatSessionId, allowed: host.terminalAllowed, online: online)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let bot { page(bot) } else { BotMissing() }
     }

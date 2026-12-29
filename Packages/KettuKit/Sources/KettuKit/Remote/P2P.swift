@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 // Peer-to-peer WebRTC DataChannel signaling, anti-abuse guards, multi-STUN NAT diagnostics,
 // single-RTCPeerConnection dual-channel lifecycle (`kettu` + `kettu-data`), and exponential backoff.

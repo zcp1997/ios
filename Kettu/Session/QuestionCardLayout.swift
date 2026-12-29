@@ -24,7 +24,8 @@ struct AdaptiveHeaderRow<Leading: View, Trailing: View>: View {
     self.trailing = trailing
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .center, spacing: spacing) {
         leading()
@@ -70,7 +71,8 @@ struct AdaptiveKeyValueRow<Label: View, Value: View>: View {
     self.value = value
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .firstTextBaseline, spacing: spacing) {
         label()
@@ -119,7 +121,8 @@ struct AdaptiveOptionTitle<Badge: View>: View {
     self.badge = badge
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if showBadge {
         ViewThatFits(in: .horizontal) {
@@ -268,7 +271,8 @@ struct AdaptiveActionRow<Secondary: View, Primary: View>: View {
     self.primary = primary
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AdaptiveButtonPairLayout(spacing: spacing) {
       secondary()
       primary()
@@ -309,9 +313,10 @@ struct PairedQuestionAnswerList<SecretView: View, SkippedView: View>: View {
     self.skippedView = skippedView
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in
+      ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in WithPerceptionTracking {
         if offset > 0 {
           Rectangle()
             .fill(dividerColor)
@@ -328,7 +333,7 @@ struct PairedQuestionAnswerList<SecretView: View, SkippedView: View>: View {
           answerContent(row.answer)
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-      }
+      } }
     }
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
   }

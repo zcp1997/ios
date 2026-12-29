@@ -57,7 +57,8 @@ struct SwarmBoardView: View {
     return messages.filter { $0.involves(focusMemberId) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       filterBar
       messageStream
@@ -70,20 +71,20 @@ struct SwarmBoardView: View {
 
   private var filterBar: some View {
     HStack(spacing: 10) {
-      ScrollViewReader { proxy in
+      ScrollViewReader { proxy in WithPerceptionTracking {
         ScrollView(.horizontal) {
           HStack(spacing: 3) {
             tabButton(id: nil, label: String(localized: "Everyone")) {
               EmptyView()
             }
             .id("__all__")
-            ForEach(tabIds, id: \.self) { id in
+            ForEach(tabIds, id: \.self) { id in WithPerceptionTracking {
               let isYou = id.lowercased() == "you"
               tabButton(id: id, label: isYou ? String(localized: "You") : displayName(for: id)) {
                 memberOrYouMark(for: id, size: 16)
               }
               .id(id.lowercased())
-            }
+            } }
           }
           .padding(.vertical, 2)
           .padding(.trailing, 8)
@@ -95,7 +96,7 @@ struct SwarmBoardView: View {
             proxy.scrollTo(target, anchor: .center)
           }
         }
-      }
+      } }
 
       if live {
         HStack(spacing: 5) {
@@ -152,7 +153,7 @@ struct SwarmBoardView: View {
   // MARK: - Message Stream
 
   private var messageStream: some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       LazyVStack(alignment: .leading, spacing: 8) {
         if visibleMessages.isEmpty {
           Text(
@@ -165,7 +166,7 @@ struct SwarmBoardView: View {
           .padding(.vertical, 20)
           .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-          ForEach(Array(visibleMessages.enumerated()), id: \.element.id) { index, msg in
+          ForEach(Array(visibleMessages.enumerated()), id: \.element.id) { index, msg in WithPerceptionTracking {
             let prev = index > 0 ? visibleMessages[index - 1] : nil
             let same =
               prev != nil
@@ -188,12 +189,12 @@ struct SwarmBoardView: View {
               }
             )
             .id(msg.id)
-          }
+          } }
         }
       }
       .padding(.top, 2)
       .padding(.bottom, 16)
-    }
+    } }
   }
 
   private func messageRow(
@@ -353,7 +354,7 @@ struct SwarmBoardView: View {
           .fontWeight(.medium)
           .foregroundStyle(Palette.ink2)
       } else {
-        ForEach(shown, id: \.self) { target in
+        ForEach(shown, id: \.self) { target in WithPerceptionTracking {
           HStack(spacing: 4) {
             memberOrYouMark(for: target, size: 14)
             Text(verbatim: displayName(for: target))
@@ -361,7 +362,7 @@ struct SwarmBoardView: View {
               .foregroundStyle(Palette.ink2)
               .lineLimit(1)
           }
-        }
+        } }
         if overflow > 0 {
           Text(verbatim: "+\(overflow)")
             .foregroundStyle(Palette.ink3)
@@ -449,7 +450,8 @@ private struct SwarmPulseDotBlue: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var dimmed = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(SwarmPalette.laneRunFg)
       .frame(width: 6, height: 6)

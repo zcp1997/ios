@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 // Sessions under a session: the ones its agent started with the session tools, the ones the user
@@ -124,17 +124,17 @@ struct SubSessionDetail {
 
 /// The details of the sub-sessions a page or a card shows, each read again once its summary changes,
 /// a few at a time.
-@Observable
+@Perceptible
 final class SubSessionDetails {
   private(set) var details: [String: SubSessionDetail] = [:]
   /// What names the models of the sessions that sub-agents work for, by session.
   private(set) var menus: [String: ModelMenus] = [:]
-  @ObservationIgnored private var readAt: [String: String] = [:]
-  @ObservationIgnored private var lastRead: [String: Date] = [:]
-  @ObservationIgnored private var reading: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var menusReading: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var active = 0
-  @ObservationIgnored private var queue: [CheckedContinuation<Void, Never>] = []
+  @PerceptionIgnored private var readAt: [String: String] = [:]
+  @PerceptionIgnored private var lastRead: [String: Date] = [:]
+  @PerceptionIgnored private var reading: [String: Task<Void, Never>] = [:]
+  @PerceptionIgnored private var menusReading: [String: Task<Void, Never>] = [:]
+  @PerceptionIgnored private var active = 0
+  @PerceptionIgnored private var queue: [CheckedContinuation<Void, Never>] = []
   private static let atOnce = 4
   private static let kept = 200
   /// How long a running one's thread is left alone after a read, however often its summary changes.
@@ -344,7 +344,8 @@ struct ThreadSessionCard: View {
   let entry: SubagentEntry
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = host.summary(entry.sessionId)
     if entry.startedSession || summary.map({ $0.origin != .subagent }) == true {
       StartedSessionCard(sessionId: entry.sessionId, host: host)
@@ -364,7 +365,8 @@ struct StartedSessionCard: View {
   @State private var details = SubSessionDetails()
   @State private var answered = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = host.summary(sessionId)
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     let ask = summary.flatMap { $0.needsAnswer && host.state.isConnected ? details[$0.id]?.ask : nil }
@@ -529,7 +531,8 @@ struct SubSessionStateMark: View {
   let summary: SessionSummary
   var size: CGFloat = 11
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if summary.needsAnswer {
         Circle().fill(Palette.attDot).frame(width: 7, height: 7)
@@ -562,7 +565,8 @@ extension View {
 struct SessionCardMark<Content: View>: View {
   @ViewBuilder let content: () -> Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content()
       .frame(width: 30, height: 30)
       .raised(.card, in: Circle())
@@ -572,7 +576,8 @@ struct SessionCardMark<Content: View>: View {
 
 /// "Needs approval" on an orange tint, with its dot.
 struct NeedsApprovalTag: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       Circle().fill(Palette.attDot).frame(width: 6, height: 6)
       Text("Needs approval").threadFont(11.5, .medium, relativeTo: .caption2)

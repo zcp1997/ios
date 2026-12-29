@@ -246,7 +246,8 @@ struct InboxTagPill: View {
   let text: String
   let tone: AgentInboxTone
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let colors = InboxCopy.pillColors(for: tone)
     Text(verbatim: text)
       .font(Typography.scaled(12.5, .medium, relativeTo: .caption))
@@ -264,7 +265,8 @@ struct InboxDoneOutcomeTag: View {
   let text: String
   let tone: InboxDoneOutcomeTone
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let color = InboxCopy.outcomeColor(for: tone)
     Text(verbatim: text)
       .font(Typography.scaled(12, .medium, relativeTo: .caption))
@@ -290,7 +292,8 @@ struct InboxAgentMark: View {
   var size: CGFloat = 30
   var dimmed = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let bot, let host {
         BotAvatarView(
@@ -326,9 +329,10 @@ struct InboxFactRowData: Identifiable, Hashable {
 struct InboxFactsCard: View {
   let rows: [InboxFactRowData]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
         if index > 0 {
           Rectangle()
             .fill(Palette.line)
@@ -354,7 +358,7 @@ struct InboxFactsCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .frame(minHeight: 46, alignment: .leading)
-      }
+      } }
     }
     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay(
@@ -402,7 +406,8 @@ struct InboxTaskSummaryCard: View {
   let ended: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
         Text("Task")
@@ -484,7 +489,8 @@ struct InboxOptionPreviewView: View {
     option.preview?.kind == .html ? option.preview?.html : nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Palette.subtle
       if let image {

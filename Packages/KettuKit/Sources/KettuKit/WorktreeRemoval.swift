@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 
 // Removing a worktree without losing what the user was not shown: what it holds as the host reads
 // it, the question about it, and what the removal left to get back.
@@ -271,7 +271,7 @@ public struct WorktreeRemoved: Hashable, Sendable {
 /// A question about removing a worktree. It reads what the worktree holds, and the answer goes out
 /// with exactly what was read. When the worktree changed meanwhile, the host refuses; the question
 /// then reads it again and waits for a new answer, which it never gives by itself.
-@MainActor @Observable
+@MainActor @Perceptible
 public final class WorktreeRemoval {
   /// What the user is shown; nil while it is read and when it could not be.
   public private(set) var inspected: WorktreeInspection?

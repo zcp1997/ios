@@ -53,7 +53,8 @@ struct TaskDocumentScreen: View {
   /// The open threads, numbered in the order the comments sheet numbers them.
   private var threads: [CommentThread] { (artifact?.threads ?? []).filter { !$0.isResolved } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let view = model.view, let round, let document = round.document {
         page(view, round, document)
@@ -290,9 +291,9 @@ struct TaskDocumentScreen: View {
         }
       }
     }
-    .sheet(isPresented: $comparing) {
+    .sheet(isPresented: $comparing) { WithPerceptionTracking {
       if let files = artifact?.handler { TaskDocumentCompare(files: files, document: document) }
-    }
+    } }
   }
 }
 
@@ -338,7 +339,8 @@ private struct TaskDocumentBody: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let (heading, rest) = DocumentBlock.title(blocks)
     let (pieces, unplaced) = Self.pieces(rest, threads: threads)
     let paper = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -355,7 +357,7 @@ private struct TaskDocumentBody: View {
             .foregroundStyle(Palette.threadMuted)
         }
         .padding(.bottom, 4)
-        ForEach(pieces) { piece in
+        ForEach(pieces) { piece in WithPerceptionTracking {
           switch piece {
           case .text(_, let blocks):
             MarkdownText(markdown: "", font: font, blocks: blocks)
@@ -365,20 +367,20 @@ private struct TaskDocumentBody: View {
               .padding(.vertical, 4)
           case .comments(_, let threads):
             VStack(spacing: 8) {
-              ForEach(threads, id: \.1.id) { number, thread in
+              ForEach(threads, id: \.1.id) { number, thread in WithPerceptionTracking {
                 TaskCommentCard(number: number, thread: thread, host: host)
-              }
+              } }
             }
             .padding(.vertical, 2)
           }
-        }
+        } }
         if !unplaced.isEmpty {
           Text("Other comments")
             .font(.system(size: 20, weight: .semibold))
             .padding(.top, 16)
-          ForEach(unplaced, id: \.1.id) { number, thread in
+          ForEach(unplaced, id: \.1.id) { number, thread in WithPerceptionTracking {
             TaskCommentCard(number: number, thread: thread, host: host)
-          }
+          } }
         }
       }
       .padding(16)
@@ -463,10 +465,11 @@ private struct TaskCommentCard: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(Array(thread.comments.enumerated()), id: \.offset) { _, comment in
+      ForEach(Array(thread.comments.enumerated()), id: \.offset) { _, comment in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 7) {
             author(comment)
@@ -482,7 +485,7 @@ private struct TaskCommentCard: View {
             .lineSpacing(2)
             .foregroundStyle(Palette.prose)
         }
-      }
+      } }
     }
     .padding(.horizontal, 12)
     .padding(.top, 10)
@@ -527,7 +530,8 @@ private struct TaskReviewBar: View {
   private var note: String { model.host.taskDrafts[key] ?? "" }
   private var connected: Bool { model.host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let outer = RoundedRectangle(cornerRadius: 28, style: .continuous)
     VStack(spacing: 10) {
       ViewThatFits(in: .horizontal) {
@@ -638,19 +642,20 @@ private struct TaskDocumentCompare: View {
   @State private var diff: LineDiff?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Group {
         if let diff {
           ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-              ForEach(Array(diff.hunks.enumerated()), id: \.offset) { index, hunk in
+              ForEach(Array(diff.hunks.enumerated()), id: \.offset) { index, hunk in WithPerceptionTracking {
                 if index > 0 {
                   Text(verbatim: "\u{22EF}").foregroundStyle(Palette.ink3).padding(.horizontal, 16).padding(
                     .vertical, 4)
                 }
-                ForEach(hunk.range, id: \.self) { line in row(diff.lines[line]) }
-              }
+                ForEach(hunk.range, id: \.self) { line in WithPerceptionTracking { row(diff.lines[line]) } }
+              } }
               if diff.hunks.isEmpty {
                 Text("The two versions read the same.").foregroundStyle(.secondary).padding(16)
               }
@@ -735,7 +740,8 @@ private struct TaskCommentsSheet: View {
   private var resolved: [CommentThread] { threads.filter(\.isResolved) }
   private var pending: [CommentThread] { open.filter(\.isPending) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       header
       ScrollView {
@@ -754,13 +760,13 @@ private struct TaskCommentsSheet: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
           }
-          ForEach(Array(open.enumerated()), id: \.element.id) { index, thread in
+          ForEach(Array(open.enumerated()), id: \.element.id) { index, thread in WithPerceptionTracking {
             row(thread, number: index + 1, first: index == 0)
-          }
+          } }
           if showResolved {
-            ForEach(Array(resolved.enumerated()), id: \.element.id) { index, thread in
+            ForEach(Array(resolved.enumerated()), id: \.element.id) { index, thread in WithPerceptionTracking {
               row(thread, number: open.count + index + 1, first: open.isEmpty && index == 0)
-            }
+            } }
           }
           newComment
         }
@@ -793,12 +799,12 @@ private struct TaskCommentsSheet: View {
             .padding(.bottom, 2)
         }
         if let opening = thread.comments.first { comment(opening, reply: false) }
-        ForEach(Array(thread.comments.dropFirst().enumerated()), id: \.offset) { _, reply in
+        ForEach(Array(thread.comments.dropFirst().enumerated()), id: \.offset) { _, reply in WithPerceptionTracking {
           comment(reply, reply: true)
             .padding(.leading, 10)
             .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 2) }
             .padding(.top, 8)
-        }
+        } }
         if thread.sentAt != nil, !thread.isResolved {
           Text("Sent to the agent").font(Typography.scaled(12.5, relativeTo: .caption)).foregroundStyle(Palette.ink3)
             .padding(.top, 6)

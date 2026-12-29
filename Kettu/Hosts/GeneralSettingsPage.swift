@@ -10,7 +10,8 @@ struct GeneralSettingsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings {
         Section {

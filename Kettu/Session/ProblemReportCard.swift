@@ -17,7 +17,8 @@ struct ProblemReportCard: View {
   @State private var saving: ZipDocument?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if dock { dockBody } else { card }
     }
@@ -191,7 +192,8 @@ struct ProblemReportLine: View {
   let entry: ProblemReportEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       entry.outcome == .skipped ? .no : .ok, title, subject: entry.title, device: model.otherDevice(entry.device))
   }

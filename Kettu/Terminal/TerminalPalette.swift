@@ -31,7 +31,7 @@ enum TerminalPalette {
   /// Puts the active theme's terminal colors on a terminal for its current appearance.
   static func apply(to view: TerminalView) {
     let isDark = view.traitCollection.userInterfaceStyle == .dark
-    let protected = view.traitCollection[KettuProtectedSurfaceTrait.self]
+    let protected = PaletteThemeOverrides.shared.isProtected(view.traitCollection)
 
     let ansi: [SwiftTerm.Color] = zip(ansiTokens, darkANSI).map { token, fallbackHex in
       if !protected, let rgba = PaletteThemeOverrides.shared.override(for: [token], dark: isDark) {

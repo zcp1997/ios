@@ -69,7 +69,8 @@ struct HostManagePage: View {
   let host: HostModel
   let page: HostPage
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content.task { host.admin.start() }
   }
 
@@ -188,7 +189,8 @@ extension View {
 struct LoadingRow: View {
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       if let error = host.admin.readError, host.state.isConnected {
         Image(icon: .alertCircle).foregroundStyle(Palette.dangerStrong)
@@ -242,7 +244,8 @@ enum Inflected {
 struct PendingPairingBanner: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let cards = app.pairingRequests.dismissedCards
     if let first = cards.first {
       let target = targetNames(for: first)

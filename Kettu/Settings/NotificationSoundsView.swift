@@ -10,7 +10,8 @@ struct NotificationSoundsView: View {
   @State private var playingScenario: KettuNotificationSoundScenario?
   @State private var previewTask: Task<Void, Never>?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let notifications = NotificationsModel.shared
     let _ = themeSounds.revision
     let _ = themes.generation
@@ -18,9 +19,9 @@ struct NotificationSoundsView: View {
 
     Form {
       Section {
-        ForEach(KettuNotificationSoundScenario.displayOrder, id: \.self) { scenario in
+        ForEach(KettuNotificationSoundScenario.displayOrder, id: \.self) { scenario in WithPerceptionTracking {
           soundRow(for: scenario, notifications: notifications)
-        }
+        } }
       } footer: {
         FormFootnoteMark {
           if hasThemeSounds {

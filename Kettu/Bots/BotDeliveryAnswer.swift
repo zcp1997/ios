@@ -4,7 +4,7 @@ import SwiftUI
 /// The user's answer on a Bot's delivery, the same from its card in the chat and from its task's
 /// page. A discard takes the worktree and its branch along, so one that would lose work first
 /// shows what, as Remove worktree does.
-@MainActor @Observable
+@MainActor @Perceptible
 final class BotDeliveryAnswer {
   /// The work the delivery is of.
   struct Work {
@@ -76,7 +76,7 @@ extension View {
   /// Shows what a delivery's answer asks and why it failed. The question goes away when the
   /// delivery was settled elsewhere, or the user went on in the chat.
   func deliveryAnswer(_ answer: BotDeliveryAnswer, delivery: BotDelivery?) -> some View {
-    @Bindable var answer = answer
+    @Perception.Bindable var answer = answer
     let settled = delivery.map { $0.isMerged || $0.cleanedAt != nil || $0.choice == .discard || $0.isPassed } ?? false
     return
       self

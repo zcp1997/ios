@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// What Home's list shows, kept apart from the summaries it is made of. Sessions at work send
@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// What the user changes shows at once: a change of the `Key` in the same draw, and the first
 /// change after a quiet moment on the next turn of the run loop.
-@Observable
+@Perceptible
 final class HomeBoard {
   /// What the user sets about the list, whose change is drawn with its animation.
   struct Key: Equatable {
@@ -39,22 +39,22 @@ final class HomeBoard {
 
   /// The least time between two makings of the list.
   private static let beat = Duration.milliseconds(400)
-  @ObservationIgnored private static let boards = NSHashTable<HomeBoard>.weakObjects()
+  @PerceptionIgnored private static let boards = NSHashTable<HomeBoard>.weakObjects()
 
   /// Counts the lists made after the first, for the view that shows them.
   private var version = 0
-  @ObservationIgnored private var kept = HomeContent()
-  @ObservationIgnored private var key: Key?
-  @ObservationIgnored private var make: (() -> HomeContent)?
+  @PerceptionIgnored private var kept = HomeContent()
+  @PerceptionIgnored private var key: Key?
+  @PerceptionIgnored private var make: (() -> HomeContent)?
   /// The reading whose changes count; an older one's are of a list already made again.
-  @ObservationIgnored private var reading = 0
-  @ObservationIgnored private var madeAt = ContinuousClock.now
-  @ObservationIgnored private var stale = false
-  @ObservationIgnored private var due: Task<Void, Never>?
+  @PerceptionIgnored private var reading = 0
+  @PerceptionIgnored private var madeAt = ContinuousClock.now
+  @PerceptionIgnored private var stale = false
+  @PerceptionIgnored private var due: Task<Void, Never>?
   /// The list is dragged or coasting.
-  @ObservationIgnored private var moving = false
+  @PerceptionIgnored private var moving = false
   /// Another page covers Home.
-  @ObservationIgnored private var covered = false
+  @PerceptionIgnored private var covered = false
 
   init() { Self.boards.add(self) }
 
@@ -99,7 +99,7 @@ final class HomeBoard {
     let reading = reading
     madeAt = .now
     stale = false
-    return withObservationTracking(make) { [weak self] in
+    return withPerceptionTracking(make) { [weak self] in
       // Before the new value is there, on the main actor with everything Home reads.
       MainActor.assumeIsolated { self?.changed(reading) }
     }

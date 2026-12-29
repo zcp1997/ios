@@ -5,15 +5,15 @@ import UIKit
 /// Carries a Bot's face between its row on Home and the top of its chat: opening the chat, the face
 /// flies up from the row and grows, and going back it flies down into the row again, under the
 /// finger when the page is swiped away. Both pages leave their own face out while it is in the air.
-@MainActor @Observable
+@MainActor @Perceptible
 final class FaceFlight {
   static let shared = FaceFlight()
 
   /// Whose face is in the air.
   private(set) var flying: String?
-  @ObservationIgnored private var rows: [String: Weak] = [:]
-  @ObservationIgnored private var flyer: UIHostingController<BotAvatarView>?
-  @ObservationIgnored private var flight = 0
+  @PerceptionIgnored private var rows: [String: Weak] = [:]
+  @PerceptionIgnored private var flyer: UIHostingController<BotAvatarView>?
+  @PerceptionIgnored private var flight = 0
 
   private struct Weak {
     weak var view: UIView?
@@ -109,7 +109,8 @@ final class FaceFlight {
 private struct LeftOut: ViewModifier {
   let key: String
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.opacity(FaceFlight.shared.flying == key ? 0 : 1)
   }
 }

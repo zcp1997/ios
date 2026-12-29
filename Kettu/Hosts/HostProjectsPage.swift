@@ -20,7 +20,8 @@ struct HostProjectsPage: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let model = UIDevice.current.model
     Form {
       Section {
@@ -34,7 +35,7 @@ struct HostProjectsPage: View {
             .font(Typography.scaled(14.5, relativeTo: .subheadline))
             .foregroundStyle(Palette.ink3)
         } else {
-          ForEach(filteredProjects) { project in
+          ForEach(filteredProjects) { project in WithPerceptionTracking {
             NavigationLink(value: AppRoute.project(hostId: host.id, path: project.path)) {
               projectDetailRow(project)
             }
@@ -46,7 +47,7 @@ struct HostProjectsPage: View {
               }
               .disabled(!host.state.isConnected)
             }
-          }
+          } }
         }
         Button {
           openingFolder = true
@@ -62,10 +63,10 @@ struct HostProjectsPage: View {
       }
     }
     .formPage(Text("Projects"), computer: host, density: .compact)
-    .sheet(item: $iconPickerProject) { project in
+    .sheet(item: $iconPickerProject) { project in WithPerceptionTracking {
       ProjectIconPickerSheet(host: host, project: project)
-    }
-    .sheet(isPresented: $openingFolder) {
+    } }
+    .sheet(isPresented: $openingFolder) { WithPerceptionTracking {
       HostFolderBrowser(
         host: host,
         note: Text(
@@ -74,7 +75,7 @@ struct HostProjectsPage: View {
       ) { path in
         _ = try await host.client.addProject(path)
       }
-    }
+    } }
   }
 
   private func projectDetailRow(_ project: Project) -> some View {

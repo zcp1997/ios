@@ -18,15 +18,16 @@ struct ViewersDrawer: View {
     viewer.kind == "host" ? host.displayName : viewer.name ?? String(localized: "A device")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 12) {
       DrawerHead(title: Text("Open on \(viewers.count + 1) devices")).padding(.bottom, -12)
       DrawerCard {
         row(icon: .phone, name: String(localized: "This iPhone"), note: nil)
-        ForEach(Array(viewers.enumerated()), id: \.offset) { _, viewer in
+        ForEach(Array(viewers.enumerated()), id: \.offset) { _, viewer in WithPerceptionTracking {
           DrawerLine()
           row(icon: icon(viewer), name: name(viewer), note: note(viewer))
-        }
+        } }
       }
       if worktree != nil || pr != nil {
         DrawerCard {
@@ -112,7 +113,7 @@ struct OutlineRow: Identifiable, Hashable {
 
 /// The session's own messages for the outline: the host's list, which reaches pages not read yet,
 /// or the messages read so far from a host without it.
-@Observable
+@Perceptible
 final class SessionOutline {
   private(set) var rows: [OutlineRow] = []
 
@@ -162,22 +163,22 @@ final class SessionOutline {
 
 /// Where the thread is scrolled and where the user's messages sit in it, for the outline's bar. An
 /// object of its own, so scrolling redraws the bar and not the session screen.
-@Observable
+@Perceptible
 final class OutlineTrack {
   /// High-frequency scroll and row geometry stay un-observed; visible bars read them through the
   /// throttled `tick` counter so scrolling never triggers 120 Hz observation churn when hidden.
-  @ObservationIgnored private var tracker = ThreadOutlineTracker()
+  @PerceptionIgnored private var tracker = ThreadOutlineTracker()
   /// The user is moving the thread: dragging it or letting it coast, not a jump the app makes.
   private(set) var scrolling = false
   /// Bumped when the outline bar is visible and the reading position or scroll offset changed.
   private(set) var tick: UInt64 = 0
   /// Whether the outline bar is currently visible on screen.
-  @ObservationIgnored private var barVisible = false
+  @PerceptionIgnored private var barVisible = false
   /// Deferred tick dropped by throttling while scrolling, flushed when scrolling settles or the bar appears.
-  @ObservationIgnored private var hasPendingTick = false
-  @ObservationIgnored private var lastNotifiedOffset: Double = -.greatestFiniteMagnitude
-  @ObservationIgnored private var lastNotifiedIndex: Int?
-  @ObservationIgnored private var lastNotifyTime: CFTimeInterval = 0
+  @PerceptionIgnored private var hasPendingTick = false
+  @PerceptionIgnored private var lastNotifiedOffset: Double = -.greatestFiniteMagnitude
+  @PerceptionIgnored private var lastNotifiedIndex: Int?
+  @PerceptionIgnored private var lastNotifyTime: CFTimeInterval = 0
 
   /// Resets all tracked state when switching sessions.
   func reset() {
@@ -357,8 +358,9 @@ struct OutlineScrubber: View {
   private static let space = "outline-bar"
   private var visible: Bool { shown || pinned || finger != nil }
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       let width = GeometrySafety.nonNegativeFinite(geometry.size.width)
       let height = GeometrySafety.nonNegativeFinite(geometry.size.height)
       let bar = ThreadOutlineBarLayout(
@@ -412,7 +414,7 @@ struct OutlineScrubber: View {
       }
       .opacity(visible ? 1 : 0)
       .animation(.easeOut(duration: visible ? 0.12 : 0.45), value: visible)
-    }
+    } }
     .coordinateSpace(.named(Self.space))
     .onGeometryChange(for: CGFloat?.self) {
       let frame = $0.frame(in: .global)
@@ -624,7 +626,8 @@ private struct OutlineTicks: View, Equatable {
   let grabbed: Bool
   let picked: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let indices = bar.tickIndices(minSpacing: 4)
     let activeRead = bar.representedTickIndex(for: read, in: indices)
     let activePicked = grabbed ? bar.representedTickIndex(for: picked, in: indices) : nil
@@ -633,7 +636,7 @@ private struct OutlineTicks: View, Equatable {
       ? []
       : Set(rows.enumerated().compactMap { hits.contains($0.element.entryId) ? $0.offset : nil })
     ZStack(alignment: .topLeading) {
-      ForEach(Array(indices.enumerated()), id: \.offset) { slot, index in
+      ForEach(Array(indices.enumerated()), id: \.offset) { slot, index in WithPerceptionTracking {
         let hit = bar.tickHasHit(at: slot, in: indices, hitIndices: hitIndices)
         let isPicked = activePicked == index
         let isRead = activeRead == index
@@ -647,7 +650,7 @@ private struct OutlineTicks: View, Equatable {
           )
           .frame(width: tick, height: hit ? 3 : 2)
           .position(x: max(tick / 2, width - trailing - tick / 2), y: CGFloat(bar.y(forIndex: index)))
-      }
+      } }
     }
     // Keep springs at container level instead of per-tick to avoid dozens of animation nodes on long threads.
     .animation(.spring(response: 0.24, dampingFraction: 0.86), value: grabbed)
@@ -675,11 +678,12 @@ struct OutlineList: View {
     return min(safeMax, CGFloat(max(0, count)) * rowHeight + inset * 2)
   }
 
-  var body: some View {
-    ScrollViewReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView {
         VStack(spacing: 0) {
-          ForEach(rows) { row in
+          ForEach(rows) { row in WithPerceptionTracking {
             Button {
               pick(row.entryId)
             } label: {
@@ -705,7 +709,7 @@ struct OutlineList: View {
             }
             .buttonStyle(MenuCardRowStyle())
             .id(row.entryId)
-          }
+          } }
         }
         .padding(Self.inset)
       }
@@ -713,7 +717,7 @@ struct OutlineList: View {
       .frame(maxHeight: maxHeight)
       .fixedSize(horizontal: false, vertical: true)
       .onAppear { if let reading { proxy.scrollTo(reading, anchor: .center) } }
-    }
+    } }
     .frame(width: width)
     .raised(.popover, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
   }
@@ -724,7 +728,8 @@ struct ReadingMark: ViewModifier {
   let item: ConversationItem
   let track: OutlineTrack
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if case .user = item {
       content
         .onScrollVisibilityChange(threshold: 0.3) { shown in track.show(item.id, shown) }

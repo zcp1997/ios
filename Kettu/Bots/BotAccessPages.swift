@@ -33,17 +33,18 @@ struct BotProjectsPage: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let asking = asking
     Form {
       Section { BotLead(text: Text("\(bot.name) can only touch what is here. For anything else it asks you first.")) }
       if !asking.isEmpty {
         Section {
-          ForEach(asking, id: \.ask.id) { item in
+          ForEach(asking, id: \.ask.id) { item in WithPerceptionTracking {
             BotPlaceAsk(
               entry: item.entry, failure: asks.failure(host, item.ask.sessionId, entryId: item.ask.entryId),
               disabled: !online, answer: { answer(item.ask, item.entry, $0) })
-          }
+          } }
         } header: {
           Text("Asking now").foregroundStyle(Palette.att)
         }
@@ -52,7 +53,7 @@ struct BotProjectsPage: View {
         if places.isEmpty {
           Text("Nothing yet").foregroundStyle(Palette.ink3)
         } else {
-          ForEach(places) { grant in place(grant) }
+          ForEach(places) { grant in WithPerceptionTracking { place(grant) } }
         }
       } header: {
         CountedHeader(title: Text("Granted"), count: places.count)
@@ -63,7 +64,7 @@ struct BotProjectsPage: View {
       }
       if !tools.isEmpty {
         Section {
-          ForEach(tools) { grant in tool(grant) }
+          ForEach(tools) { grant in WithPerceptionTracking { tool(grant) } }
         } header: {
           CountedHeader(title: Text("MCP tools"), count: tools.count)
         } footer: {
@@ -115,8 +116,8 @@ struct BotProjectsPage: View {
       Button("Remove", role: .destructive) { remove(grant) }.disabled(!online)
     }
     .contextMenu {
-      Section("What it may do") {
-        ForEach(BotGrantLevel.allCases, id: \.self) { level in
+      SwiftUI.Section("What it may do") {
+        ForEach(BotGrantLevel.allCases, id: \.self) { level in WithPerceptionTracking {
           Button {
             if level == .full { full = grant } else { change(grant.withLevel(level)) }
           } label: {
@@ -126,7 +127,7 @@ struct BotProjectsPage: View {
               Text(verbatim: BotV2Labels.grantLevelTitle(level))
             }
           }
-        }
+        } }
       }
       .disabled(!online)
       Button(role: .destructive) {
@@ -186,7 +187,8 @@ private struct BotPlaceAsk: View {
       ?? entry.hostName
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack(spacing: 12) {
         BotProjectTile { ProjectFolderMark(size: 16) }
@@ -249,7 +251,8 @@ struct BotAddPlacesDrawer: View {
     host.botTargets.isEmpty ? BotDisplay.allDiscoveredTargets(for: host, app: app) : host.botTargets
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let targets = targets
     let viewed = targets.first { $0.id == place } ?? targets.first(where: \.isSelf) ?? targets.first
     let several = targets.count > 1
@@ -258,7 +261,7 @@ struct BotAddPlacesDrawer: View {
       HStack(spacing: 0) {
         if several {
           ComputerRail(start: viewed?.id) {
-            ForEach(targets) { target in
+            ForEach(targets) { target in WithPerceptionTracking {
               ComputerSlot(
                 info: BotPlaces.info(target, app: app), name: target.name, color: color(of: target),
                 looked: head != .search && target.id == viewed?.id,
@@ -267,7 +270,7 @@ struct BotAddPlacesDrawer: View {
                 show(.computer) { place = target.id }
               }
               .id(target.id)
-            }
+            } }
           }
           Rectangle().fill(Palette.line).frame(width: 0.5)
         }
@@ -324,9 +327,9 @@ struct BotAddPlacesDrawer: View {
     } else {
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(folders) { grant in
+          ForEach(folders) { grant in WithPerceptionTracking {
             row(Text(verbatim: grant.displayName), note: BotPlaces.path(grant), grant: grant, inset: inset)
-          }
+          } }
           projects(target.projects, on: target, inset: inset)
         }
         .padding(.bottom, 6)
@@ -453,7 +456,7 @@ struct BotAddPlacesDrawer: View {
           Text("No projects match").font(Typography.facts).foregroundStyle(Palette.ink3)
             .frame(maxWidth: .infinity).padding(.vertical, 24)
         }
-        ForEach(groups, id: \.target.id) { group in
+        ForEach(groups, id: \.target.id) { group in WithPerceptionTracking {
           if several {
             ComputerGroupHead(
               info: BotPlaces.info(group.target, app: app), name: group.target.name, color: color(of: group.target)
@@ -461,7 +464,7 @@ struct BotAddPlacesDrawer: View {
             .padding(.horizontal, inset)
           }
           projects(group.projects, on: group.target, inset: inset)
-        }
+        } }
       }
       .padding(.bottom, 6)
     }
@@ -477,9 +480,9 @@ struct BotAddPlacesDrawer: View {
       BotGrant.project(
         hostId: target.hostId, hostName: target.name, path: project.path, name: project.name, level: level)
     }
-    return ForEach(grants) { grant in
+    return ForEach(grants) { grant in WithPerceptionTracking {
       row(Text(verbatim: grant.displayName), note: BotPlaces.path(grant), grant: grant, inset: inset)
-    }
+    } }
   }
 
   private func row(_ title: Text, note: String, grant: BotGrant, inset: CGFloat) -> some View {
@@ -615,7 +618,8 @@ extension BotGrant {
 struct BotPickMark: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(on ? Palette.control : .clear)
       .overlay {
@@ -647,7 +651,8 @@ struct BotServersPage: View {
     bot.effectiveGrants.filter { if case .ssh = $0 { true } else { false } }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let grants = grants
     Form {
       Section { BotLead(text: Text("Once added, \(bot.name) can sign in and run any command.")) }
@@ -655,7 +660,7 @@ struct BotServersPage: View {
         if grants.isEmpty {
           Text("No servers yet").foregroundStyle(Palette.ink3)
         } else {
-          ForEach(grants) { grant in row(grant) }
+          ForEach(grants) { grant in WithPerceptionTracking { row(grant) } }
         }
       } footer: {
         FormFootnoteMark {
@@ -737,7 +742,8 @@ private struct BotAddServersDrawer: View {
   @Environment(\.putAway) private var putAway
   @State private var picked: Set<String> = []
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Add for \(name)"))
       if host.sshServers.isEmpty {
@@ -746,7 +752,7 @@ private struct BotAddServersDrawer: View {
       } else {
         Form {
           Section {
-            ForEach(host.sshServers) { server in row(server) }
+            ForEach(host.sshServers) { server in WithPerceptionTracking { row(server) } }
           }
         }
         .deskForm()
@@ -805,7 +811,8 @@ struct BotWorkspacePage: View {
   let bot: BotView
   @State private var files: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         NavigationLink(value: AppRoute.botPanel(BotPanelRoute(hostId: host.id, botId: bot.id, tab: .space))) {
@@ -889,7 +896,8 @@ struct BotPlaceMark: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch grant {
     case .project(let id, _, let path, _, _):
       let home = id.flatMap { app.host($0) } ?? host
@@ -912,7 +920,8 @@ struct BotPlaceMark: View {
 struct BotProjectTile<Mark: View>: View {
   @ViewBuilder let mark: Mark
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     mark
       .frame(width: 26, height: 26)
       .background { Color.clear.raised(.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous)) }

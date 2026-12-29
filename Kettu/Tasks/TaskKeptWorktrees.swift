@@ -8,12 +8,13 @@ struct TaskKeptWorktrees: View {
   let connected: Bool
   let remove: (TaskKeptWorktree) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach(kept) { worktree in
+      ForEach(kept) { worktree in WithPerceptionTracking {
         if worktree.id != kept.first?.id { DrawerLine(inset: 14) }
         row(worktree)
-      }
+      } }
     }
     .hairlineCard(radius: 18)
     .padding(.horizontal, 16)
@@ -48,7 +49,8 @@ struct TaskKeptPill: View {
   let count: Int
   let open: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: open) {
       HStack(spacing: 7) {
         Image(icon: .folder).font(Typography.icon(15)).foregroundStyle(Palette.ink2)

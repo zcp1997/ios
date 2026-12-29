@@ -41,7 +41,8 @@ struct YouView: View {
   @State private var stored: Int64?
   @State private var themes = ThemeStore.shared
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let account = app.account.account
     Form {
       if let account { signedIn(account) } else { signedOut }
@@ -222,7 +223,8 @@ struct YouHead<Picture: View>: View {
   var line: Text?
   @ViewBuilder var picture: Picture
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       picture
       name
@@ -336,7 +338,8 @@ struct DeviceNameSettingView: View {
 
   private var cleaned: String? { normalizedDeviceName(name) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField(app.suggestedDeviceName, text: $name)

@@ -11,10 +11,11 @@ struct NeedsYouCard: View {
   let asks: PendingAsks
   let views: TaskViews
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let open = items.first { $0.id == openId } ?? items.first
     VStack(spacing: 0) {
-      ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+      ForEach(Array(items.enumerated()), id: \.element.id) { index, item in WithPerceptionTracking {
         let isOpen = item.id == open?.id
         NeedRow(item: item, open: isOpen, asks: asks, view: view(item)) {
           withAnimation(.smooth(duration: 0.32)) { openId = item.id }
@@ -22,7 +23,7 @@ struct NeedsYouCard: View {
         .overlay(alignment: .top) {
           if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 54) }
         }
-      }
+      } }
     }
     .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
@@ -48,7 +49,8 @@ private struct NeedRow: View {
   @Environment(AppModel.self) private var app
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Button(action: open ? openTarget : choose) {
         NeedHead(item: item, open: open, asks: asks, view: view)

@@ -56,7 +56,8 @@ struct SessionDelegateSheet: View {
     return !carriedContext.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !includeContext
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       header
 
@@ -75,12 +76,12 @@ struct SessionDelegateSheet: View {
 
           sectionHeading("Target computer")
           VStack(spacing: 0) {
-            ForEach(Array(sortedHosts.enumerated()), id: \.element.id) { idx, host in
+            ForEach(Array(sortedHosts.enumerated()), id: \.element.id) { idx, host in WithPerceptionTracking {
               if idx > 0 {
                 Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 56)
               }
               hostRow(host)
-            }
+            } }
           }
           .hairlineCard()
           .padding(.horizontal, 16)

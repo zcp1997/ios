@@ -25,11 +25,11 @@ struct PluginMentionGroup: Identifiable {
 
 /// Asks the plugins' sources while the user types an `@` word, after a short pause, and keeps the
 /// answers that came for the latest word.
-@Observable
+@Perceptible
 @MainActor
 final class PluginMentionSearch {
   private(set) var groups: [PluginMentionGroup] = []
-  @ObservationIgnored private var task: Task<Void, Never>?
+  @PerceptionIgnored private var task: Task<Void, Never>?
 
   func search(_ query: String, host: HostModel) {
     task?.cancel()
@@ -78,8 +78,9 @@ struct PluginMentionSection: View {
   let groups: [PluginMentionGroup]
   let pick: (PluginMentionGroup, PluginMentionItem) -> Void
 
-  var body: some View {
-    ForEach(groups.filter { !$0.items.isEmpty || $0.failure != nil }) { group in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(groups.filter { !$0.items.isEmpty || $0.failure != nil }) { group in WithPerceptionTracking {
       HStack(spacing: 6) {
         MarketTile(art: .kettuPlugin(name: group.plugin.name, icon: group.plugin.icon), size: .tiny)
         Text(verbatim: PluginText.pick(group.source.title, own: group.source.id, locale: WorkflowLocale.code))
@@ -90,7 +91,7 @@ struct PluginMentionSection: View {
         Text("\(group.plugin.title) couldn't answer").font(.system(size: 13)).foregroundStyle(.secondary)
           .padding(.horizontal, 10).frame(minHeight: 32, alignment: .leading)
       }
-      ForEach(group.items.prefix(6)) { item in
+      ForEach(group.items.prefix(6)) { item in WithPerceptionTracking {
         Button {
           pick(group, item)
         } label: {
@@ -111,7 +112,7 @@ struct PluginMentionSection: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(MenuCardRowStyle())
-      }
-    }
+      } }
+    } }
   }
 }

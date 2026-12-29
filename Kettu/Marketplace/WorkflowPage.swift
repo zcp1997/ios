@@ -25,7 +25,8 @@ struct WorkflowPage: View {
 
   private var library: WorkflowLibrary { WorkflowLibrary.of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let entry = library.entry(workflowId)
     Form {
       if let entry {
@@ -77,9 +78,9 @@ struct WorkflowPage: View {
     .drawer(item: $picking) { choice in
       if let entry { pinSheet(choice, entry: entry) }
     }
-    .sheet(isPresented: $viewingFile) {
+    .sheet(isPresented: $viewingFile) { WithPerceptionTracking {
       if let entry { WorkflowFileSheet(host: host, entry: entry).popHost() }
-    }
+    } }
     .confirmationDialog(
       Text("Delete \(entry?.shownName ?? "")?"), isPresented: $removing, titleVisibility: .visible
     ) {
@@ -226,14 +227,14 @@ struct WorkflowPage: View {
 
   private func problems(_ entry: WorkflowEntry) -> some View {
     Section {
-      ForEach(Array(entry.problems.enumerated()), id: \.offset) { _, problem in
+      ForEach(Array(entry.problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 2) {
           if !problem.at.isEmpty {
             Text(verbatim: problem.at).font(Typography.mono(12.5)).foregroundStyle(Palette.ink3)
           }
           Text(verbatim: problem.message).font(Typography.scaled(14, relativeTo: .subheadline))
         }
-      }
+      } }
     } header: {
       Group {
         if entry.workflow == nil {
@@ -252,7 +253,7 @@ struct WorkflowPage: View {
 
   private func steps(_ entry: WorkflowEntry, _ workflow: Workflow) -> some View {
     Section {
-      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+      ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
         if step.by == .agent && !entry.awaitsApproval && entry.problems.isEmpty {
           Button {
             picking = StepChoice(step: step, index: index)
@@ -265,7 +266,7 @@ struct WorkflowPage: View {
         } else {
           stepRow(entry, workflow, step)
         }
-      }
+      } }
     } header: {
       CountedHeader(title: Text("Steps"), count: workflow.steps.count)
     } footer: {
@@ -341,18 +342,18 @@ struct WorkflowPage: View {
     let skills = Self.unique(workflow.steps.flatMap(\.tools.skills))
     if !servers.isEmpty || !skills.isEmpty {
       Section {
-        ForEach(servers, id: \.self) { name in
+        ForEach(servers, id: \.self) { name in WithPerceptionTracking {
           let server = kept?.mcp.first { $0.name == name || $0.id == name }
           useRow(
             art: server.map { MarketTileArt.of(.kept($0)) } ?? .glyph(MarketTileArt.server),
             name: server?.title ?? name, state: serverState(server))
-        }
-        ForEach(skills, id: \.self) { name in
+        } }
+        ForEach(skills, id: \.self) { name in WithPerceptionTracking {
           let skill = kept?.skills.first { $0.name == name || $0.id == name }
           useRow(
             art: MarketTileArt.skillArt(skill?.name ?? name), name: MarketText.title(skill?.name ?? name),
             state: skill == nil ? Text("Not installed").foregroundStyle(Palette.att) : Text("Ready"))
-        }
+        } }
       } header: {
         Text("Uses")
       }
@@ -393,7 +394,7 @@ struct WorkflowPage: View {
       .map { TaskLine(host: host, task: $0, view: app.requests.views.view(host, $0.id)) }
     if !lines.isEmpty {
       Section {
-        ForEach(lines) { line in
+        ForEach(lines) { line in WithPerceptionTracking {
           Button {
             app.open(.task(TaskRef(hostId: host.id, taskId: line.task.id)))
           } label: {
@@ -410,7 +411,7 @@ struct WorkflowPage: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-        }
+        } }
       } header: {
         Text("Lately")
       }
@@ -575,7 +576,8 @@ struct WorkflowChangedTimes: View {
   let clock: HostClock
   @State private var exact = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let text = Self.line(approvedAt: approvedAt, changedAt: changedAt, clock: clock, exact: exact) {
       Button {
         exact.toggle()
@@ -645,7 +647,8 @@ struct WorkflowFileSheet: View {
     currentEntry.file.map { ($0 as NSString).lastPathComponent } ?? currentEntry.shownName
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       VStack(spacing: 0) {
         if read, failure == nil, hasDiff || hasTimes { header }

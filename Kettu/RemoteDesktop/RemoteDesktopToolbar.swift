@@ -16,7 +16,8 @@ struct RemoteDesktopToolbar: View {
   @State private var imeDraft = ""
   @State private var imeFocused = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 8) {
       if imeBarVisible && stream.canControl {
         VStack(spacing: 8) {
@@ -115,9 +116,9 @@ struct RemoteDesktopToolbar: View {
   private var keysStrip: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 6) {
-        ForEach(Self.orderedModifiers(macOS: stream.hostIsMacOS), id: \.self) { mod in
+        ForEach(Self.orderedModifiers(macOS: stream.hostIsMacOS), id: \.self) { mod in WithPerceptionTracking {
           modifierButton(mod)
-        }
+        } }
 
         dividerPill
 
@@ -193,7 +194,7 @@ struct RemoteDesktopToolbar: View {
     repeats: Bool = false
   ) -> some View {
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-    return Button {
+    return RepeatButton {
       UIDevice.current.playInputClick()
       stream.sendKey(code: code, action: .press)
     } label: {
@@ -216,7 +217,7 @@ struct RemoteDesktopToolbar: View {
     accessibility: LocalizedStringKey
   ) -> some View {
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-    return Button {
+    return RepeatButton {
       UIDevice.current.playInputClick()
       stream.sendKey(code: code, action: .press)
     } label: {

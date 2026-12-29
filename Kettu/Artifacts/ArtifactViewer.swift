@@ -1,11 +1,11 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import WebKit
 
 /// An artifact as the viewer shows it: the version on screen, the latest unless one was picked,
 /// read and laid out; its record from the lists; and the sessions using it now.
-@Observable
+@Perceptible
 final class ArtifactViewerModel {
   enum Failure: Equatable {
     case notFound, failed(String)
@@ -540,10 +540,11 @@ struct ArtifactViewer: View {
     needsManualRotation && showsPage && (model.canvas != nil || slides || isWorkbookSheet)
   }
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       surface(safe: geometry.safeAreaInsets)
-    }
+    } }
     .onGeometryChange(for: Bool.self) {
       $0.size.width > $0.size.height
     } action: {
@@ -623,7 +624,7 @@ struct ArtifactViewer: View {
     }
     .overlay(alignment: .topTrailing) {
       if menuOpen, let summary = model.summary {
-        GeometryReader { geometry in
+        GeometryReader { geometry in WithPerceptionTracking {
           let maxHeight = FloatingMenuLayout.maxHeightBelow(
             containerHeight: geometry.size.height,
             topOffset: 0
@@ -635,7 +636,7 @@ struct ArtifactViewer: View {
             .allowsHitTesting(!menuHidden)
             .accessibilityHidden(menuHidden)
             .frame(maxWidth: .infinity, alignment: .topTrailing)
-        }
+        } }
         .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
       }
     }
@@ -1586,7 +1587,8 @@ private struct AgentPointer: View {
   let agentId: String?
   let name: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let tag = UnevenRoundedRectangle(
       topLeadingRadius: 4, bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 10)
     HStack(alignment: .top, spacing: -2) {
@@ -1625,7 +1627,8 @@ private struct AgentPointer: View {
 private struct PageOfflineCapsule: View {
   let name: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Image(icon: .wifiOff).font(Typography.icon(14)).foregroundStyle(.secondary)
         .accessibilityHidden(true)
@@ -1646,7 +1649,8 @@ private struct StatusCapsule: View {
   let action: Text
   let perform: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       lead.font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
       Button(action: perform) {

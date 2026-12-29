@@ -18,34 +18,25 @@ struct RootTabs: View {
   @State private var tab = Choice.section(.home)
   @State private var startingNewSession = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     TabView(selection: $tab) {
-      Tab(value: Choice.section(.home)) {
-        root(.home) { StandingPage { HomeView() }.equatable() }
-      } label: {
-        TabIcon.view(.home, "Home", scheme: scheme)
-      }
-      Tab(value: Choice.section(.inbox)) {
-        root(.inbox) { StandingPage { OverviewTabRootView() }.equatable() }
-      } label: {
-        TabIcon.view(.overview, "Overview", mark: app.tabMark(.inbox), scheme: scheme)
-      }
-      Tab(value: Choice.section(.library)) {
-        root(.library) { StandingPage { LibraryView() }.equatable() }
-      } label: {
-        TabIcon.view(.library, "Library", scheme: scheme)
-      }
-      Tab(value: Choice.section(.computers)) {
-        root(.computers) { StandingPage { ComputersTab() }.equatable() }
-      } label: {
-        TabIcon.view(.laptop, "Computers", scheme: scheme)
-      }
-      // New session is the separate round button and never stays chosen.
-      Tab(value: Choice.newSession, role: Self.separate) {
-        Color.clear
-      } label: {
-        TabIcon.view(.newSession, "New session", scheme: scheme)
-      }
+      root(.home) { StandingPage { HomeView() }.equatable() }
+        .tabItem { TabIcon.view(.home, "Home", scheme: scheme) }
+        .tag(Choice.section(.home))
+      root(.inbox) { StandingPage { OverviewTabRootView() }.equatable() }
+        .tabItem { TabIcon.view(.overview, "Overview", mark: app.tabMark(.inbox), scheme: scheme) }
+        .tag(Choice.section(.inbox))
+      root(.library) { StandingPage { LibraryView() }.equatable() }
+        .tabItem { TabIcon.view(.library, "Library", scheme: scheme) }
+        .tag(Choice.section(.library))
+      root(.computers) { StandingPage { ComputersTab() }.equatable() }
+        .tabItem { TabIcon.view(.laptop, "Computers", scheme: scheme) }
+        .tag(Choice.section(.computers))
+      // New session never stays chosen. Its round button apart needs `Tab`, which iOS 16 lacks.
+      Color.clear
+        .tabItem { TabIcon.view(.newSession, "New session", scheme: scheme) }
+        .tag(Choice.newSession)
     }
     // The chosen tab is ink on the selected gray; the pages keep the blue tint.
     .tint(Palette.ink)
@@ -87,21 +78,6 @@ struct RootTabs: View {
       page.requestBarInset(true)
     }
   }
-
-  /// iOS 27+ 用 `.prominent`、iOS 26 用 `.search` 将新建会话拆成独立悬浮圆钮；
-  /// iOS 18 底栏不支持分离角色，返回 `nil` 作为常规第 5 个标签触发新建会话。
-  private static var separate: TabRole? {
-    #if compiler(>=6.4)
-      if #available(iOS 27.0, *) {
-        return .prominent
-      }
-    #endif
-    if #available(iOS 26.0, *) {
-      return .search
-    } else {
-      return nil
-    }
-  }
 }
 
 /// The same tabs standing in the column an open iPhone Duo on its side keeps for the time and the
@@ -113,7 +89,8 @@ struct SideTabs: View {
 
   private static let width: CGFloat = 48
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 12) {
       VStack(spacing: 0) {
         tab(.home) { TabIcon.view(.home, "Home", scheme: scheme) }
@@ -166,10 +143,11 @@ struct TabsMain: View {
   @Environment(AppModel.self) private var app
   @State private var showingShortcuts = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack(path: Binding(get: { app.paths[.home] ?? [] }, set: { app.paths[.home] = $0 })) {
       RootTabs()
-        .navigationDestination(for: AppRoute.self) { RouteView(route: $0) }
+        .navigationDestination(for: AppRoute.self) { WithPerceptionTracking(content: RouteView(route: $0) ) }
     }
     .tint(Palette.control)
     .kettuKeyboardShortcuts(

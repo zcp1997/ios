@@ -7,7 +7,8 @@ import SwiftUI
 struct BoardPage: View {
   let session: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BoardList(session: session)
       .panelPage(Text("Board"), subtitle: Self.summary(session.host, session: session))
   }
@@ -37,7 +38,8 @@ struct BoardDrawer: View {
   let session: SessionModel
   @State private var task: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if let task {
         DrawerHead(title: Text("Background command"), back: { self.task = nil })
@@ -71,7 +73,8 @@ struct BoardList: View {
   private var details: SubSessionDetails { host.subSessionDetails }
   private var tasks: [KettuKit.BackgroundTask] { session.session?.background ?? [] }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let agents = host.subagents(of: session.id)
     let waiting = agents.filter(\.needsAnswer)
     let running = agents.filter { !$0.needsAnswer && $0.isLive }
@@ -89,9 +92,9 @@ struct BoardList: View {
         if !waiting.isEmpty || !running.isEmpty || !live.isEmpty {
           section(Text("Now (board section)"), top: 12)
           VStack(spacing: 0) {
-            ForEach(waiting) { agent in nowRow { waitingRow(agent) } }
-            ForEach(running) { agent in nowRow { runningRow(agent) } }
-            ForEach(live) { task in nowRow { commandRow(task) } }
+            ForEach(waiting) { agent in WithPerceptionTracking { nowRow { waitingRow(agent) } } }
+            ForEach(running) { agent in WithPerceptionTracking { nowRow { runningRow(agent) } } }
+            ForEach(live) { task in WithPerceptionTracking { nowRow { commandRow(task) } } }
           }
           .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
           .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -103,17 +106,17 @@ struct BoardList: View {
           if !ended.isEmpty {
             groupHead(
               icon: .subagents, Text("Sub-agents"), count: ended.count, failed: ended.count(where: \.endedInError))
-            ForEach(ended) { agent in endedAgentRow(agent) }
+            ForEach(ended) { agent in WithPerceptionTracking { endedAgentRow(agent) } }
           }
           if !done.isEmpty {
             groupHead(icon: .terminal, Text("Commands"), count: done.count, failed: done.count { $0.status == .failed })
               .padding(.top, ended.isEmpty ? 0 : 8)
-            ForEach(done) { task in endedCommandRow(task) }
+            ForEach(done) { task in WithPerceptionTracking { endedCommandRow(task) } }
           }
         }
         if !artifacts.isEmpty {
           section(Text("Artifacts"), top: 22)
-          ForEach(artifacts) { artifact in artifactRow(artifact) }
+          ForEach(artifacts) { artifact in WithPerceptionTracking { artifactRow(artifact) } }
         }
       }
       .padding(.bottom, 24)
@@ -222,11 +225,11 @@ struct BoardList: View {
     taskLink(task.id) {
       HStack(spacing: 11) {
         Tile(icon: .terminal, size: .small)
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
           rowText(
             Text(verbatim: task.command ?? task.title),
             Text("Running \(task.took(now: host.clock.hostTime(context.date)))"))
-        }
+        } }
         StopTask(session: session, task: task, failure: $failure)
       }
       .padding(.leading, 13)
@@ -378,7 +381,8 @@ private struct StopTask: View {
   @Binding var failure: String?
   @State private var stopping = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DangerStop {
       stopping = true
       Task {
@@ -409,7 +413,8 @@ struct BackgroundTaskPage: View {
 
   private var task: KettuKit.BackgroundTask? { session.session?.background?.first { $0.id == taskId } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let task {
         content(task)
@@ -448,9 +453,9 @@ struct BackgroundTaskPage: View {
           .lineLimit(1)
           .minimumScaleFactor(0.8)
           Spacer(minLength: 8)
-          TimelineView(.periodic(from: .now, by: live ? 30 : 3600)) { context in
+          TimelineView(.periodic(from: .now, by: live ? 30 : 3600)) { context in WithPerceptionTracking {
             statePill(task, now: session.host.clock.hostTime(context.date))
-          }
+          } }
           .fixedSize()
         }
         .padding(.horizontal, 20)

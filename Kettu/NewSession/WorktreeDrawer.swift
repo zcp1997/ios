@@ -57,7 +57,8 @@ struct WorktreeDrawer: View {
   private var project: Project? { host.projects.first { $0.path == place.project } }
   private var worktree: Bool { choice.inWorktree(host: place.host, project: place.project) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch page {
       case .main: main
@@ -237,7 +238,8 @@ private struct DrawerPageBar<Trail: View>: View {
   let back: () -> Void
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       title.font(Typography.scaled(17, .semibold, relativeTo: .headline)).foregroundStyle(Palette.ink)
         .lineLimit(1).padding(.horizontal, 64)
@@ -278,7 +280,8 @@ private struct WorktreeBasePage: View {
     var id: String { "\(remote ? "r" : "l")\(name)" }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerPageBar(title: Text("Based on"), back: done) { EmptyView() }
       SearchField(prompt: Text("Find a branch"), text: $query, raised: true)
@@ -331,12 +334,12 @@ private struct WorktreeBasePage: View {
       .padding(.horizontal, 30)
       .accessibilityAddTraits(.isHeader)
     LazyVStack(spacing: 0) {
-      ForEach(items) { item in
+      ForEach(items) { item in WithPerceptionTracking {
         if item.id != items.first?.id {
           Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 44).padding(.trailing, 14)
         }
         row(item)
-      }
+      } }
     }
     .background(Palette.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -427,7 +430,8 @@ private struct WorktreeBranchPage: View {
     return false
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerPageBar(title: Text("Branch name"), back: { if !invalid { done() } }) {
         GlassButton(.check, label: "Done", action: done).disabled(invalid).opacity(invalid ? 0.4 : 1)
@@ -497,7 +501,8 @@ private struct BranchScroll<Content: View>: View {
   @ViewBuilder let content: Content
   @Environment(\.drawerPulledUp) private var pulledUp
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) { content }
         .padding(.bottom, 16)

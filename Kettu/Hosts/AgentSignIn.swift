@@ -41,7 +41,8 @@ struct AgentSignInDrawer: View {
     host.info.sharedBy == nil && host.remoteDesktopStatus?.isReadyToConnect == true
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       switch step {
       case .ways: ways

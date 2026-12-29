@@ -10,7 +10,8 @@ struct ControlAskCard: View {
   @State private var answered = 0
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 7) {
         RequestHeading(
@@ -63,7 +64,8 @@ struct ControlAskLine: View {
   let entry: ControlAskEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       entry.outcome == .done ? .ok : .no, title, subject: entry.target, device: model.otherDevice(entry.device))
   }
@@ -89,7 +91,8 @@ struct ControlNoteDivider: View {
   let entry: ControlNoteEntry
   let agentName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     QuietLine(icon: icon, text: text)
       .frame(maxWidth: .infinity, alignment: .leading)
   }

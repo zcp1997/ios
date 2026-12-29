@@ -16,13 +16,14 @@ struct Breathing: ViewModifier {
   let active: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if active && !reduceMotion {
       // 限制呼吸动画帧率上限为 30fps，并在 Reduce Motion 开启时静态渲染
-      TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+      TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in WithPerceptionTracking {
         let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
         content.opacity(0.69 + 0.31 * cos(t * 2 * .pi))
-      }
+      } }
     } else {
       content
     }
@@ -52,7 +53,8 @@ struct PlanStrip: View {
     colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.09)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let current = plan.currentIndex.map { plan.items[$0] } ?? plan.items.last
     Button {
       open.toggle()
@@ -91,10 +93,10 @@ struct PlanStrip: View {
     .buttonStyle(.plain)
     .kettuGlass(in: Capsule(), interactive: true)
     // 直接锚定在液态玻璃胶囊本体，确保系统气泡尖角精准指向胶囊底边中央。
-    .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+    .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { WithPerceptionTracking {
       PlanListPopover(plan: plan, phase: phase, width: popoverWidth)
         .presentationCompactAdaptation(.popover)
-    }
+    } }
     .padding(.horizontal, 16)
     .animation(.easeOut(duration: 0.2), value: plan.currentIndex)
     .accessibilityLabel(
@@ -118,7 +120,8 @@ struct PlanTitleLine: View {
   /// Holds this line's place under a title.
   static var room: some View { Text(verbatim: " ").font(.caption).accessibilityHidden(true) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let current = plan.currentIndex.map { plan.items[$0] } ?? plan.items.last
     Button {
       open.toggle()
@@ -139,10 +142,10 @@ struct PlanTitleLine: View {
       .padding(.horizontal, -8)
     }
     .buttonStyle(.plain)
-    .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+    .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { WithPerceptionTracking {
       PlanListPopover(plan: plan, phase: phase, width: popoverWidth)
         .presentationCompactAdaptation(.popover)
-    }
+    } }
     .animation(.easeOut(duration: 0.2), value: plan.currentIndex)
     .onDisappear { open = false }
     .accessibilityLabel(
@@ -161,11 +164,12 @@ struct PlanListPopover: View {
   var width: CGFloat = 326
   var maxHeight: CGFloat = 332
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MenuMaxHeightCapLayout(maxHeight: maxHeight) {
       VStack(alignment: .leading, spacing: 0) {
         MenuAdaptiveScroll(scrollToID: plan.currentIndex) {
-          ForEach(Array(plan.items.enumerated()), id: \.offset) { index, item in
+          ForEach(Array(plan.items.enumerated()), id: \.offset) { index, item in WithPerceptionTracking {
             let current = index == plan.currentIndex
             HStack(alignment: .firstTextBaseline, spacing: 10) {
               StepMark(status: item.status, current: current, phase: phase)
@@ -190,7 +194,7 @@ struct PlanListPopover: View {
             .id(index)
             .accessibilityElement(children: .combine)
             .accessibilityValue(Text(stepState(item.status, current: current)))
-          }
+          } }
         }
       }
       .padding(6)
@@ -212,7 +216,8 @@ private struct StepMark: View {
   let phase: PlanPhase
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if status == .completed {
       Image(icon: .checkCircle).font(Typography.icon(17)).foregroundStyle(Palette.ok)
     } else if current {

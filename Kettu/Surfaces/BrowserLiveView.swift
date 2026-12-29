@@ -103,7 +103,8 @@ struct BrowserLiveView: View {
     return pageSize
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if !tabs.isEmpty {
         tabsRow
@@ -144,7 +145,7 @@ struct BrowserLiveView: View {
         ToolbarItem(placement: .topBarTrailing) { moreMenu(tab) }
       }
     }
-    .sheet(isPresented: $allTabsOpen) {
+    .sheet(isPresented: $allTabsOpen) { WithPerceptionTracking {
       BrowserAllTabsSheet(
         sessionTitle: session.session?.title ?? session.summary?.title ?? String(localized: "Browser"),
         agentName: agentName,
@@ -174,7 +175,7 @@ struct BrowserLiveView: View {
           Task { await openNewTab() }
         }
       )
-    }
+    } }
     .task {
       _ = await host.refreshBrowserTabs(for: sessionId)
       syncAddress()
@@ -202,12 +203,12 @@ struct BrowserLiveView: View {
 
   private var tabsRow: some View {
     HStack(spacing: 4) {
-      ScrollViewReader { proxy in
+      ScrollViewReader { proxy in WithPerceptionTracking {
         ScrollView(.horizontal) {
           HStack(spacing: 4) {
-            ForEach(tabs) { tab in
+            ForEach(tabs) { tab in WithPerceptionTracking {
               browserTabPill(tab).id(tab.id)
-            }
+            } }
           }
           .padding(.leading, 12)
           .padding(.trailing, 4)
@@ -216,7 +217,7 @@ struct BrowserLiveView: View {
         .onChange(of: currentTab?.id) { _, id in
           if let id { withAnimation { proxy.scrollTo(id) } }
         }
-      }
+      } }
 
       Button {
         allTabsOpen = true
@@ -389,7 +390,7 @@ struct BrowserLiveView: View {
 
   @ViewBuilder private var stage: some View {
     if let tab = currentTab {
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         let preset = effectivePreset
         let isFixed = preset != .desktop || tab.viewport != nil
         let viewportW = Double(tab.viewport?.width ?? preset.width)
@@ -468,7 +469,7 @@ struct BrowserLiveView: View {
             .transition(.scale(scale: 0.92).combined(with: .opacity))
           }
         }
-      }
+      } }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       emptyState
@@ -655,7 +656,7 @@ struct BrowserLiveView: View {
 
   private func moreMenu(_ tab: SessionBrowserTab) -> some View {
     Menu {
-      Section("Page size") {
+      SwiftUI.Section("Page size") {
         Button {
           setPageSize(.desktop, for: tab)
         } label: {
@@ -693,7 +694,7 @@ struct BrowserLiveView: View {
         .disabled(isAgentUsingCurrent)
       }
 
-      Section {
+      SwiftUI.Section {
         Button {
           Task { await reloadCurrentTab() }
         } label: {
@@ -721,7 +722,7 @@ struct BrowserLiveView: View {
         }
       }
 
-      Section {
+      SwiftUI.Section {
         if tab.by == .user && tab.allowed {
           Button {
             Task { await revokeAccess(tab) }
@@ -979,7 +980,8 @@ private struct BrowserAllTabsSheet: View {
   private var agentTabs: [SessionBrowserTab] { tabs.filter { $0.by == .agent } }
   private var userTabs: [SessionBrowserTab] { tabs.filter { $0.by != .agent } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     FittedSheet {
       SheetHeader(
         title: Text("All tabs"),
@@ -1015,12 +1017,12 @@ private struct BrowserAllTabsSheet: View {
 
   private func tabGroup(_ items: [SessionBrowserTab], includeNewTab: Bool) -> some View {
     VStack(spacing: 0) {
-      ForEach(Array(items.enumerated()), id: \.element.id) { idx, tab in
+      ForEach(Array(items.enumerated()), id: \.element.id) { idx, tab in WithPerceptionTracking {
         if idx > 0 {
           Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 54)
         }
         row(tab)
-      }
+      } }
       if includeNewTab {
         if !items.isEmpty {
           Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 54)

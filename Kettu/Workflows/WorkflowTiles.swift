@@ -15,13 +15,14 @@ struct WorkflowTiles: View {
   /// The line under each step's name; a delivery's tiles have the names alone.
   var lines = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 0) {
-        ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in
+        ForEach(Array(workflow.steps.enumerated()), id: \.element.id) { index, step in WithPerceptionTracking {
           tile(step, index: index)
           WorkflowArrow()
-        }
+        } }
         Image(icon: .check).font(Typography.icon(12)).foregroundStyle(Palette.ink3)
           .frame(width: 20, height: 20)
           .overlay(Circle().strokeBorder(Palette.lineStrong, lineWidth: 1.5))
@@ -104,7 +105,8 @@ struct WorkflowTiles: View {
 
 /// A forward arrow between two tiles (`.fa`): a short line with its head.
 struct WorkflowArrow: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       let y = size.height / 2
       var line = Path()

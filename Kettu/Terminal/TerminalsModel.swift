@@ -1,20 +1,20 @@
 import KettuKit
 import KettuTerminal
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
 /// A host's terminals while the host is on the device. It outlives the sheet, so each terminal
 /// keeps its screen and scrollback, as the desktop keeps a terminal's view for its whole life, and
 /// the channel's one stream of events is read once.
-@Observable
+@Perceptible
 final class TerminalsModel {
   private struct Entry {
     weak var host: HostModel?
     let model: TerminalsModel
   }
 
-  @ObservationIgnored private static var models: [ObjectIdentifier: Entry] = [:]
+  @PerceptionIgnored private static var models: [ObjectIdentifier: Entry] = [:]
 
   /// The host's model, made the first time; nil when the host allows no terminals on devices.
   static func of(_ host: HostModel) -> TerminalsModel? {
@@ -38,7 +38,7 @@ final class TerminalsModel {
   /// The user's names for tabs, kept while the app runs.
   private(set) var names: [String: String] = [:]
   private(set) var connection: ConnectionState = .connecting
-  @ObservationIgnored private var everConnected = false
+  @PerceptionIgnored private var everConnected = false
   private(set) var loaded = false
   private(set) var creating = false
   var error: String?
@@ -49,18 +49,18 @@ final class TerminalsModel {
   private var selection: [String: String] = [:]
   /// The terminal a session's page is asked to turn to.
   private(set) var turnTo: [String: String] = [:]
-  @ObservationIgnored private var sessions: [String: TerminalSession] = [:]
-  @ObservationIgnored private var task: Task<Void, Never>?
+  @PerceptionIgnored private var sessions: [String: TerminalSession] = [:]
+  @PerceptionIgnored private var task: Task<Void, Never>?
   /// The terminal on screen, which gets the resizes; output to any other marks its tab.
-  @ObservationIgnored private(set) var shownId: String?
+  @PerceptionIgnored private(set) var shownId: String?
   /// The pages that show a terminal and which, the one that came last at the end.
-  @ObservationIgnored private var pages: [(page: UUID, id: String)] = []
+  @PerceptionIgnored private var pages: [(page: UUID, id: String)] = []
   /// Whether typing reaches the host: an offline host is read-only.
-  @ObservationIgnored var canType = true
+  @PerceptionIgnored var canType = true
   /// The device's port to the terminal host ended; the next action opens a new one.
-  @ObservationIgnored private var portEnded = false
+  @PerceptionIgnored private var portEnded = false
   /// The host kept the session through the drop, terminals and their output included.
-  @ObservationIgnored private var resuming = false
+  @PerceptionIgnored private var resuming = false
 
   private init(channel: any HostChannel, messages: AsyncStream<ChannelMessage>) {
     client = TerminalClient(channel: channel)
@@ -378,10 +378,6 @@ final class TerminalSession: NSObject, TerminalViewDelegate {
     view.inputAssistantItem.leadingBarButtonGroups = []
     view.inputAssistantItem.trailingBarButtonGroups = []
     TerminalPalette.apply(to: view)
-    view.registerForTraitChanges([UITraitUserInterfaceStyle.self, KettuThemeGenerationTrait.self]) {
-      (view: LockableTerminalView, _: UITraitCollection) in
-      TerminalPalette.apply(to: view)
-    }
     observers.append(
       NotificationCenter.default.addObserver(
         forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main

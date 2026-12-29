@@ -11,8 +11,9 @@ struct UpdatesPage: View {
   private var fleet: FleetUpdateModel { app.fleetUpdates }
   private var hosts: [HostModel] { app.hosts.filter(\.isMine) }
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 5)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 5)) { context in WithPerceptionTracking {
       let summary = fleet.summary(for: hosts, now: context.date)
       let digest = UpdatesDigest(hosts)
       Form {
@@ -30,7 +31,7 @@ struct UpdatesPage: View {
       )
       .safeAreaInset(edge: .bottom, spacing: 0) { bar(summary, digest) }
       .ignoresSafeArea(.keyboard, edges: .bottom)
-    }
+    } }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button {
@@ -66,9 +67,9 @@ struct UpdatesPage: View {
 
   private func computers(_ summary: FleetUpdateSummary) -> some View {
     Section {
-      ForEach(summary.primaryHosts + summary.skippedHosts) { item in
+      ForEach(summary.primaryHosts + summary.skippedHosts) { item in WithPerceptionTracking {
         if let host = app.host(item.id) { FleetHostRow(item: item, host: host) }
-      }
+      } }
     } header: {
       HStack {
         if let version = summary.highestTargetVersion {
@@ -92,7 +93,7 @@ struct UpdatesPage: View {
   @ViewBuilder private func agents(_ offers: [AgentOffer]) -> some View {
     if !offers.isEmpty {
       Section {
-        ForEach(offers) { offer in
+        ForEach(offers) { offer in WithPerceptionTracking {
           HStack(spacing: 12) {
             Label {
               VStack(alignment: .leading, spacing: 1) {
@@ -121,7 +122,7 @@ struct UpdatesPage: View {
               Label("Skip this version", image: .skip)
             }
           }
-        }
+        } }
       } header: {
         Text("Agents")
       }
@@ -343,7 +344,8 @@ private struct FleetHostRow: View {
 
   private var fleet: FleetUpdateModel { app.fleetUpdates }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       Button {
         app.open(.manage(host.id, .updates))
@@ -435,7 +437,8 @@ private struct FleetHostRow: View {
   }
 
   private struct EndWords: ViewModifier {
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+    @ViewBuilder private func tracked(content: Content) -> some View {
       content.font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
     }
   }
@@ -515,7 +518,8 @@ extension HostModel {
 struct GlassBar<Content: View>: View {
   @ViewBuilder let content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) { content }
       .padding(5)
       .frame(minHeight: 56)

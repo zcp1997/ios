@@ -44,10 +44,11 @@ struct ProviderAgentPicks: View {
 
   private var all: Bool { agents.allSatisfy { picked.contains($0.id) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       BotChipFlow(spacing: 8) {
-        ForEach(agents) { agent in
+        ForEach(agents) { agent in WithPerceptionTracking {
           let on = picked.contains(agent.id)
           Button {
             if on { picked.remove(agent.id) } else { picked.insert(agent.id) }
@@ -65,7 +66,7 @@ struct ProviderAgentPicks: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(on ? .isSelected : [])
-        }
+        } }
       }
       .formBareRow()
     } header: {

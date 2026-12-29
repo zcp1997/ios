@@ -16,9 +16,10 @@ struct HomeSessionMenu: View {
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if summary.isBotWork, let botRef = summary.bot, let resolved = app.resolveBot(for: botRef, fallbackHost: host) {
-      Section {
+      SwiftUI.Section {
         Button {
           app.open(BotRef(hostId: resolved.host.id, botId: resolved.bot.id))
         } label: {
@@ -27,7 +28,7 @@ struct HomeSessionMenu: View {
       }
     }
     if summary.working {
-      Section {
+      SwiftUI.Section {
         Button {
           host.stop(summary.id)
         } label: {
@@ -35,7 +36,7 @@ struct HomeSessionMenu: View {
         }
       }
     }
-    Section {
+    SwiftUI.Section {
       // The computer pins and archives only top-level user sessions; sub-sessions and read-only bot_work cannot be pinned.
       if summary.parentId == nil && !summary.isBotWork {
         PinSystemMenuItem(
@@ -68,7 +69,7 @@ struct HomeSessionMenu: View {
         }
       }
     }
-    Section {
+    SwiftUI.Section {
       Button {
         Task {
           if let id = await host.fork(summary.id) {
@@ -91,7 +92,7 @@ struct HomeSessionMenu: View {
     // A prepared session has had no first message yet, so it has no ID to hand on.
     let started = summary.prepared == nil
     if pr != nil || resume != nil || started {
-      Section {
+      SwiftUI.Section {
         if let (number, url) = pr {
           Button {
             openURL(url)
@@ -115,7 +116,7 @@ struct HomeSessionMenu: View {
         }
       }
     }
-    Section {
+    SwiftUI.Section {
       if summary.parentId == nil {
         if hasKids {
           Button(action: archive) {
@@ -157,7 +158,8 @@ struct ArchiveSessionRow: View {
   let session: SessionSummary
   let work: RunningWork?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       Bubble(size: 24) { AgentMark(session.agentId, size: 13) }
         .overlay(alignment: .bottomTrailing) {
@@ -226,7 +228,8 @@ struct SwipeButton: View {
   let action: () -> Void
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       SwiftUI.Label {
         title
@@ -264,7 +267,8 @@ private struct RenameSessionAlert: ViewModifier {
   let summary: SessionSummary
   @State private var title = ""
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .alert("Rename session", isPresented: $isPresented) {
         TextField("Title", text: $title)
@@ -310,7 +314,8 @@ struct ArchiveSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var work: [String: RunningWork] = [:]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if ask.kids.isEmpty { alone } else { tree }
   }
 
@@ -375,12 +380,12 @@ struct ArchiveSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 14)
       VStack(spacing: 0) {
-        ForEach(Array(ask.kids.enumerated()), id: \.element.id) { index, kid in
+        ForEach(Array(ask.kids.enumerated()), id: \.element.id) { index, kid in WithPerceptionTracking {
           ArchiveSessionRow(host: ask.host, session: kid, work: work[kid.id])
             .overlay(alignment: .top) {
               if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
             }
-        }
+        } }
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 2)

@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// A request waiting in a session: a tool's permission, a question or a plan to approve, an
@@ -44,7 +44,7 @@ struct AskSource {
 
 /// The requests waiting on Home and Overview Inbox, read for each waiting session, since the
 /// session list says only how many there are.
-@Observable
+@Perceptible
 final class PendingAsks {
   /// Every waiting (non-calm) request of a session in thread order.
   private var allAsks: [SessionRef: [OpenRequest]] = [:]
@@ -56,7 +56,7 @@ final class PendingAsks {
   private var allSuggestions: [SessionRef: [KettuKit.WorkflowSuggestion]] = [:]
 
   /// Reads each waiting session again only once its key changed.
-  @ObservationIgnored private let reader = RequestReader<SessionRef, Waiting>()
+  @PerceptionIgnored private let reader = RequestReader<SessionRef, Waiting>()
   /// Moves on as a page that shows the requests comes up, which reads them all again.
   private var visits = 0
   /// What a card hid as it was answered, until the requests are read again, to put back if the
@@ -68,10 +68,10 @@ final class PendingAsks {
   private var failures: [SessionRef: [String: String]] = [:]
 
   /// The requests answered on this device a moment ago, by their own ids, or their session's.
-  @ObservationIgnored private var own = OwnAnswers()
+  @PerceptionIgnored private var own = OwnAnswers()
 
   /// What is picked and written so far for the questions and plans on the card.
-  @ObservationIgnored let drafts = RequestDrafts()
+  @PerceptionIgnored let drafts = RequestDrafts()
 
   /// All visible waiting requests for a session, excluding optimistically hidden entries.
   func asks(for host: HostModel, _ sessionId: String) -> [OpenRequest] {
@@ -319,7 +319,7 @@ final class PendingAsks {
 
 /// The whole of the tasks Home shows more than a summary of: what one in Needs you waits for, and
 /// the rounds of one whose steps hang open. Read again whenever the task's summary changes.
-@Observable
+@Perceptible
 final class TaskViews {
   private var views: [TaskRef: TaskView] = [:]
 

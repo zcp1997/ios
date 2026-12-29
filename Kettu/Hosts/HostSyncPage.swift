@@ -29,7 +29,8 @@ struct HostSyncPage: View {
     ("modelProviders", "Model providers", .plug), ("sshBookmarks", "SSH servers", .server),
   ]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let state = admin.syncState {
         if state.keyInitialized {
@@ -90,7 +91,7 @@ struct HostSyncPage: View {
   @ViewBuilder private func waiting(_ state: HostConfigSyncState) -> some View {
     if !state.conflicts.isEmpty {
       Section {
-        ForEach(state.conflicts) { conflict in
+        ForEach(state.conflicts) { conflict in WithPerceptionTracking {
           Button {
             opened = .versions(conflict)
           } label: {
@@ -101,7 +102,7 @@ struct HostSyncPage: View {
             }
           }
           .buttonStyle(.plain)
-        }
+        } }
       } header: {
         waitingHeader(Text("Two versions"), state.conflicts.count)
       }
@@ -161,14 +162,14 @@ struct HostSyncPage: View {
 
   private func also(_ state: HostConfigSyncState) -> some View {
     Section {
-      ForEach(Self.optional, id: \.key) { item in
+      ForEach(Self.optional, id: \.key) { item in WithPerceptionTracking {
         SettingRow(
           title: Text(item.title), note: note(item.key), icon: item.icon, on: state.optionalDomains[item.key] == true,
           editable: host.isMine && state.enabled && !busy
         ) { on in
           run { try await admin.setSyncDomain(item.key, enabled: on) }
         }
-      }
+      } }
     } header: {
       Text("Also sync")
     }
@@ -227,14 +228,14 @@ struct HostSyncPage: View {
           icon: .key)
       }
       if host.isMine {
-        ForEach(state.onlinePeers) { peer in
+        ForEach(state.onlinePeers) { peer in WithPerceptionTracking {
           Button {
             run { try await admin.requestSyncKeyHandoff(targetHostId: peer.hostId) }
           } label: {
             Label("Get it from \(peer.name)", image: .download)
           }
           .disabled(busy)
-        }
+        } }
       }
     } footer: {
       FormFootnoteMark { Text("Sealed on your computer before it leaves. Kettu can’t read it.") }
@@ -294,11 +295,12 @@ private struct SyncedKindsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let state = admin.syncState {
         Section {
-          ForEach(SyncDomain.core, id: \.key) { item in
+          ForEach(SyncDomain.core, id: \.key) { item in WithPerceptionTracking {
             LabeledContent {
               if state.coreDomains[item.key] == false { Text("Off") }
             } label: {
@@ -308,7 +310,7 @@ private struct SyncedKindsPage: View {
                 Image(icon: SyncDomain.icon(item.key))
               }
             }
-          }
+          } }
         } footer: {
           FormFootnoteMark { Text(verbatim: space(state)) }
         }
@@ -365,7 +367,8 @@ private struct SyncKeyPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let state = admin.syncState {
         Section {
@@ -403,10 +406,11 @@ private struct SyncKeyPage: View {
 private struct SyncSnapshotsPage: View {
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
-        ForEach(host.admin.syncState?.snapshots ?? []) { copy in
+        ForEach(host.admin.syncState?.snapshots ?? []) { copy in WithPerceptionTracking {
           LabeledContent {
             Text(verbatim: FilePreview.bytes(copy.sizeBytes))
           } label: {
@@ -416,7 +420,7 @@ private struct SyncSnapshotsPage: View {
                 .foregroundStyle(Palette.ink3)
             }
           }
-        }
+        } }
       } footer: {
         FormFootnoteMark { Text("Go back to one in Settings › Cloud sync on \(host.displayName).") }
       }
@@ -430,7 +434,8 @@ private struct SyncVersionsDrawer: View {
   let host: HostModel
   let conflict: HostSyncConflict
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 12) {
       DrawerBar(title: Text(verbatim: conflict.title))
       version(conflict.localDeviceName, conflict.localUpdatedAt, conflict.localPreview)
@@ -468,12 +473,13 @@ private struct SyncCommandsDrawer: View {
   let host: HostModel
   let items: [HostSyncPendingApproval]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 12) {
       DrawerBar(title: Text("New commands"))
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
-          ForEach(items) { item in
+          ForEach(items) { item in WithPerceptionTracking {
             VStack(alignment: .leading, spacing: 4) {
               Text(verbatim: item.summary).font(Typography.scaled(15, .medium, relativeTo: .callout))
                 .foregroundStyle(Palette.ink)
@@ -488,7 +494,7 @@ private struct SyncCommandsDrawer: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .hairlineCard(radius: 16)
-          }
+          } }
           Text("Allow or refuse them in Settings › Cloud sync on \(host.displayName).")
             .font(Typography.facts).foregroundStyle(Palette.ink3).padding(.horizontal, 4)
         }

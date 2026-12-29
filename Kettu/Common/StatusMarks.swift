@@ -14,7 +14,8 @@ struct ProgressRing: View {
   /// The kit's default: a seventh of the size, at least 2 points.
   var width: CGFloat?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let line = width ?? max(2, size / 7)
     ZStack {
       Circle().stroke(Palette.ringTrack, lineWidth: line)
@@ -55,7 +56,8 @@ struct LimitRing: View {
       showRemaining: showRemaining)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let level = level ?? (percent >= 90 ? .bad : percent >= 70 ? .warn : .ok)
     let color =
       switch level {
@@ -76,12 +78,13 @@ struct PlanRings: View {
   var gap: CGFloat = 2.5
   var showRemaining = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
-      ForEach(Array(windows.enumerated()), id: \.offset) { index, window in
+      ForEach(Array(windows.enumerated()), id: \.offset) { index, window in WithPerceptionTracking {
         let inset = CGFloat(index) * (stroke + gap)
         LimitRing(window: window, size: size - inset * 2, width: stroke, showRemaining: showRemaining)
-      }
+      } }
     }
     .frame(width: size, height: size)
     .accessibilityHidden(true)
@@ -196,7 +199,8 @@ struct PlanProgressRing: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let line = width ?? max(2, size / 7)
     let count = max(segments.count, 1)
     let step = 1.0 / Double(count)
@@ -210,24 +214,24 @@ struct PlanProgressRing: View {
         Circle()
           .stroke(segmentColor(segments[0]), lineWidth: line)
       } else if segmented {
-        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in WithPerceptionTracking {
           let from = Double(index) * step + gap / 2
           let to = Double(index + 1) * step - gap / 2
           Circle()
             .trim(from: from, to: to)
             .stroke(segmentColor(segment), style: StrokeStyle(lineWidth: line, lineCap: .round))
             .rotationEffect(.degrees(-90))
-        }
+        } }
       } else {
         Circle().stroke(segmentColor(.todo), lineWidth: line)
-        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in WithPerceptionTracking {
           if segment != .todo {
             Circle()
               .trim(from: Double(index) * step, to: Double(index + 1) * step)
               .stroke(segmentColor(segment), style: StrokeStyle(lineWidth: line, lineCap: .butt))
               .rotationEffect(.degrees(-90))
           }
-        }
+        } }
       }
     }
     .padding(line / 2)
@@ -250,7 +254,8 @@ struct ContextPie: View {
     return Palette.usageGreen
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let color = Self.color(share)
     ZStack {
       Circle().fill(color.opacity(0.16))
@@ -286,7 +291,8 @@ struct WaitDot: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var wide = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(color)
       .frame(width: size, height: size)
@@ -310,7 +316,8 @@ struct WaitDot: View {
 struct DoneCheck: View {
   var size: CGFloat = 16
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .checkCircle).font(.system(size: size)).foregroundStyle(Palette.ok).accessibilityHidden(true)
   }
 }
@@ -333,7 +340,8 @@ struct CountBadge: View {
     self.style = style
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: OverviewBadgeState.formattedCount(count))
       .font(Typography.scaled(11.5, .semibold, relativeTo: .caption2))
       .monospacedDigit()
@@ -359,7 +367,8 @@ struct CountBadge: View {
 
 /// The unread dot, blue.
 struct UnreadDot: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle().fill(Palette.control).frame(width: 7, height: 7).accessibilityHidden(true)
   }
 }
@@ -370,7 +379,8 @@ struct AskDot: View {
   var size: CGFloat = 9
   var ground: Color = Palette.card
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(Palette.attDot)
       .frame(width: size, height: size)

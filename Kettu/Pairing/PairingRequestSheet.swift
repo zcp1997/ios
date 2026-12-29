@@ -34,7 +34,8 @@ struct PairingRequestSheet: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView(.vertical, showsIndicators: false) {
       VStack(spacing: 0) {
         mark.padding(.top, 22)
@@ -310,10 +311,10 @@ struct PairingRequestSheet: View {
   @ViewBuilder private var mark: some View {
     if hosts.count > 1 {
       HStack(spacing: -10) {
-        ForEach(hosts.prefix(4)) { host in
+        ForEach(hosts.prefix(4)) { host in WithPerceptionTracking {
           MarkTile(size: .regular) { HostIcon(host.info, size: 20).foregroundStyle(Palette.ink2) }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.card, lineWidth: 2))
-        }
+        } }
       }
     } else if let host = hosts.first {
       MarkTile(size: .large) { HostIcon(host.info, size: 26).foregroundStyle(Palette.ink2) }
@@ -346,7 +347,8 @@ struct PairCodeDigits: View {
   var dim = false
   var size: CGFloat = 44
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let digits = code ?? "------"
     HStack(spacing: size * 0.36) {
       Text(verbatim: String(digits.prefix(3)))
@@ -370,8 +372,9 @@ struct RequestCountdown: View {
   let endsAt: Double
   var verbose = false
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
       let left = max(0, endsAt / 1000 - context.date.timeIntervalSince1970)
       let formatted = Duration.seconds(left).formatted(.time(pattern: .minuteSecond))
       Group {
@@ -383,7 +386,7 @@ struct RequestCountdown: View {
       }
       .monospacedDigit()
       .accessibilityLabel(Text("Expires in \(formatted)"))
-    }
+    } }
   }
 }
 

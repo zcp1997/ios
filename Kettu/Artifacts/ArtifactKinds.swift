@@ -135,8 +135,9 @@ struct ArtifactGlow: View {
   var blur: CGFloat = 16
   @Environment(\.colorScheme) private var colorScheme
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       let size = geometry.size
       let (main, other) = kind.glows
       ZStack(alignment: .topLeading) {
@@ -151,7 +152,7 @@ struct ArtifactGlow: View {
           .offset(x: size.width * 0.18, y: size.height * 0.64)
       }
       .blur(radius: blur)
-    }
+    } }
     // Softer on the dark page, as the desktop's tokens set it.
     .opacity(colorScheme == .dark ? 0.46 : 0.62)
     .allowsHitTesting(false)

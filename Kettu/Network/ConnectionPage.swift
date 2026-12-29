@@ -10,7 +10,8 @@ struct ConnectionPage: View {
   private var model: String { UIDevice.current.model }
   private var enabled: Bool { !host.isAway && !host.wasRemoved }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if host.remote != nil || host.ownRelayName != nil {
         route
@@ -119,11 +120,11 @@ struct ConnectionPage: View {
   private var preference: some View {
     let current = chosen
     return Section {
-      ForEach(preferences) { item in
+      ForEach(preferences) { item in WithPerceptionTracking {
         ChoiceRow(title: item.title, note: item.note, on: current == item.preference) {
           host.setRelayRoutePreference(item.preference)
         }
-      }
+      } }
     } header: {
       Text("Relay for this \(model)")
     } footer: {

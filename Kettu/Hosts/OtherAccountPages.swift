@@ -7,10 +7,11 @@ struct OtherAccountHostsPage: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
-        ForEach(app.otherAccountHosts) { host in
+        ForEach(app.otherAccountHosts) { host in WithPerceptionTracking {
           NavigationLink(value: AppRoute.host(host.id)) {
             HStack(spacing: 12) {
               MarkTile(size: .regular) { HostIcon(host.info, size: 20) }.opacity(0.45)
@@ -27,7 +28,7 @@ struct OtherAccountHostsPage: View {
             }
             .padding(.vertical, 2)
           }
-        }
+        } }
       } footer: {
         FormFootnoteMark {
           if let email = app.account.account?.profile.email {
@@ -59,7 +60,8 @@ struct HostOtherAccountView: View {
   @Environment(AppModel.self) private var app
   @State private var confirmRemove = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let model = UIDevice.current.model
     VStack(spacing: 0) {
       StartCenterHead(

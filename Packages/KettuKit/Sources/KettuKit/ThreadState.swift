@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 public enum Patch: Hashable, Sendable, Decodable {
   case entryAdd(JSONObject)

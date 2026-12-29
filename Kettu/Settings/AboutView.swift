@@ -16,7 +16,8 @@ struct AboutView: View {
   /// "0.4.0 (52)": the version and its build.
   static var versionAndBuild: String { build.isEmpty ? version : "\(version) (\(build))" }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         YouHead(
@@ -126,7 +127,8 @@ struct AboutView: View {
 struct AcknowledgementsView: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         license("SwiftTerm", "MIT", "https://github.com/migueldeicaza/SwiftTerm")

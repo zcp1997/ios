@@ -76,7 +76,8 @@ struct SwarmLanesView: View {
     return out
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     VStack(spacing: 0) {
       headerBar
@@ -164,16 +165,16 @@ struct SwarmLanesView: View {
     return HStack(alignment: .top, spacing: 0) {
       // Name / mark column
       VStack(spacing: 0) {
-        ForEach(lanes.agents) { agent in
+        ForEach(lanes.agents) { agent in WithPerceptionTracking {
           agentLabelRow(agent)
             .frame(width: nameColumnWidth, height: Self.rowHeight)
-        }
+        } }
       }
       .padding(.top, 26)
       .padding(.bottom, 12)
 
       // Timeline track
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         let trackWidth = max(1, geo.size.width)
         ZStack(alignment: .topLeading) {
           // Time axis ticks & "now" pill sitting above the lane grid
@@ -187,19 +188,19 @@ struct SwarmLanesView: View {
               handoffCurvesCanvas(trackWidth: trackWidth, totalHeight: totalHeight)
                 .allowsHitTesting(false)
 
-              ForEach(Array(lanes.agents.enumerated()), id: \.element.id) { index, agent in
+              ForEach(Array(lanes.agents.enumerated()), id: \.element.id) { index, agent in WithPerceptionTracking {
                 let faded = focusMemberId != nil && focusMemberId != agent.id
                 let agentTasks = visibleTasks.filter { $0.agentId == agent.id }
                 ZStack(alignment: .topLeading) {
-                  ForEach(agentTasks) { task in
+                  ForEach(agentTasks) { task in WithPerceptionTracking {
                     taskBlock(task, agent: agent, trackWidth: trackWidth)
-                  }
+                  } }
                 }
                 .frame(width: trackWidth, height: Self.rowHeight, alignment: .topLeading)
                 .offset(y: CGFloat(index) * Self.rowHeight)
                 .opacity(faded ? 0.4 : 1)
                 .animation(.easeOut(duration: 0.22), value: faded)
-              }
+              } }
             }
             .frame(width: trackWidth, height: totalHeight, alignment: .topLeading)
             .clipped()
@@ -217,7 +218,7 @@ struct SwarmLanesView: View {
           }
           .offset(y: 26)
         }
-      }
+      } }
       .frame(height: totalHeight + 38)
       .padding(.trailing, 14)
     }
@@ -280,7 +281,7 @@ struct SwarmLanesView: View {
 
   private func timeAxisLabels(trackWidth: CGFloat) -> some View {
     ZStack(alignment: .topLeading) {
-      ForEach(tickAgosMs, id: \.self) { ago in
+      ForEach(tickAgosMs, id: \.self) { ago in WithPerceptionTracking {
         let fraction = 1 - (ago / spanMs)
         let xPos = CGFloat(fraction) * trackWidth
         Text(verbatim: "\u{2212}\(Self.formatMinutes(ago))")
@@ -288,7 +289,7 @@ struct SwarmLanesView: View {
           .foregroundStyle(Palette.faint)
           .fixedSize()
           .position(x: xPos, y: 12)
-      }
+      } }
 
       Text("now")
         .font(Typography.scaled(10, .medium, relativeTo: .caption2))
@@ -446,7 +447,7 @@ struct SwarmLanesView: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(blockAccessibilityLabel(task, agent: agent, endTs: endTs))
-    .popover(isPresented: isOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+    .popover(isPresented: isOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { WithPerceptionTracking {
       if task.status == .waiting {
         approvalPopover(task, agent: agent)
           .presentationCompactAdaptation(.popover)
@@ -454,7 +455,7 @@ struct SwarmLanesView: View {
         detailsTooltip(task, agent: agent, endTs: endTs)
           .presentationCompactAdaptation(.popover)
       }
-    }
+    } }
     .padding(.leading, visibleStartX)
     .padding(.top, Self.blockVerticalInset)
     .zIndex(task.status == .waiting ? 2 : 1)
@@ -559,7 +560,7 @@ struct SwarmLanesView: View {
 
       if let summary = task.summary, !summary.isEmpty {
         VStack(alignment: .leading, spacing: 3) {
-          ForEach(Array(summary.enumerated()), id: \.offset) { _, line in
+          ForEach(Array(summary.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
             HStack(alignment: .top, spacing: 6) {
               Circle()
                 .fill(SwarmPalette.tooltipMuted)
@@ -570,7 +571,7 @@ struct SwarmLanesView: View {
                 .foregroundStyle(SwarmPalette.tooltipBody)
                 .fixedSize(horizontal: false, vertical: true)
             }
-          }
+          } }
         }
         .padding(.top, 1)
       }
@@ -656,7 +657,8 @@ private struct SwarmPulseDot: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var dimmed = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(color)
       .frame(width: 6, height: 6)
@@ -673,8 +675,9 @@ private struct SwarmPulseDot: View {
 private struct SwarmBlockShimmer: View {
   @State private var phase: CGFloat = -1
 
-  var body: some View {
-    GeometryReader { geo in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geo in WithPerceptionTracking {
       LinearGradient(
         colors: [.clear, .white.opacity(0.28), .clear],
         startPoint: .leading,
@@ -687,7 +690,7 @@ private struct SwarmBlockShimmer: View {
           phase = 1.5
         }
       }
-    }
+    } }
     .allowsHitTesting(false)
   }
 }

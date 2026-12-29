@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 /// An artifact as the host lists it.
 public struct ArtifactSummary: Codable, Hashable, Sendable, Identifiable {

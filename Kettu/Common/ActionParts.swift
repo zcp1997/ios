@@ -12,7 +12,8 @@ struct DangerStop: View {
   var wide = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       Label {
         title
@@ -36,7 +37,8 @@ struct ActionPill: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 5) {
         if busy {
@@ -59,7 +61,8 @@ struct ActionPill: View {
 struct EdgeLight: View {
   var radius: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     let glow = Palette.paneAgent.opacity(0.28)
     let clear = Palette.paneAgent.opacity(0)
@@ -91,7 +94,8 @@ struct ControlBar<Actions: View>: View {
   var note: Text?
   @ViewBuilder var actions: Actions
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       AgentMark(agentId, size: 18)
       VStack(alignment: .leading, spacing: 1) {
@@ -115,7 +119,8 @@ struct MonoLog: View {
   let text: String
   var size: CGFloat = 12
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: text.isEmpty ? " " : text)
       .font(.system(size: size, design: .monospaced))
       .foregroundStyle(Palette.ink)

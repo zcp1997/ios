@@ -19,7 +19,8 @@ struct DeskHeader<Trail: View>: View {
     self.trail = trail()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       title.foregroundStyle(tone?.ink ?? Palette.ink3).accessibilityAddTraits(.isHeader)
       if let count {
@@ -54,7 +55,8 @@ struct DeskLink: View {
     self.action = action
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       title.fontWeight(.regular).foregroundStyle(Palette.primaryInk)
         .padding(.horizontal, 12).padding(.vertical, 14)
@@ -77,13 +79,14 @@ struct DeskCard<Content: View>: View {
     self.content = content()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           if index > 0 { Palette.line.frame(height: 0.5).padding(.leading, inset) }
           row
-        }
+        } }
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -115,7 +118,8 @@ struct DeskRow<Lead: View, Trail: View>: View {
     self.trail = trail()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       lead.foregroundStyle(Palette.iconInk).frame(width: 20)
       VStack(alignment: .leading, spacing: 2) {
@@ -156,14 +160,16 @@ extension DeskRow where Lead == DeskIcon {
 struct DeskIcon: View {
   let icon: ImageResource
 
-  var body: some View { Image(icon: icon).font(Typography.icon(20)) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { Image(icon: icon).font(Typography.icon(20)) }
 }
 
 /// What a row that opens a page ends with: a value and a chevron.
 struct DeskChevron: View {
   var value: Text?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       if let value {
         value.font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink3).monospacedDigit()
@@ -181,7 +187,8 @@ struct DeskNote: View {
 
   init(_ text: Text) { self.text = text }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.font(Typography.scaled(13, relativeTo: .footnote)).foregroundStyle(Palette.ink3)
       .lineSpacing(3)
       .fixedSize(horizontal: false, vertical: true)
@@ -193,7 +200,8 @@ struct DeskNote: View {
 
 /// A row in place while its section is read for the first time.
 struct DeskLoadingRow: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       DotMatrix(phase: .chase, size: 14, tint: Palette.ink3)
       Text("Loading…").font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
@@ -211,7 +219,8 @@ struct DeskEmpty: View {
   var action: Text?
   var start: () -> Void = {}
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       text.font(Typography.scaled(14.5, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
         .fixedSize(horizontal: false, vertical: true)
@@ -260,7 +269,8 @@ struct DeskBlank<Action: View>: View {
     self.action = action()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 6) {
       Image(icon: icon).font(Typography.icon(30)).foregroundStyle(Palette.faint).padding(.bottom, 8)
       title.font(Typography.scaled(17, .semibold, relativeTo: .headline)).foregroundStyle(Palette.ink)

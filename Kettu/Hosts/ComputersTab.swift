@@ -22,7 +22,8 @@ struct ComputersTab: View {
   @State private var discovery = ComputerDiscovery()
   @State private var asking: ComputerAsk?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = app.hosts
     let chosen = ComputerChoice.host(choice, in: hosts)
     Form {
@@ -100,8 +101,9 @@ struct ComputerChips: View {
   @Environment(AppModel.self) private var app
   @State private var draggingHost: String?
 
-  var body: some View {
-    ScrollViewReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
           Button {
@@ -114,7 +116,7 @@ struct ComputerChips: View {
           }
           .id("all")
           .accessibilityAddTraits(chosen == nil ? .isSelected : [])
-          ForEach(hosts) { host in
+          ForEach(hosts) { host in WithPerceptionTracking {
             let on = host.id == chosen
             let signal = host.signal
             let away = signal == .offline || signal == .failed
@@ -160,7 +162,7 @@ struct ComputerChips: View {
                 }
               }
             }
-          }
+          } }
         }
         .buttonStyle(.plain)
         .padding(.vertical, 2)
@@ -172,7 +174,7 @@ struct ComputerChips: View {
         guard let new else { return }
         if old == new { proxy.scrollTo(new) } else { withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
       }
-    }
+    } }
   }
 
   private func chipMenu(_ host: HostModel) -> UIMenu {
@@ -193,7 +195,8 @@ private struct ComputerChip<Content: View>: View {
   var away = false
   @ViewBuilder let content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     HStack(spacing: 8) { content }
       .font(Typography.scaled(15, on ? .semibold : .medium, relativeTo: .subheadline))

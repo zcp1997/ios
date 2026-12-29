@@ -148,7 +148,8 @@ struct TaskListRow: View {
   var naming = false
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let stand = line.stand
     HomeTaskRow(host: line.host, task: line.task, swipes: false, holdsButtons: stand == .stopped) {
       DeskRow(Text(verbatim: line.task.title), icon: icon(stand), note: note, noteLines: 2) { trail(stand) }
@@ -174,9 +175,9 @@ struct TaskListRow: View {
         DeskChevron()
       }
     case .running:
-      TimelineView(.periodic(from: .now, by: 30)) { context in
+      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
         DeskChevron(value: line.ran(line.host.clock.hostTime(context.date)))
-      }
+      } }
     case .stopped:
       Button("Continue") { line.carryOn(app) }.buttonStyle(.secondary(.small)).fixedSize()
     case .finished:

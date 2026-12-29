@@ -26,8 +26,9 @@ struct ArtifactMenuItems: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
-    Section {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    SwiftUI.Section {
       if let published {
         Button {
           Task { await openInSafari(published) }
@@ -78,7 +79,7 @@ struct ArtifactMenuItems: View {
       }
       if !ArtifactThumbnails.shared.isUnknown(hostId: host.id, artifact) { exports }
     }
-    Section {
+    SwiftUI.Section {
       if let select {
         Button(action: select) {
           Label {
@@ -107,7 +108,7 @@ struct ArtifactMenuItems: View {
         }
       }
     }
-    Section {
+    SwiftUI.Section {
       Button(role: .destructive) {
         moveToTrash()
       } label: {

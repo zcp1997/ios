@@ -43,6 +43,23 @@ final class LockableTerminalView: TerminalView {
 
   override var canBecomeFirstResponder: Bool { !isLocked && super.canBecomeFirstResponder }
 
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle { TerminalPalette.apply(to: self) }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    NotificationCenter.default.removeObserver(self, name: ThemeStore.drawnAgain, object: nil)
+    if window != nil {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(themeChanged), name: ThemeStore.drawnAgain, object: nil)
+      TerminalPalette.apply(to: self)
+    }
+  }
+
+  @objc private func themeChanged() { TerminalPalette.apply(to: self) }
+
   fileprivate func come(to holder: TerminalHolder) {
     places.removeAll { $0.holder == nil || $0.holder === holder }
     places.append(Place(holder: holder))

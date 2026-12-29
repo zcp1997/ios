@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// Three computers on fixtures for Usage: several accounts, windows for one model, extra usage,
   /// reset credits, two API providers, an offline computer and a year of usage that adds up over

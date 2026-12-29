@@ -14,7 +14,8 @@ struct PluginPanelMark: View {
   private var title: String { plugin.contents.shownTitle(locale: WorkflowLocale.code) }
   private var radius: CGFloat { cornerRadius ?? (size * 0.27) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     Group {
       if let image = PluginIcon.image(from: plugin.contents.icon) ?? remoteImage {
@@ -27,9 +28,9 @@ struct PluginPanelMark: View {
         ZStack {
           shape.fill(brand.tile ?? Palette.card)
           ZStack {
-            ForEach(Array(brand.parts.enumerated()), id: \.offset) { _, part in
+            ForEach(Array(brand.parts.enumerated()), id: \.offset) { _, part in WithPerceptionTracking {
               VectorShape(path: part.path, viewBox: brand.viewBox).fill(part.fill ?? brand.ink ?? Palette.ink)
-            }
+            } }
           }
           .frame(width: size * 0.58 * brand.scale, height: size * 0.58 * brand.scale)
         }

@@ -11,7 +11,8 @@ private struct ExternalLine<Mark: View>: View {
   let at: Double?
   @ViewBuilder let mark: Mark
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       mark.accessibilityHidden(true)
       Text(verbatim: words).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
@@ -38,7 +39,8 @@ struct ExternalSaid: View {
   let entry: UserEntry
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // The user's own words, sent with an `@handle` from another chat, are only theirs.
     if let job = entry.from?.job, job.own != true {
       let giver = job.botId.flatMap { host.bot($0) }
@@ -69,7 +71,8 @@ struct ExternalProactive: View {
   let at: Double?
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let provider = ExternalProvider(agentId: model.agentId) {
       ExternalLine(words: String(localized: "\(provider.name) wrote on its own"), at: at) {
         Image(icon: .bell).font(Typography.icon(13))
@@ -90,7 +93,8 @@ struct ExternalSubtaskRow: View {
   private var running: Bool { tool.status == .pending || tool.status == .inProgress }
   private var open: Bool { model.isToolExpanded(tool.id, defaultOpen: false) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if subtask.steps.isEmpty {
         head.accessibilityElement(children: .combine)
@@ -105,7 +109,7 @@ struct ExternalSubtaskRow: View {
       }
       if open {
         VStack(alignment: .leading, spacing: 9) {
-          ForEach(Array(subtask.steps.enumerated()), id: \.offset) { _, step in
+          ForEach(Array(subtask.steps.enumerated()), id: \.offset) { _, step in WithPerceptionTracking {
             HStack(alignment: .firstTextBaseline, spacing: 9) {
               if let at = step.at {
                 Text(verbatim: ExternalTime.words(at)).monospacedDigit().foregroundStyle(Palette.threadFaint)
@@ -114,7 +118,7 @@ struct ExternalSubtaskRow: View {
               Text(verbatim: step.text).foregroundStyle(Palette.threadMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }
-          }
+          } }
         }
         .threadFont(14, relativeTo: .subheadline)
         .padding(.leading, 17)
@@ -168,7 +172,8 @@ struct ExternalAnswerThere: View {
   /// Nothing followed it yet, so it still waits.
   let waits: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(
         verbatim: entry.title.isEmpty ? String(localized: "\(provider.name) needs your approval") : entry.title

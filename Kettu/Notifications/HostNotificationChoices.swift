@@ -13,11 +13,12 @@ struct HostNotificationChoices: View {
 
   private static let kinds: [NotificationKind] = [.permission, .turnEnded, .errors, .routines]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let state = NotificationsModel.shared.states[host.id]
     let choices = state?.choices ?? NotificationChoices()
     VStack(spacing: 0) {
-      ForEach(Self.kinds, id: \.self) { kind in
+      ForEach(Self.kinds, id: \.self) { kind in WithPerceptionTracking {
         Row(title: Text(kind.title), note: Self.detail(kind)) {
           Bubble { Image(icon: kind.icon).font(Typography.icon(16)).foregroundStyle(Palette.iconInk) }
             .accessibilityHidden(true)
@@ -26,7 +27,7 @@ struct HostNotificationChoices: View {
             .labelsHidden()
             .toggleStyle(.soft)
         }
-      }
+      } }
     }
     .disabled(state == nil)
   }

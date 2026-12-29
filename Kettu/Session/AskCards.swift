@@ -7,7 +7,8 @@ struct QuestionCard: View {
   let tool: ToolEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     QuestionCardBody(tool: tool, draft: model.requestDrafts.questions(tool), model: model)
   }
 
@@ -19,7 +20,7 @@ struct QuestionCard: View {
 
 private struct QuestionCardBody: View {
   let tool: ToolEntry
-  @Bindable var draft: QuestionDraft
+  @Perception.Bindable var draft: QuestionDraft
   let model: SessionModel
   @State private var sent = 0
   @State private var picked = 0
@@ -32,7 +33,8 @@ private struct QuestionCardBody: View {
   private var current: Int { draft.current }
   private var isLast: Bool { draft.isLast }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       header
       if questions.count > 1 {
@@ -87,10 +89,10 @@ private struct QuestionCardBody: View {
 
   /// 多题横向可滚动切换条：任意切换题目修改答案，并避免多个长标题撑宽卡片本身。
   private var stepStrip: some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 6) {
-          ForEach(questions.indices, id: \.self) { step in
+          ForEach(questions.indices, id: \.self) { step in WithPerceptionTracking {
             let active = step == current
             let answered = draft.given(step)
             Button {
@@ -116,7 +118,7 @@ private struct QuestionCardBody: View {
             .buttonStyle(.plain)
             .id(step)
             .accessibilityAddTraits(active ? .isSelected : [])
-          }
+          } }
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
@@ -126,7 +128,7 @@ private struct QuestionCardBody: View {
           proxy.scrollTo(target, anchor: .center)
         }
       }
-    }
+    } }
   }
 
   /// 当前题目的完整主体：辅助分组名（单题）、完整题干、作答提示、选项列表与自定义输入框。
@@ -156,9 +158,9 @@ private struct QuestionCardBody: View {
         .padding(.bottom, 2)
       if !item.secret && !item.options.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(Array(item.options.enumerated()), id: \.offset) { offset, choice in
+          ForEach(Array(item.options.enumerated()), id: \.offset) { offset, choice in WithPerceptionTracking {
             choiceRow(question: step, multi: item.multiSelect, offset: offset, choice: choice)
-          }
+          } }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
       }
@@ -355,7 +357,8 @@ struct PlanApprovalCard: View {
     return modes.first { $0.id == picked } ?? modes.first { $0.preferred == true } ?? modes.first
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 10) {
         RequestHeading(
@@ -385,7 +388,7 @@ struct PlanApprovalCard: View {
         }
         if !modes.isEmpty && !answersInDock {
           VStack(spacing: 4) {
-            ForEach(modes) { option in modeRow(option) }
+            ForEach(modes) { option in WithPerceptionTracking { modeRow(option) } }
             if noteOption != nil { feedbackField }
           }
         }
@@ -397,11 +400,11 @@ struct PlanApprovalCard: View {
     .waitingCard(answersInDock)
     .disabled(!model.host.state.isConnected)
     .sensoryFeedback(.success, trigger: sent)
-    .sheet(isPresented: $full) {
+    .sheet(isPresented: $full) { WithPerceptionTracking {
       if let plan = permission?.plan {
         FullPlanPage(markdown: plan.markdown, title: heading, subtitle: model.session?.title)
       }
-    }
+    } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Plan to approve")
   }
@@ -573,14 +576,15 @@ struct PlanApprovalCard: View {
 private struct PlanChanges: View {
   let lines: [PlanLine]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
     VStack(alignment: .leading, spacing: 3) {
       Text("What changed since the last version.")
         .threadFont(12.5, relativeTo: .caption)
         .foregroundStyle(Palette.ink3)
         .padding(.bottom, 4)
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
         switch line {
         case .same(let count):
           Text("\(count) lines unchanged")
@@ -593,7 +597,7 @@ private struct PlanChanges: View {
         case .added(let text):
           row("+", text: text, ground: Palette.diffAdd, mark: Palette.ok, strike: false)
         }
-      }
+      } }
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)

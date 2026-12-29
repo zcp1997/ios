@@ -16,7 +16,8 @@ struct SessionBranchesSheet: View {
     model.session?.isActivelyRunning == true
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerHead(
         title: Text("Branches"),
@@ -38,10 +39,10 @@ struct SessionBranchesSheet: View {
           .frame(maxWidth: .infinity, minHeight: 160)
       } else if let result, !result.nodes.isEmpty {
         DrawerCard {
-          ForEach(Array(result.nodes.enumerated()), id: \.element.id) { index, node in
+          ForEach(Array(result.nodes.enumerated()), id: \.element.id) { index, node in WithPerceptionTracking {
             if index > 0 { DrawerLine(inset: 14 + CGFloat(min(node.depth, 4)) * 18) }
             branchRow(node)
-          }
+          } }
         }
         .padding(.bottom, 20)
       } else {

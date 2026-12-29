@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// One computer on fixtures for the session panel's states a test host cannot make: Claude Code's
   /// requests with their token make-up, a pull request with a failing check, background commands

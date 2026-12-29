@@ -1,6 +1,5 @@
 import Foundation
 import Security
-import Synchronization
 
 /// Where a secret of the device is kept.
 public protocol SecretStore: Sendable {

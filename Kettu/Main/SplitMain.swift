@@ -58,7 +58,8 @@ struct SplitMain: View {
       ))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let plan = plan
     let listWidth = CGFloat(plan.sidebarWidth)
     let docked = plan.showsDockedSidebar || plan.slidesSidebarOut
@@ -281,7 +282,7 @@ struct SplitMain: View {
           }
         }
       }
-      .navigationDestination(for: AppRoute.self) { RouteView(route: $0) }
+      .navigationDestination(for: AppRoute.self) { WithPerceptionTracking(content: RouteView(route: $0) ) }
     }
     .tint(Palette.control)
     .id(app.selection.map(AppRoute.session) ?? first?.pageIdentity)
@@ -450,7 +451,8 @@ private struct SplitList: View {
   var barless = false
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack(
       path: Binding(
         get: { app.youInList ? [AppRoute.settings] : [] },
@@ -462,9 +464,9 @@ private struct SplitList: View {
     ) {
       RootTabs(barless: barless)
         .environment(\.inSplitList, true)
-        .navigationDestination(for: AppRoute.self) { _ in
+        .navigationDestination(for: AppRoute.self) { _ in WithPerceptionTracking {
           YouView { app.openInPlace($0) }
-        }
+        } }
     }
     .tint(Palette.control)
     .onChange(of: app.section) { app.youInList = false }
@@ -475,7 +477,8 @@ private struct SplitList: View {
 private struct SplitNothingOpen: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       FoxMark(size: 46, relativeTo: .largeTitle)
       Text("What should we work on?")
@@ -551,7 +554,8 @@ struct TabletSessionWorkbenchGrid: View {
     session.summary?.projectPath ?? session.session?.projectPath ?? session.folder
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SessionWorkbenchView(
       session: session,
       summary: summary,

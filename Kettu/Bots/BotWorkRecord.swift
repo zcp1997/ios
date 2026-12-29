@@ -76,7 +76,8 @@ struct BotWorkRecordView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rows = rows
     List {
       SearchField(prompt: Text("Search work record"), text: $query, raised: true)
@@ -102,15 +103,15 @@ struct BotWorkRecordView: View {
       if rows.isEmpty {
         BotDetailEmptyStage(icon: .history, title: empty).botRow()
       } else if byChat {
-        ForEach(BotRequest.groupDoneByChat(rows) { resolveDoneChatOrigin(for: $0, bot: bot, host: host) }) { group in
+        ForEach(BotRequest.groupDoneByChat(rows) { resolveDoneChatOrigin(for: $0, bot: bot, host: host) }) { group in WithPerceptionTracking {
           BotListHeader(title: Text(verbatim: group.title), count: group.requests.count)
-          ForEach(group.requests) { row($0) }
-        }
+          ForEach(group.requests) { WithPerceptionTracking(content: row($0) ) }
+        } }
       } else {
-        ForEach(BotRequest.groupDoneByDay(rows)) { group in
+        ForEach(BotRequest.groupDoneByDay(rows)) { group in WithPerceptionTracking {
           BotListHeader(title: Text(verbatim: BotV2Labels.doneDayTitle(group.dayStartMs)), count: group.requests.count)
-          ForEach(group.requests) { row($0) }
-        }
+          ForEach(group.requests) { WithPerceptionTracking(content: row($0) ) }
+        } }
       }
     }
     .botList()
@@ -122,7 +123,7 @@ struct BotWorkRecordView: View {
           .accessibilityLabel("Sort and filter")
       }
     }
-    .navigationDestination(item: $opened) { BotTaskDetailView(host: host, bot: bot, requestId: $0) }
+    .navigationDestination(item: $opened) { WithPerceptionTracking(content: BotTaskDetailView(host: host, bot: bot, requestId: $0) ) }
     .failureAlert($failure)
     .refreshable { await host.refreshBots() }
   }

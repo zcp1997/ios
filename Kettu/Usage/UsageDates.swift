@@ -26,7 +26,8 @@ struct UsageDatesDrawer: View {
     _month = State(initialValue: calendar.monthStart(of: end ?? today))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       UsageDrawerHead(title: Text("Dates")) {
         Button("Apply") {
@@ -59,7 +60,7 @@ struct UsageDatesDrawer: View {
 
   private var presets: some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-      ForEach(calendar.presets(today: today), id: \.self) { preset in
+      ForEach(calendar.presets(today: today), id: \.self) { preset in WithPerceptionTracking {
         let on = from == preset.from && to == preset.to
         Button {
           from = preset.from
@@ -78,7 +79,7 @@ struct UsageDatesDrawer: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
   }
 
@@ -137,9 +138,9 @@ struct UsageDatesDrawer: View {
   private var weekdays: some View {
     let symbols = calendar.calendar.shortStandaloneWeekdaySymbols
     return HStack(spacing: 0) {
-      ForEach(0..<7, id: \.self) { index in
+      ForEach(0..<7, id: \.self) { index in WithPerceptionTracking {
         Text(verbatim: symbols[(calendar.firstWeekday + index) % 7]).frame(maxWidth: .infinity, minHeight: 24)
-      }
+      } }
     }
     .font(Typography.scaled(12.5, relativeTo: .caption)).foregroundStyle(Palette.ink3)
     .lineLimit(1).minimumScaleFactor(0.6)
@@ -151,10 +152,10 @@ struct UsageDatesDrawer: View {
     let list = calendar.dayStarts(DayRange(from: month, to: next)).dropLast()
     let lead = calendar.days(from: calendar.weekStart(of: month), to: month)
     return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
-      ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 44) }
-      ForEach(Array(list.enumerated()), id: \.element) { index, day in
+      ForEach(0..<lead, id: \.self) { _ in WithPerceptionTracking { Color.clear.frame(height: 44) } }
+      ForEach(Array(list.enumerated()), id: \.element) { index, day in WithPerceptionTracking {
         cell(day, number: index + 1, column: (lead + index) % 7, last: index == list.count - 1)
-      }
+      } }
     }
     .animation(nil, value: month)
   }

@@ -33,7 +33,8 @@ struct AgentMark: View {
     MarkArt.named(harness(agentId)) != nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       let harness = Self.harness(agentId)
       if let drawn = MarkArt.drawn(harness, mono: mono) {
@@ -73,13 +74,14 @@ private struct AgentMarkVector: View {
   let size: CGFloat
   let mono: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let art = MarkArt.drawn(harness, mono: mono) {
         ZStack {
-          ForEach(art.layers.indices, id: \.self) { index in
+          ForEach(art.layers.indices, id: \.self) { index in WithPerceptionTracking {
             MarkLayerView(layer: art.layers[index], box: art.viewBox, size: size, mono: mono)
-          }
+          } }
         }
       }
     }
@@ -274,7 +276,8 @@ private struct MarkLayerView: View {
 
   private var scale: CGFloat { size / max(box.width, box.height) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = VectorShape(path: layer.path, viewBox: box)
     let style = FillStyle(eoFill: layer.evenOdd)
     Group {

@@ -43,7 +43,8 @@ struct SshServerForm: View {
     !address.trimmed.isEmpty && !user.trimmed.isEmpty && portNumber != nil && signIn.ready
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(spacing: 0) {
         SetFieldCard {
@@ -246,7 +247,8 @@ struct SshSignInFields: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let kept = offersKept ? model.snapshot.activeCredentials : []
     VStack(spacing: 0) {
       Segmented(selection: $signIn.kind, options: [.password, .key, .agent], large: true) { kind in

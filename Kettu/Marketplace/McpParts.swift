@@ -10,7 +10,8 @@ struct McpTag: View {
   let text: Text
   var tone: Tone? = .warn
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(Typography.scaled(12, .medium, relativeTo: .caption))
       .lineLimit(1)
@@ -26,7 +27,8 @@ struct McpTag: View {
 struct McpToolTag: View {
   let tag: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     McpTag(text: words, tone: tag == "deletes" ? .bad : nil)
   }
 
@@ -44,9 +46,10 @@ struct McpAgentMarks: View {
   let ids: [String]
   var size: CGFloat = 13
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
-      ForEach(ids.prefix(5), id: \.self) { AgentMark($0, size: size) }
+      ForEach(ids.prefix(5), id: \.self) { WithPerceptionTracking(content: AgentMark($0, size: size) ) }
       if ids.count > 5 { Text(verbatim: "+\(ids.count - 5)") }
     }
     .accessibilityHidden(true)
@@ -64,7 +67,8 @@ struct McpRow<Lines: View, Actions: View, Trailing: View>: View {
   @ViewBuilder var actions: Actions
   @ViewBuilder var trailing: Trailing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // The buttons line runs under the switch too, so only the lines above it center the switch.
     VStack(alignment: .mcpText, spacing: 0) {
       HStack(alignment: .top, spacing: 12) {
@@ -133,12 +137,13 @@ struct McpPath: View {
   let path: String
   var size: CGFloat = 12
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Whole folders drop out of the middle first, so the file's name and its folder stay readable.
     ViewThatFits(in: .horizontal) {
-      ForEach(McpPath.forms(McpWords.short(path)), id: \.self) { form in
+      ForEach(McpPath.forms(McpWords.short(path)), id: \.self) { form in WithPerceptionTracking {
         Text(verbatim: form).fixedSize()
-      }
+      } }
       Text(verbatim: McpWords.short(path)).truncationMode(.middle)
     }
     .font(Typography.mono(size, relativeTo: .caption))
@@ -170,7 +175,8 @@ struct McpCopyPath: View {
   let path: String
   var show: (String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button("Copy path") {
       UIPasteboard.general.string = path
       show(String(localized: "Copied the path"))
@@ -188,7 +194,8 @@ struct McpLine<Action: View>: View {
   var warn = false
   @ViewBuilder var action: Action
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 10) {
       Image(icon: icon).font(Typography.icon(16)).foregroundStyle(warn ? Palette.warning : Palette.faint)
         .padding(.top, 1)
@@ -210,7 +217,8 @@ struct McpLine<Action: View>: View {
 private struct WarnGround: ViewModifier {
   let warn: Bool
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if warn { content.listRowBackground(Palette.warningTint) } else { content }
   }
 }
@@ -272,7 +280,8 @@ struct McpMonoValue: View {
     Typography.scale(.monospacedSystemFont(ofSize: 14, weight: .medium), like: .subheadline)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let need = NSAttributedString(string: text, attributes: [.font: Self.font, .kern: -0.28]).size().width
     Text(verbatim: text).font(Typography.mono(14, relativeTo: .subheadline, weight: .medium)).kerning(-0.28)
       .lineLimit(room > 0 && need > room && need * 0.97 <= room ? 1 : nil)

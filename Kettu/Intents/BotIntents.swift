@@ -1,7 +1,6 @@
 import AppIntents
 import KettuKit
 import SwiftUI
-import Synchronization
 
 /// Sends a message to a Bot's main chat and, when it answers soon, reads the answer out.
 struct MessageBotIntent: AppIntent {

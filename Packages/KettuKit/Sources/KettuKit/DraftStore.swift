@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import Synchronization
 import os
 
 /// What a session's composer holds and has not sent: its text and the attachments the host keeps

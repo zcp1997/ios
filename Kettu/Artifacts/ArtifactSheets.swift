@@ -10,13 +10,14 @@ struct VersionsSheet: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerBar(title: Text("Version history"))
       if let note { DrawerNote(note) }
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(model.versions) { version in
+          ForEach(model.versions) { version in WithPerceptionTracking {
             Button {
               Task { await model.pick(version.version) }
               UISelectionFeedbackGenerator().selectionChanged()
@@ -24,7 +25,7 @@ struct VersionsSheet: View {
               row(version)
             }
             .buttonStyle(.plain)
-          }
+          } }
         }
         .padding(.bottom, 10)
       }
@@ -146,7 +147,8 @@ private struct DrawerNote: View {
 
   init(_ text: Text) { self.text = text }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.font(Typography.facts).foregroundStyle(Palette.ink3).lineLimit(1)
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 20)
@@ -156,7 +158,8 @@ private struct DrawerNote: View {
 
 /// A sheet's quiet note (`.note`), 13 in the tertiary ink.
 private struct SheetNote: ViewModifier {
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .font(Typography.scaled(13, relativeTo: .footnote))
       .lineSpacing(2)
@@ -198,7 +201,8 @@ struct CommentsSheet: View {
   private var resolved: [CommentThread] { threads.filter(\.isResolved) }
   private var pending: [CommentThread] { open.filter(\.isPending) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       header
       ScrollView {
@@ -213,13 +217,13 @@ struct CommentsSheet: View {
               .padding(.horizontal, 20)
               .padding(.vertical, 8)
           }
-          ForEach(Array(open.enumerated()), id: \.element.id) { index, thread in
+          ForEach(Array(open.enumerated()), id: \.element.id) { index, thread in WithPerceptionTracking {
             row(thread, number: index + 1, first: index == 0)
-          }
+          } }
           if showResolved {
-            ForEach(Array(resolved.enumerated()), id: \.element.id) { index, thread in
+            ForEach(Array(resolved.enumerated()), id: \.element.id) { index, thread in WithPerceptionTracking {
               row(thread, number: open.count + index + 1, first: open.isEmpty && index == 0)
-            }
+            } }
           }
           newComment
         }
@@ -255,12 +259,12 @@ struct CommentsSheet: View {
             .padding(.bottom, 2)
         }
         if let opening = thread.comments.first { comment(opening, reply: false) }
-        ForEach(Array(thread.comments.dropFirst().enumerated()), id: \.offset) { _, reply in
+        ForEach(Array(thread.comments.dropFirst().enumerated()), id: \.offset) { _, reply in WithPerceptionTracking {
           comment(reply, reply: true)
             .padding(.leading, 10)
             .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 2) }
             .padding(.top, 8)
-        }
+        } }
         if thread.sentAt != nil, !thread.isResolved {
           Text("Sent to the agent").font(Typography.scaled(12.5, relativeTo: .caption)).foregroundStyle(Palette.ink3)
             .padding(.top, 6)
@@ -550,7 +554,8 @@ struct CommentCounts: View {
   let resolved: Int
   @Binding var showsResolved: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) {
       Text("\(open) open")
       if resolved > 0 {
@@ -583,7 +588,8 @@ struct CommentPin: View {
   /// Without the ring and shadow it takes on a page, as a comment's row shows it (`.cmt-n`).
   var plain = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: size / 2, bottomLeadingRadius: 3, bottomTrailingRadius: size / 2, topTrailingRadius: size / 2,
       style: .continuous)

@@ -5,14 +5,15 @@ import UIKit
 /// Share to Kettu: what was shared, a note, and where it goes: a Bot, a new session in a project,
 /// or a recent session. Offline computers are left out and named at the end.
 struct ShareView: View {
-  @Bindable var model: ShareModel
+  @Perception.Bindable var model: ShareModel
   let close: (_ saved: Bool) -> Void
   @State private var showsAll = false
 
   /// How many projects show before the rest are asked for.
   private static let shownPlaces = 3
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       header
       if model.choices.hosts.isEmpty {
@@ -88,11 +89,11 @@ struct ShareView: View {
         if let bots = model.choices.bots, !bots.isEmpty {
           ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 19) {
-              ForEach(bots) { bot in
+              ForEach(bots) { bot in WithPerceptionTracking {
                 BotChoiceTile(bot: bot, face: model.faces.faces[bot.id], chosen: model.target == .bot(bot)) {
                   model.target = .bot(bot)
                 }
-              }
+              } }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 6)
@@ -103,9 +104,9 @@ struct ShareView: View {
         }
         if !model.places.isEmpty {
           ShareHead(text: Text("New session in"))
-          ForEach(model.places.prefix(showsAll ? model.places.count : Self.shownPlaces)) { place in
+          ForEach(model.places.prefix(showsAll ? model.places.count : Self.shownPlaces)) { place in WithPerceptionTracking {
             PlaceRow(model: model, place: place)
-          }
+          } }
           if !showsAll, model.places.count > Self.shownPlaces {
             Button {
               showsAll = true
@@ -119,7 +120,7 @@ struct ShareView: View {
         }
         if !model.choices.sessions.isEmpty {
           ShareHead(text: Text("Or add to"))
-          ForEach(model.choices.sessions) { session in
+          ForEach(model.choices.sessions) { session in WithPerceptionTracking {
             ShareRow(
               title: session.title ?? String(localized: "New session"),
               detail: session.waiting
@@ -130,7 +131,7 @@ struct ShareView: View {
             } lead: {
               AgentMark(session.agentId, size: 21)
             }
-          }
+          } }
         }
         ShareNote(text: footer)
       }
@@ -179,7 +180,8 @@ private struct BotChoiceTile: View {
   let pick: () -> Void
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: pick) {
       VStack(spacing: 9) {
         ZStack {
@@ -225,10 +227,11 @@ private struct BotChoiceTile: View {
 
 /// A project to start in, and once it is the one, the agent to start with.
 private struct PlaceRow: View {
-  @Bindable var model: ShareModel
+  @Perception.Bindable var model: ShareModel
   let place: ShareModel.Place
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let chosen = model.target == place.target
     HStack(spacing: 8) {
       ShareRow(title: place.project.name, detail: place.host.info.displayName, chosen: chosen) {
@@ -244,7 +247,7 @@ private struct PlaceRow: View {
             "Agent",
             selection: Binding(get: { picked }, set: { model.agents[place.host.id] = $0 })
           ) {
-            ForEach(agents) { Text(verbatim: $0.name).tag($0.id) }
+            ForEach(agents) { WithPerceptionTracking(content: Text(verbatim: $0.name).tag($0.id) ) }
           }
         } label: {
           HStack(spacing: 4) {
@@ -269,7 +272,8 @@ private struct ShareRow<Lead: View>: View {
   let pick: () -> Void
   @ViewBuilder let lead: Lead
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: pick) {
       HStack(spacing: 11) {
         lead.frame(width: 24)
@@ -295,7 +299,8 @@ private struct ShareRow<Lead: View>: View {
 private struct ShareHead: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(.system(size: 13.5, weight: .semibold))
       .foregroundStyle(Palette.ink2)
@@ -308,7 +313,8 @@ private struct ShareHead: View {
 private struct ShareNote: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(.footnote)
       .lineSpacing(2)
@@ -321,7 +327,8 @@ private struct ShareNote: View {
 private struct ShareWarningNote: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(.footnote)
       .lineSpacing(2)
@@ -335,7 +342,8 @@ private struct ShareWarningNote: View {
 private struct SharedPreview: View {
   let model: ShareModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       tile
       VStack(alignment: .leading, spacing: 1) {

@@ -153,12 +153,13 @@ struct InboxView: View {
   @Environment(\.inSplitList) private var inSplitList
   @Environment(\.scenePhase) private var phase
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let threads = app.agentInbox.senderThreads()
     List {
       TabTitle(Text("Inbox"))
         .plainRow()
-      ForEach(threads) { thread in
+      ForEach(threads) { thread in WithPerceptionTracking {
         InboxSenderRow(
           thread: thread,
           selected: isSelected(thread),
@@ -168,7 +169,7 @@ struct InboxView: View {
           onToggleUnread: { toggleUnread(thread) }
         )
         .plainRow()
-      }
+      } }
     }
     .environment(\.defaultMinListHeaderHeight, 0)
     .plainList()
@@ -287,7 +288,8 @@ private struct InboxSenderRow: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var type
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let info = InboxSenderInfo.resolve(thread: thread, in: app)
     let reply = app.agentInbox.replies(for: thread).last
     let isFreshOrWaiting = thread.hasUnread || thread.hasWaitingHandOff
@@ -309,13 +311,13 @@ private struct InboxSenderRow: View {
               .lineLimit(1)
               .frame(maxWidth: .infinity, alignment: .leading)
 
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
               Text(verbatim: InboxTimeFormat.listTime(timestamp, now: context.date))
                 .font(Typography.scaled(14, relativeTo: .subheadline))
                 .foregroundStyle(Palette.ink3)
                 .monospacedDigit()
                 .fixedSize()
-            }
+            } }
           }
 
           HStack(alignment: .center, spacing: 8) {
@@ -439,7 +441,8 @@ private struct InboxSenderRow: View {
 
 /// Centered empty state matching `i-empty.png`.
 private struct InboxEmptyState: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Image(icon: .inbox)
         .font(Typography.icon(28))

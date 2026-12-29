@@ -1,7 +1,6 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
 
   /// Interactive fixture host for verifying every "When the quota runs out" screen on iOS,
   /// including an older host without `atLimit`. Launched with `-KettuGallery at-limit` and

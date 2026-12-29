@@ -24,7 +24,8 @@ struct TaskDock: View {
     needs.firstIndex { TaskDockWords.key($0) == shown } ?? 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let needs = Self.needs(view)
     if !needs.isEmpty {
       let at = Self.index(of: shown, in: needs)
@@ -85,7 +86,8 @@ struct TaskWaitPill: View {
   let title: String
   let open: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: open) {
       HStack(spacing: 7) {
         WaitDot(size: 7)
@@ -109,7 +111,8 @@ struct TaskDockField: View {
   let placeholder: String
   @Binding var text: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     TextField(placeholder, text: $text, axis: .vertical)
       .font(Typography.scaled(16, relativeTo: .callout))
       .foregroundStyle(Palette.ink)
@@ -126,7 +129,8 @@ struct TaskNoteField: View {
   let placeholder: String
   @Binding var text: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     TextField(placeholder, text: $text, axis: .vertical)
       .font(.system(size: 14.5))
@@ -163,7 +167,8 @@ private struct TaskNeedDock: View {
   private var connected: Bool { host.state.isConnected }
   private func round(_ id: String) -> RoundView? { view.rounds.first { $0.id == id } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock {
       DockHead {
         headLead
@@ -318,9 +323,9 @@ private struct TaskNeedDock: View {
   @ViewBuilder private func code(_ lines: [String]) -> some View {
     if !lines.isEmpty {
       VStack(alignment: .leading, spacing: 2) {
-        ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
+        ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
           Text(verbatim: line).lineLimit(2)
-        }
+        } }
       }
       .font(Typography.code)
       .foregroundStyle(Palette.ink2)
@@ -405,12 +410,12 @@ private struct TaskNeedDock: View {
 
   @ViewBuilder private func person(_ step: WorkflowStep) -> some View {
     if let question = TaskWords.question(view, step) { paragraph(Text(TaskText.inline(question))) }
-    ForEach(view.rounds(leadingTo: step.id)) { handedIn($0) }
+    ForEach(view.rounds(leadingTo: step.id)) { WithPerceptionTracking(content: handedIn($0) ) }
   }
 
   @ViewBuilder private func choices(_ step: WorkflowStep) -> some View {
     VStack(spacing: 6) {
-      ForEach(step.outcomes, id: \.name) { outcome in
+      ForEach(step.outcomes, id: \.name) { outcome in WithPerceptionTracking {
         let on = chosen == outcome.name
         Button {
           chosen = outcome.name
@@ -426,7 +431,7 @@ private struct TaskNeedDock: View {
         }
         .buttonStyle(OptionStyle(selected: on))
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
     TaskDockField(placeholder: String(localized: "A note with your answer (optional)"), text: draft)
   }

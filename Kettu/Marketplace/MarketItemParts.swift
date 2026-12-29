@@ -16,7 +16,8 @@ struct MarketHero<Action: View>: View {
   @ViewBuilder var action: Action
   @Environment(\.dynamicTypeSize) private var type
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
       let layout =
         type.isAccessibilitySize
@@ -62,7 +63,8 @@ struct MarketHeroButton: View {
   var quiet = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       if busy { DotMatrix(phase: .chase, size: 15, tint: Palette.primaryInk).frame(minWidth: 40) } else { title }
     }
@@ -94,14 +96,15 @@ struct MarketPlacesSection: View {
   let place: (MarketplaceModel) -> MarketPlace
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let models = app.hosts.map(MarketplaceModel.of)
     let places = models.map(place)
     if app.hosts.count > 1 || places.contains(where: { if case .absent = $0.state { false } else { true } }) {
       Section {
-        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in
+        ForEach(Array(zip(models, places)), id: \.0.host.id) { model, place in WithPerceptionTracking {
           MarketPlaceRow(host: model.host, place: place)
-        }
+        } }
       } header: {
         Text("On your computers")
       }
@@ -113,7 +116,8 @@ private struct MarketPlaceRow: View {
   let host: HostModel
   let place: MarketPlace
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let live = host.state.isConnected
     HStack(spacing: 12) {
       if live, let open = place.open {
@@ -175,7 +179,8 @@ struct MarketRemoveRow: View {
   let title: Text
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(role: .destructive, action: action) {
       HStack(spacing: 12) {
         Image(icon: .trash).font(Typography.icon(20)).foregroundStyle(Palette.iconInk).frame(width: 22)
@@ -194,7 +199,8 @@ struct MarketToasts: ViewModifier {
   var bottom: CGFloat = 10
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let speaking = quiet ? nil : app.hosts.lazy.map(MarketplaceModel.of).first { $0.toast != nil }
     content
       .overlay(alignment: .bottom) {
@@ -222,7 +228,8 @@ extension View {
 private struct MarketPlacesFollowed: ViewModifier {
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.task(id: app.hosts.filter { $0.state.isConnected }.map(\.id)) {
       await MarketFleet(app.hosts.filter { $0.state.isConnected }).follow()
     }

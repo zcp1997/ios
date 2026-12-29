@@ -44,7 +44,8 @@ struct SectionTitle<Trail: View>: View {
   let count: Int?
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Group {
         if let count {
@@ -98,7 +99,8 @@ struct Row<Lead: View, Trail: View, Extra: View>: View {
   @ViewBuilder var trail: Trail
   @ViewBuilder var extra: Extra
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .center, spacing: 12) {
       HStack(alignment: .top, spacing: 12) {
         lead.padding(.top, 2)
@@ -130,7 +132,7 @@ struct Row<Lead: View, Trail: View, Extra: View>: View {
             }
             if let timeMark { timeMark.font(.system(size: 13)).fixedSize() }
             if let clock {
-              TimelineView(.periodic(from: .now, by: clock.every)) { context in timeText(clock.time(context.date)) }
+              TimelineView(.periodic(from: .now, by: clock.every)) { context in WithPerceptionTracking { timeText(clock.time(context.date)) } }
             } else if let time {
               timeText(time)
             }
@@ -217,7 +219,8 @@ struct Bubble<Content: View>: View {
   var size: CGFloat = 30
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content
       .frame(width: size, height: size)
       .raised(.card, in: Circle())
@@ -235,7 +238,8 @@ struct Answers: View {
   let primary: Choice
   var secondary: Choice?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Button(action: primary.action) {
         Label {
@@ -265,7 +269,8 @@ struct Answers: View {
 struct TitleGround: ViewModifier {
   var color = Palette.app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     // Before iOS 26 a bar has a ground of its own.
     if #available(iOS 26.0, *) {
       content.background {
@@ -287,7 +292,8 @@ struct TitleGround: ViewModifier {
 struct TopBarGround: View {
   let shown: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LinearGradient(
       stops: [
         .init(color: Palette.app, location: 0.6),
@@ -314,7 +320,8 @@ struct RouteRow<Content: View>: View {
   @Environment(\.inSplitList) private var inSplitList
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if inSplitList {
       Button {
         app.openInPlace(route)
@@ -350,7 +357,8 @@ struct RowLink<Label: View, Page: View>: View {
     self.label = label()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if #available(iOS 26.0, *) {
       link { label }.navigationLinkIndicatorVisibility(.hidden)
     } else {

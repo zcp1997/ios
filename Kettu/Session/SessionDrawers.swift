@@ -47,7 +47,8 @@ struct DrawerHead<Trail: View>: View {
   var back: (() -> Void)?
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       if let back {
         Button(action: back) {
@@ -84,7 +85,8 @@ extension DrawerHead where Trail == EmptyView {
 struct DrawerClose: View {
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: putAway) {
       RoundIcon(icon: .close, size: 32).frame(width: 44, height: 44).contentShape(Circle())
     }
@@ -98,7 +100,8 @@ struct DrawerClose: View {
 struct DrawerCard<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) { content }
       .hairlineCard()
       .padding(.horizontal, 16)
@@ -109,7 +112,8 @@ struct DrawerCard<Content: View>: View {
 struct DrawerLine: View {
   var inset: CGFloat = 48
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, inset)
   }
 }
@@ -122,7 +126,8 @@ struct DrawerRow<Trail: View>: View {
   let action: () -> Void
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 12) {
         Image(icon: icon).font(Typography.icon(19)).foregroundStyle(Palette.iconInk).frame(width: 22)
@@ -155,7 +160,8 @@ struct SessionDrawers: View {
   let reveal: (String, Int?) -> Void
   let openWorkbench: (WorkbenchPanel) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = current
     Color.clear
       .frame(width: 1, height: 1)
@@ -243,7 +249,8 @@ private struct AudioDrawer: View {
   let host: HostModel
   let source: AudioSource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(title: Text(verbatim: source.name))
       AudioClipView(source: source, host: host)

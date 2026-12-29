@@ -26,7 +26,8 @@ struct HostLoadPage: View {
   @State private var since: Date?
   @State private var window: TimeWindow = .fiveMinutes
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let live = host.load.shownLive
     let now = live?.readings.last?.received ?? Date()
     let windowStart = now.addingTimeInterval(-window.seconds)
@@ -184,7 +185,8 @@ private struct LoadChart: View {
   let readings: [LiveLoad.Reading]
   let since: Date
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
         key(Text("CPU"), Palette.primaryInk)

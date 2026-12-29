@@ -32,7 +32,8 @@ struct SetLabel: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch lead {
     case .none: words
     case .icon(let icon):
@@ -158,7 +159,8 @@ struct SetRow<End: View>: View {
     self.end = end()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SetRowLayout(large: typeSize.isAccessibilitySize) {
       label
       HStack(spacing: 0) { end }
@@ -187,7 +189,8 @@ struct SetValue: View {
   /// Where it is cut when it does not fit: the end, or the middle of a path.
   var cut: Text.TruncationMode?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let text {
       text
         .font(mono ? Typography.mono(13.5, relativeTo: .footnote) : Typography.scaled(15, relativeTo: .subheadline))
@@ -201,7 +204,8 @@ struct SetValue: View {
 
 /// The chevron of a row that leads on.
 struct SetChevron: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .chevronRight).font(Typography.icon(14, .semibold)).foregroundStyle(Palette.faint)
       .accessibilityHidden(true)
   }
@@ -220,7 +224,8 @@ struct SetLink<End: View>: View {
     self.row = row()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RowLink(value: route) {
       HStack(spacing: 6) {
         row
@@ -240,7 +245,8 @@ struct SetPush<Page: View, Row: View>: View {
     self.row = row()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RowLink(destination: page) {
       HStack(spacing: 6) {
         row.frame(maxWidth: .infinity, alignment: .leading)
@@ -262,7 +268,8 @@ struct SetAction<End: View>: View {
     self.row = row()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 6) {
         row
@@ -296,7 +303,8 @@ struct SetMenu: View {
     self.items = items
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: items) {
       SetRow(title, note: note, lead: lead) {
         HStack(spacing: 5) {
@@ -326,7 +334,8 @@ struct SetSwitch: View {
     _on = on
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Toggle(isOn: $on) {
       SetLabel(title: title, note: note, lead: lead, noteTone: noteTone, noteLines: nil)
     }
@@ -348,7 +357,8 @@ struct SetDanger: View {
   var icon: ImageResource = .trash
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(role: .destructive, action: action) {
       SetLabel(title: title, lead: .icon(icon), danger: true)
         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -362,7 +372,8 @@ struct SetHead<End: View>: View {
   var count: Int?
   @ViewBuilder var end: End
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       title
       if let count {
@@ -386,7 +397,8 @@ struct SetHeadButton: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 5) {
         if busy { ProgressView().controlSize(.mini) }
@@ -412,7 +424,8 @@ struct SetHero<Mark: View, End: View>: View {
   @ViewBuilder var mark: Mark
   @ViewBuilder var end: End
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 13) {
       let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
       mark
@@ -465,7 +478,8 @@ extension SetHero where End == EmptyView {
 struct SetLeadText: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text
       .font(Typography.scaled(14.5, relativeTo: .subheadline))
       .foregroundStyle(Palette.ink3)
@@ -482,8 +496,9 @@ struct SetPaceBar: View {
   var tone: Color = Palette.limitOk
   var height: CGFloat = 6
 
-  var body: some View {
-    GeometryReader { geo in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geo in WithPerceptionTracking {
       Capsule().fill(Palette.ringTrack)
         .overlay(alignment: .leading) {
           Capsule().fill(tone).frame(width: geo.size.width * min(max(fraction, 0), 1))
@@ -496,7 +511,7 @@ struct SetPaceBar: View {
               .offset(x: geo.size.width * min(max(pace, 0), 1) - 1)
           }
         }
-    }
+    } }
     .frame(height: height)
     .accessibilityHidden(true)
   }
@@ -508,7 +523,8 @@ struct SetMeter: View {
   let share: String
   let tone: Color
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       SetPaceBar(fraction: fraction, tone: tone, height: 5).frame(width: 34)
       Text(verbatim: share).monospacedDigit()
@@ -529,7 +545,8 @@ struct SetField<Trail: View>: View {
   @FocusState private var focused: Bool
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let layout =
       typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
@@ -572,7 +589,8 @@ extension SetField where Trail == EmptyView {
 struct SetPick: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(on ? Palette.control : .clear)
       .overlay {
@@ -591,7 +609,8 @@ struct SetPick: View {
 struct SetRadio: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle()
       .fill(on ? Palette.control : .clear)
       .overlay {
@@ -614,7 +633,8 @@ struct SetPickBar: View {
   var off = false
   let run: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       chosen.font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.ink2)
         .padding(.leading, 12)
@@ -640,7 +660,8 @@ struct SetPickBar: View {
 struct SetMore: View {
   let items: () -> [PopItem]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: items) {
       Image(icon: .more).font(Typography.icon(19)).frame(width: 30, height: 30).contentShape(Rectangle())
     }
@@ -693,7 +714,8 @@ struct SetDrawerBar: View {
   var subtitle: Text?
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .top) {
       VStack(spacing: 2) {
         title.font(Typography.scaled(17, .semibold, relativeTo: .headline)).foregroundStyle(Palette.ink)
@@ -719,14 +741,15 @@ struct SetDrawerBar: View {
 struct SetFieldCard<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
           row.padding(.horizontal, 14).padding(.vertical, 9).frame(minHeight: 48)
-        }
+        } }
       }
     }
     .background { Color.clear.raised(.card, in: shape) }
@@ -740,7 +763,8 @@ struct SetNote: View {
 
   init(_ text: Text) { self.text = text }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.font(Typography.facts).foregroundStyle(Palette.ink3).lineSpacing(2)
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -755,7 +779,8 @@ struct SetGroupTitle: View {
 
   init(_ text: Text) { self.text = text }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.font(Typography.section).foregroundStyle(Palette.ink3)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 32)
@@ -783,7 +808,8 @@ struct TextDrawer: View {
   private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var valid: Bool { !trimmed.isEmpty && trimmed.count <= limit && trimmed != initial }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: title)
       SetFieldCard {

@@ -59,7 +59,8 @@ struct PhoneReportPage: View {
   private var hasSelectedComputers: Bool { online.contains { computers.contains($0.id) } }
   private var canSendToCloud: Bool { app.account.isSignedIn && !app.localMode }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let sent {
         done(sent)
@@ -91,9 +92,9 @@ struct PhoneReportPage: View {
         }
       }
     }
-    .sheet(item: $previewing) { item in
+    .sheet(item: $previewing) { item in WithPerceptionTracking {
       ReportFilePreviewSheet(item: item)
-    }
+    } }
     .failureAlert($failure, title: "Couldn't report the problem")
     .onAppear { if crash { CrashReports.shared.closeNotice() } }
     .task(id: online.map(\.id)) {
@@ -191,7 +192,7 @@ struct PhoneReportPage: View {
     Section {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
-          ForEach(screenshots) { item in
+          ForEach(screenshots) { item in WithPerceptionTracking {
             ZStack(alignment: .topTrailing) {
               Group {
                 if let img = item.thumb {
@@ -222,7 +223,7 @@ struct PhoneReportPage: View {
               .padding(4)
               .accessibilityLabel("Remove screenshot")
             }
-          }
+          } }
 
           if screenshots.count < Self.maxScreenshots {
             PhotosPicker(
@@ -282,7 +283,7 @@ struct PhoneReportPage: View {
             note: Text("Launch times, hangs and memory exits, from iOS"), icon: .speed)
         }
       }
-      ForEach(online) { host in
+      ForEach(online) { host in WithPerceptionTracking {
         Toggle(
           isOn: Binding(
             get: { computers.contains(host.id) },
@@ -301,7 +302,7 @@ struct PhoneReportPage: View {
             HostIcon(host.info, size: 19, relativeTo: .callout)
           }
         }
-      }
+      } }
       if hasSelectedComputers {
         VStack(alignment: .leading, spacing: 8) {
           Text("Computer log time range")
@@ -341,7 +342,7 @@ struct PhoneReportPage: View {
 
   @ViewBuilder private func review(_ bundle: PhoneBundle) -> some View {
     Section {
-      ForEach(bundle.files, id: \.name) { entry in
+      ForEach(bundle.files, id: \.name) { entry in WithPerceptionTracking {
         if let url = bundle.fileURL(named: entry.name) {
           Button {
             previewing = ReportFilePreviewItem(name: entry.name, url: url, size: entry.size)
@@ -352,7 +353,7 @@ struct PhoneReportPage: View {
         } else {
           file(entry.name, size: entry.size)
         }
-      }
+      } }
     } header: {
       Text("From this \(device)")
     } footer: {
@@ -360,7 +361,7 @@ struct PhoneReportPage: View {
         Text("\(StoredPart.bytes(bundle.size)) in all. Tap any file to inspect it before sending or exporting.")
       }
     }
-    ForEach(packed, id: \.host.id) { item in
+    ForEach(packed, id: \.host.id) { item in WithPerceptionTracking {
       let submittedId = submission.submittedId(forHost: item.host.id, ref: item.report.ref)
       Section {
         if let submittedId {
@@ -376,7 +377,7 @@ struct PhoneReportPage: View {
             .buttonStyle(.secondary(.small, pill: true))
           }
         }
-        ForEach(item.report.files, id: \.path) { file($0.path, size: Int64($0.size)) }
+        ForEach(item.report.files, id: \.path) { WithPerceptionTracking(content: file($0.path, size: Int64($0.size)) ) }
       } header: {
         Text("From \(item.host.displayName)")
       } footer: {
@@ -397,7 +398,7 @@ struct PhoneReportPage: View {
           }
         }
       }
-    }
+    } }
     Section {
       VStack(spacing: 10) {
         if canSendToCloud {
@@ -499,7 +500,7 @@ struct PhoneReportPage: View {
         .padding(.top, 4)
         if !sentComputers.isEmpty {
           VStack(spacing: 6) {
-            ForEach(sentComputers, id: \.hostId) { item in
+            ForEach(sentComputers, id: \.hostId) { item in WithPerceptionTracking {
               HStack(spacing: 8) {
                 Text("\(item.displayName): \(item.reportId)")
                   .font(Typography.mono(12.5, relativeTo: .footnote))
@@ -513,7 +514,7 @@ struct PhoneReportPage: View {
                 .foregroundStyle(Palette.ink3)
                 .accessibilityLabel("Copy \(item.displayName) report id")
               }
-            }
+            } }
           }
           .padding(.top, 8)
         }
@@ -937,7 +938,8 @@ private struct ReportFilePreviewSheet: View {
     ["png", "jpg", "jpeg", "heic", "heif", "webp", "gif"].contains((item.name as NSString).pathExtension.lowercased())
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -988,12 +990,12 @@ private struct ReportFilePreviewSheet: View {
     case .text(let lines, _, let truncated):
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 3) {
-          ForEach(lines.indices, id: \.self) { index in
+          ForEach(lines.indices, id: \.self) { index in WithPerceptionTracking {
             Text(verbatim: lines[index].isEmpty ? " " : lines[index])
               .font(Typography.mono(12, relativeTo: .caption))
               .foregroundStyle(Palette.ink)
               .frame(maxWidth: .infinity, alignment: .leading)
-          }
+          } }
           if truncated {
             Text("Showing the first \(StoredPart.bytes(Int64(Self.maxPreviewBytes))) of this file.")
               .font(Typography.facts)

@@ -84,7 +84,8 @@ struct UsageSpark: View {
   /// The bar a finger is on.
   var read: Int?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       guard !values.isEmpty else { return }
       let gap: CGFloat = values.count > 45 ? 1 : 1.5
@@ -116,7 +117,8 @@ struct UsagePick: View {
   let icon: ImageResource
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Image(icon: icon).font(Typography.icon(16)).foregroundStyle(Palette.iconInk)
       text.font(Typography.scaled(14.5, relativeTo: .subheadline)).tracking(-0.15).lineLimit(1)
@@ -134,7 +136,8 @@ struct UsageChip<Label: View>: View {
   let off: () -> Void
   @ViewBuilder var label: Label
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: off) {
       HStack(spacing: 6) {
         label
@@ -159,7 +162,8 @@ struct UsageCard<Head: View, Content: View>: View {
   @ViewBuilder var head: Head
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
         title.font(Typography.scaled(16, .semibold, relativeTo: .callout)).tracking(-0.32)
@@ -182,7 +186,8 @@ struct UsageCard<Head: View, Content: View>: View {
 struct UsageMeta: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     text.font(Typography.facts).foregroundStyle(Palette.ink3).lineLimit(1).minimumScaleFactor(0.65)
   }
 }
@@ -192,7 +197,8 @@ struct UsageRead: View {
   let name: String
   let value: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       Text(verbatim: name).font(Typography.facts).foregroundStyle(Palette.ink2)
       Text(verbatim: value).font(Typography.scaled(15, .semibold, relativeTo: .subheadline))
@@ -206,14 +212,15 @@ struct UsageRead: View {
 struct UsageFoot<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) {
         Group(subviews: content) { parts in
-          ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+          ForEach(Array(parts.enumerated()), id: \.offset) { index, part in WithPerceptionTracking {
             if index > 0 { Spacer(minLength: 0) }
             part
-          }
+          } }
         }
       }
       VStack(alignment: .leading, spacing: 3) { content }
@@ -230,7 +237,8 @@ struct UsageFoot<Content: View>: View {
 struct UsageEndNote: View {
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Image(icon: .info).font(Typography.icon(14)).foregroundStyle(Palette.faint)
       text.font(Typography.scaled(12.5, relativeTo: .caption)).lineSpacing(2.5).foregroundStyle(Palette.ink3)
@@ -249,7 +257,8 @@ struct UsageNothing<Action: View>: View {
   let note: Text
   @ViewBuilder var action: Action
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Image(icon: icon).font(Typography.icon(24)).foregroundStyle(Palette.ink2)
         .frame(width: 52, height: 52)
@@ -280,7 +289,8 @@ struct UsageAction: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       title.font(Typography.scaled(15.5, .medium, relativeTo: .callout)).foregroundStyle(Palette.primaryInk)
         .multilineTextAlignment(.center)
@@ -300,9 +310,11 @@ struct UsagePulse: View {
   var width: CGFloat?
   var height: CGFloat = 12
   var radius: CGFloat = 6
+  @State private var dim = false
   @Environment(\.accessibilityReduceMotion) private var still
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bar = RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.selected)
       .frame(width: width, height: height)
       .frame(maxWidth: width == nil ? .infinity : nil)
@@ -310,11 +322,9 @@ struct UsagePulse: View {
     if still {
       bar
     } else {
-      bar.phaseAnimator([1, 0.45]) {
-        $0.opacity($1)
-      } animation: { _ in
-        .easeInOut(duration: 0.75)
-      }
+      bar.opacity(dim ? 0.45 : 1)
+        .animation(.easeInOut(duration: 0.75).repeatForever(autoreverses: true), value: dim)
+        .onAppear { dim = true }
     }
   }
 }
@@ -325,7 +335,8 @@ struct UsageDrawerHead<Trail: View>: View {
   @ViewBuilder var trail: Trail
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       title.font(Typography.scaled(17, .semibold, relativeTo: .headline)).foregroundStyle(Palette.ink)
         .lineLimit(1).padding(.horizontal, 80)
@@ -404,7 +415,8 @@ struct UsageReader<Part: Equatable>: ViewModifier {
   @Binding var read: Part?
   let part: (CGPoint) -> Part?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .gesture(UsageHold(at: { read = part($0) }, ended: { read = nil }))
       .gesture(UsageScrub(at: { point, _ in read = part(point) }, ended: { read = nil }))

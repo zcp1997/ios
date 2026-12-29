@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 // Encrypted Data Lane stream multiplexer (`StreamMux`) matching Kettu's shared wire protocol:
 // - Initiator allocates odd stream IDs (1, 3, 5...); responder allocates even IDs (2, 4, 6...).

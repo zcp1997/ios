@@ -562,11 +562,12 @@ struct BotOrigamiFigureView: View {
     return figureState == .idle || figureState == .paused
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let small = size <= 24
     let showSleepMarks = size >= 28 && status == .paused
     let active = isTimelineActive
-    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !active)) { timeline in
+    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !active)) { timeline in WithPerceptionTracking {
       let elapsed: TimeInterval =
         if let doneStart = doneStartedAt {
           max(0, timeline.date.timeIntervalSince(doneStart))
@@ -589,7 +590,7 @@ struct BotOrigamiFigureView: View {
         animate: active,
         glows: glows
       )
-    }
+    } }
     .allowsHitTesting(false)
     .onChange(of: status) { oldValue, newValue in
       if (oldValue == .running || oldValue == .needsYou) && newValue == .idle {
@@ -729,7 +730,8 @@ private struct BotOrigamiCanvas: View {
   let animate: Bool
   var glows = true
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let figure = BotOrigamiFigure.figure(for: preset)
     let colors = BotOrigamiPaletteColors.colors(for: palette)
     let animal = preset.resolvedAnimal

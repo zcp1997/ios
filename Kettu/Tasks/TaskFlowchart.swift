@@ -27,7 +27,8 @@ struct TaskFlowchart<Accessory: View>: View {
   /// Over the zoom buttons.
   private static var bottom: CGFloat { 76 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let layout = TaskFlowLayout.of(
       view.workflow,
       edgeLabel: { from, outcomes, back in
@@ -72,7 +73,7 @@ struct TaskFlowchart<Accessory: View>: View {
         viewport = size
       }
     }
-    .simultaneousGesture(pinch)
+    .gesture(pinch)
     .background { TaskFlowDots().ignoresSafeArea(edges: .bottom) }
     // 用顶部 14pt 纯色渐变叠加替代整屏 .mask，视觉一致且消除滚动时全屏 GPU 离屏遮罩合成。
     .overlay(alignment: .top) {
@@ -101,13 +102,13 @@ struct TaskFlowchart<Accessory: View>: View {
     }
   }
 
-  private var pinch: some Gesture {
-    MagnifyGesture()
-      .onChanged { value in
-        if pinchFrom == nil { pinchFrom = zoom }
-        set((pinchFrom ?? zoom) * value.magnification, around: value.startLocation)
-      }
-      .onEnded { _ in pinchFrom = nil }
+  private var pinch: PinchGesture {
+    PinchGesture { magnification, start in
+      if pinchFrom == nil { pinchFrom = zoom }
+      set((pinchFrom ?? zoom) * magnification, around: start)
+    } ended: {
+      pinchFrom = nil
+    }
   }
 
   /// Zooms keeping the point under `anchor`, in the screen's coordinates, where it is.
@@ -180,7 +181,8 @@ private final class RectBox {
 
 /// The canvas's dotted ground, still while the chart moves over it.
 private struct TaskFlowDots: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       guard GeometrySafety.isValidSize(size), size.width > 0, size.height > 0 else { return }
       // Batch background dots into a single Path fill to minimize draw calls.
@@ -208,24 +210,25 @@ private struct TaskFlowCanvas: View {
   let layout: TaskFlowLayout
   let actions: TaskActions
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       TaskFlowArrows(view: view, layout: layout)
-      ForEach(layout.edges) { edge in
+      ForEach(layout.edges) { edge in WithPerceptionTracking {
         TaskFlowLabel(
           view: view, edge: edge, several: layout.edges.count { !$0.back && $0.from == edge.from } > 1)
-      }
-      ForEach(layout.outs) { out in
+      } }
+      ForEach(layout.outs) { out in WithPerceptionTracking {
         TaskFlowOut(view: view, out: out)
-      }
-      ForEach(layout.nodes, id: \.id) { node in
+      } }
+      ForEach(layout.nodes, id: \.id) { node in WithPerceptionTracking {
         TaskFlowNode(view: view, host: host, stepId: node.id, width: node.width, height: node.height, actions: actions)
           .position(x: node.x + node.width / 2, y: node.y + node.height / 2)
-      }
-      ForEach(layout.ends, id: \.end) { end in
+      } }
+      ForEach(layout.ends, id: \.end) { end in WithPerceptionTracking {
         TaskFlowEnd(end: end.end, reached: view.end == end.end)
           .position(x: end.x, y: end.y)
-      }
+      } }
     }
     .frame(width: layout.width, height: layout.height, alignment: .topLeading)
   }
@@ -264,7 +267,8 @@ private struct TaskFlowArrows: View {
   let view: TaskView
   let layout: TaskFlowLayout
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // Quiet arrows first, so the way the task went is drawn over them.
     let edges = layout.edges.sorted { !TaskFlowTaken.taken(view, $0) && TaskFlowTaken.taken(view, $1) }
     Canvas { context, _ in
@@ -345,7 +349,8 @@ private struct TaskFlowLabel: View {
 
   private var name: String { edge.outcomes.formatted(.list(type: .or).locale(ShownLanguage.locale)) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if labelled {
       if edge.back {
         let uses = TaskFlowTaken.uses(view, edge)
@@ -394,7 +399,8 @@ private struct TaskFlowEnd: View {
   let end: TaskEnd
   let reached: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 3) {
       TaskEndCircle(end: end, reached: reached)
       Text(TaskWords.ended(end == .done ? .done : .dropped))
@@ -411,7 +417,8 @@ private struct TaskEndCircle: View {
   let end: TaskEnd
   let reached: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       if reached {
         Circle().fill(end == .done ? Palette.ok : Palette.ink3)
@@ -432,7 +439,8 @@ private struct TaskFlowOut: View {
   let view: TaskView
   let out: TaskFlowLayout.Out
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let size = TaskFlowLayout.endSize
     ZStack(alignment: .topLeading) {
       Text(out.outcomes.formatted(.list(type: .or).locale(ShownLanguage.locale)))
@@ -518,7 +526,8 @@ private struct TaskFlowNode: View {
   let actions: TaskActions
   private let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let facts = TaskStepFacts(view, stepId) {
       if let round = facts.round, round.isNoteOnlyReview {
         // A note-only round has no document to open, so its review is answered in the dock.
@@ -700,7 +709,8 @@ private struct TaskFlowState: View {
   let facts: TaskStepFacts
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch facts.state {
     case .done:
       pill(.ok) {
@@ -708,7 +718,7 @@ private struct TaskFlowState: View {
         if let round = facts.round, let time = TaskWords.short(round) { Text(time) }
       }
     case .running:
-      TimelineView(.periodic(from: .now, by: 30)) { context in
+      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
         pill(.blue) {
           WaitDot(size: 5, color: Palette.primaryInk)
           if let round = facts.round, let time = TaskWords.short(round, now: host.clock.hostTime(context.date)) {
@@ -717,7 +727,7 @@ private struct TaskFlowState: View {
             Text("Working")
           }
         }
-      }
+      } }
     case .waiting:
       quiet(Text("Waiting"))
     case .needsYou:

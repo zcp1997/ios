@@ -24,8 +24,9 @@ struct LimitReachedNotice: View {
     return reached.max { ($0.resetsAt ?? .infinity) < ($1.resetsAt ?? .infinity) }
   }
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 30)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
       let now = context.date.timeIntervalSince1970 * 1000
       NoticeFrame {
         ring
@@ -60,7 +61,7 @@ struct LimitReachedNotice: View {
         .padding(.top, 11)
       }
       .accessibilityElement(children: .contain)
-    }
+    } }
   }
 
   private var agent: AgentStatus? { model.host.agents.first { $0.id == session.agentId } }
@@ -99,7 +100,8 @@ struct NoticeFrame<Mark: View, Content: View>: View {
   @ViewBuilder let mark: () -> Mark
   @ViewBuilder let content: () -> Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     HStack(alignment: .top, spacing: 12) {
       mark()

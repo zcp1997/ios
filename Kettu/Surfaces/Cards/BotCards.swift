@@ -42,7 +42,8 @@ struct BotGround: View {
     return ends.map { Color($0) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     LinearGradient(
       colors: Self.colors(bot, face: faces.face(bot?.id), dark: scheme == .dark), startPoint: UnitPoint(x: 0.37, y: 0),
       endPoint: UnitPoint(x: 0.63, y: 1))
@@ -61,7 +62,8 @@ private struct OnBotGround: ViewModifier {
   @Environment(\.inks) private var inks
   @Environment(\.colorScheme) private var scheme
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let dark = scheme == .dark || face?.shape == .picture || face?.isNight == true
     content
       .environment(\.inks, inks.isWhite ? inks : CardInks(kind: .onColor))
@@ -76,7 +78,8 @@ private struct BotCardLine: View {
   var more: String?
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       if bot.state == .working { StillDots(size: 12) }
       (more.map { bot.stateText + Text(verbatim: " · \($0)") } ?? bot.stateText)
@@ -102,7 +105,8 @@ struct BotSmallCard: View {
   @Environment(\.faces) private var faces
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let face = faces.face(bot.id)
     CardCanvas(size: .small) {
       if face?.shape == .picture { filled } else { standing(face) }
@@ -162,7 +166,8 @@ private struct PictureFill: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let image = faces.image(bot.id, bot.mood, white: inks.isWhite, points: 170) {
       Image(uiImage: image).resizable().interpolation(.high).scaledToFill()
     }
@@ -175,7 +180,8 @@ struct BotMediumCard: View {
   @Environment(\.faces) private var faces
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let face = faces.face(bot.id)
     CardCanvas(size: .medium) {
       ZStack(alignment: .topLeading) {
@@ -211,7 +217,7 @@ struct BotMediumCard: View {
       } else {
         if bot.state == .working, !bot.jobs.isEmpty {
           VStack(spacing: 0) {
-            ForEach(bot.jobs.prefix(2)) { job in JobRow(row: job) }
+            ForEach(bot.jobs.prefix(2)) { job in WithPerceptionTracking { JobRow(row: job) } }
           }
           .padding(.top, -3)
         } else if let said = bot.said ?? bot.line {
@@ -236,7 +242,8 @@ struct BotLargeCard: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .large) {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 4) {
@@ -283,7 +290,7 @@ struct BotLargeCard: View {
     .modifier(Sheet())
     .padding(.top, 10)
     Spacer(minLength: 4)
-    ForEach(bot.jobs.filter { $0.id != request.id }.prefix(2)) { job in JobRow(row: job) }
+    ForEach(bot.jobs.filter { $0.id != request.id }.prefix(2)) { job in WithPerceptionTracking { JobRow(row: job) } }
   }
 
   @ViewBuilder private var talking: some View {
@@ -298,10 +305,10 @@ struct BotLargeCard: View {
     }
     if !bot.jobs.isEmpty {
       VStack(spacing: 0) {
-        ForEach(bot.jobs.prefix(2)) { job in
+        ForEach(bot.jobs.prefix(2)) { job in WithPerceptionTracking {
           if job.id != bot.jobs.first?.id { Hairline() }
           JobRow(row: job, height: 50)
-        }
+        } }
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 6)
@@ -315,12 +322,14 @@ struct BotLargeCard: View {
 
 private struct InkText: ViewModifier {
   @Environment(\.inks) private var inks
-  func body(content: Content) -> some View { content.foregroundStyle(inks.ink) }
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View { content.foregroundStyle(inks.ink) }
 }
 
 private struct Sheet: ViewModifier {
   @Environment(\.inks) private var inks
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.frame(maxWidth: .infinity, alignment: .leading)
       .background(inks.sheet, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
   }
@@ -337,7 +346,8 @@ struct RequestWords: View {
   var fitsWhole = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(verbatim: row.heading).cardText(.title, size: title).lineLimit(row.command == nil ? 2 : lines)
       if let command = row.command {
@@ -366,7 +376,8 @@ struct JobRow: View {
   var height: CGFloat = 38
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: row.url) {
       HStack(spacing: 9) {
         RowLead(row: row, size: 19).frame(width: 20)
@@ -394,7 +405,8 @@ struct WriteField: View {
   var height: CGFloat = 36
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: bot.writeURL) {
       HStack {
         Text("Message \(bot.name)…").lineLimit(1)
@@ -414,7 +426,8 @@ struct WriteField: View {
 struct BotsMediumCard: View {
   let bots: [BotCard]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       BotTiles(bots: bots).padding(14)
     }
@@ -424,12 +437,13 @@ struct BotsMediumCard: View {
 struct BotTiles: View {
   let bots: [BotCard]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
-      ForEach(bots.prefix(4)) { bot in
+      ForEach(bots.prefix(4)) { bot in WithPerceptionTracking {
         Link(destination: bot.url) { BotTile(bot: bot) }
-      }
-      ForEach(0..<max(0, 4 - bots.count), id: \.self) { _ in Color.clear }
+      } }
+      ForEach(0..<max(0, 4 - bots.count), id: \.self) { _ in WithPerceptionTracking { Color.clear } }
     }
     .frame(height: 142)
   }
@@ -441,7 +455,8 @@ private struct BotTile: View {
   @Environment(\.inks) private var inks
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let face = faces.face(bot.id)
     BotTileWords(bot: bot)
       .padding(.top, 11)
@@ -467,7 +482,8 @@ private struct BotTileWords: View {
   let bot: BotCard
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 1) {
       Text(verbatim: bot.name).font(.system(size: 14.5, weight: .semibold)).tracking(-0.2).foregroundStyle(inks.ink)
       short.font(.system(size: 12, weight: bot.state == .needsYou ? .medium : .regular))
@@ -490,13 +506,14 @@ private struct BotTileWords: View {
 struct BotsLargeCard: View {
   let bots: [BotCard]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .large) {
       VStack(spacing: 0) {
-        ForEach(bots.prefix(4)) { bot in
+        ForEach(bots.prefix(4)) { bot in WithPerceptionTracking {
           if bot.id != bots.first?.id { Hairline() }
           Link(destination: bot.url) { BotCardRow(bot: bot) }
-        }
+        } }
         Spacer(minLength: 0)
       }
       .padding(16)
@@ -509,7 +526,8 @@ private struct BotCardRow: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       FaceView(key: bot.id, mood: bot.mood, size: 78).padding(.leading, -6)
       VStack(alignment: .leading, spacing: 0) {

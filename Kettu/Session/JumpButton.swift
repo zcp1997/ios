@@ -15,7 +15,8 @@ struct JumpButton: View {
   @State private var beat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       inside
         .allowsHitTesting(false)
@@ -48,26 +49,37 @@ struct JumpButton: View {
     case .newBelow:
       Image(icon: .chevronDown).font(Typography.icon(14))
         .foregroundStyle(Palette.fox)
-        .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : beat) { content, y in
-          content.offset(y: y)
-        } keyframes: { _ in
-          CubicKeyframe(3, duration: 0.14)
-          CubicKeyframe(-1, duration: 0.14)
-          CubicKeyframe(0, duration: 0.14)
-        }
+        .modifier(Nudge(axis: .vertical, steps: [3, -1, 0], pace: 0.14, trigger: reduceMotion ? 0 : beat))
     case .failed:
       Text(verbatim: "!")
         .font(.system(size: 17, weight: .bold))
         .foregroundStyle(Palette.dangerStrong)
-        .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : beat) { content, x in
-          content.offset(x: x)
-        } keyframes: { _ in
-          CubicKeyframe(-3, duration: 0.1)
-          CubicKeyframe(3, duration: 0.1)
-          CubicKeyframe(-2, duration: 0.1)
-          CubicKeyframe(0, duration: 0.1)
-        }
+        .modifier(Nudge(axis: .horizontal, steps: [-3, 3, -2, 0], pace: 0.1, trigger: reduceMotion ? 0 : beat))
     }
+  }
+}
+
+/// Moves what it is on a little way and back each time `trigger` changes.
+private struct Nudge: ViewModifier {
+  let axis: Axis
+  let steps: [CGFloat]
+  let pace: Double
+  let trigger: Int
+  @State private var place: CGFloat = 0
+
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
+    content
+      .offset(x: axis == .horizontal ? place : 0, y: axis == .vertical ? place : 0)
+      .task(id: trigger) {
+        place = 0
+        guard trigger > 0 else { return }
+        for step in steps {
+          withAnimation(.easeInOut(duration: pace)) { place = step }
+          try? await Task.sleep(for: .seconds(pace))
+          if Task.isCancelled { return }
+        }
+      }
   }
 }
 
@@ -88,7 +100,8 @@ struct WaitingBelowChip: View {
   let agentName: String
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 8) {
         WaitDot()

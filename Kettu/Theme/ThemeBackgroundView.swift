@@ -16,13 +16,14 @@ struct ThemeBackgroundLayer: View {
   @Environment(\.kettuProtectedSurface) private var protectedSurface
   @State private var themes = ThemeStore.shared
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = themes.generation
     if !protectedSurface, !reduceTransparency,
       let resolved = activeBackground,
       let image = cachedImage(for: resolved)
     {
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         ZStack {
           imageView(image, fit: resolved.fit, position: resolved.position, size: proxy.size)
             .opacity(resolved.opacity)
@@ -39,7 +40,7 @@ struct ThemeBackgroundLayer: View {
         }
         .frame(width: proxy.size.width, height: proxy.size.height)
         .clipped()
-      }
+      } }
       .allowsHitTesting(false)
       .accessibilityHidden(true)
     }

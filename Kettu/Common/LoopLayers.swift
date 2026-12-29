@@ -17,11 +17,16 @@ class LoopView: UIView {
     isUserInteractionEnabled = false
     isAccessibilityElement = false
     backgroundColor = .clear
-    registerForTraitChanges([
-      UITraitUserInterfaceStyle.self, UITraitDisplayScale.self, KettuThemeGenerationTrait.self,
-      KettuProtectedSurfaceTrait.self,
-    ]) { (self: LoopView, _: UITraitCollection) in self.redraw() }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(themeChanged), name: ThemeStore.drawnAgain, object: nil)
   }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    redraw()
+  }
+
+  @objc private func themeChanged() { redraw() }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

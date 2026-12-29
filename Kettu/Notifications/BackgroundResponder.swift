@@ -1,6 +1,5 @@
 import Foundation
 import KettuKit
-import Synchronization
 import UIKit
 
 /// Executes a host RPC for interactive Live Activity and notification actions without waiting for

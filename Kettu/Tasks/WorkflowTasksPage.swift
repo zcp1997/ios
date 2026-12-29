@@ -9,7 +9,8 @@ struct WorkflowTasksPage: View {
 
   private static let few = 9
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let lines = TaskLine.all(app, on: app.hosts)
     let groups = Dictionary(grouping: lines, by: \.stand)
     let waiting = app.requests.tasks(on: app.hosts)
@@ -52,7 +53,7 @@ struct WorkflowTasksPage: View {
   @ViewBuilder private func section(_ title: LocalizedStringKey, _ lines: [TaskLine]?, tone: Tone? = nil) -> some View {
     if let lines, !lines.isEmpty {
       DeskHeader(Text(title), count: lines.count, tone: tone)
-      DeskCard { ForEach(lines) { TaskListRow(line: $0, naming: app.hosts.count > 1) } }
+      DeskCard { ForEach(lines) { WithPerceptionTracking(content: TaskListRow(line: $0, naming: app.hosts.count > 1) ) } }
     }
   }
 
@@ -62,7 +63,7 @@ struct WorkflowTasksPage: View {
       DeskHeader(Text("Finished"), count: lines.count) {
         if lines.count > shown.count { DeskLink(Text("See all")) { showingAll = true } }
       }
-      DeskCard { ForEach(shown) { TaskListRow(line: $0) } }
+      DeskCard { ForEach(shown) { WithPerceptionTracking(content: TaskListRow(line: $0) ) } }
     }
   }
 

@@ -28,7 +28,8 @@ struct RowLead: View {
   let row: SessionsSnapshot.Row
   var size: CGFloat = 19
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if row.isBot == true, let key = row.faceKey {
       let face = size * 1.42
       FaceView(key: key, mood: row.waits ? .needs : row.endedAt != nil ? .done : .working, size: face)
@@ -48,7 +49,8 @@ struct RowEnd: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       if row.waits {
         WaitMark()
@@ -82,7 +84,8 @@ struct CardSessionRow: View {
   var height: CGFloat = 38
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: row.url) {
       HStack(spacing: 8) {
         RowLead(row: row).frame(width: 20)
@@ -103,7 +106,8 @@ private struct WaitingRow: View {
   let row: SessionsSnapshot.Row
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: row.url) {
       HStack(spacing: 9) {
         RowLead(row: row, size: 20).frame(width: 26)
@@ -133,7 +137,8 @@ struct RequestHead: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       RowLead(row: row)
       Text(verbatim: row.title).font(.system(size: 14, weight: .medium)).tracking(-0.15).foregroundStyle(inks.second)
@@ -155,7 +160,8 @@ struct RequestBox: View {
   var caution = true
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fit = row.commandFit(maxLines: 1, availableWidth: AskedSubject.CardCommandFit.widgetRequestBoxWidth)
     VStack(alignment: .leading, spacing: 0) {
       RequestHead(row: row, count: count)
@@ -190,11 +196,12 @@ struct MarkStack: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = Array(leads.prefix(count > 3 && leads.count > 3 ? 2 : 3))
     let left = count - shown.count
     HStack(spacing: -size * 0.14) {
-      ForEach(shown) { row in
+      ForEach(shown) { row in WithPerceptionTracking {
         disc {
           if row.isBot == true, let key = row.faceKey {
             FaceView(key: key, mood: row.waits ? .needs : .working, size: size * 1.05, badge: false).offset(
@@ -203,7 +210,7 @@ struct MarkStack: View {
             RowLead(row: row, size: (size * 0.58).rounded())
           }
         }
-      }
+      } }
       if left > 0 {
         disc {
           Text(verbatim: "+\(left)").font(.system(size: size * 0.36, weight: .semibold)).foregroundStyle(inks.second)
@@ -231,7 +238,8 @@ struct NeedNumber: View {
   let snapshot: SessionsSnapshot
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 7) {
       if snapshot.needs > 0 {
         HStack(alignment: .bottom, spacing: 7) {
@@ -264,7 +272,8 @@ struct SessionsSmallCard: View {
   let snapshot: SessionsSnapshot
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .small) {
       VStack(alignment: .leading, spacing: 0) {
         if snapshot.needs + snapshot.running == 0 {
@@ -296,7 +305,8 @@ struct SessionsMediumCard: View {
   var answered: Bool?
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       VStack(alignment: .leading, spacing: 0) {
         if let request = snapshot.rows.first(where: \.waits) {
@@ -310,7 +320,7 @@ struct SessionsMediumCard: View {
           .frame(height: 20)
           let rows = Array((snapshot.rows + (snapshot.recent ?? [])).prefix(3))
           VStack(spacing: 0) {
-            ForEach(rows) { CardSessionRow(row: $0) }
+            ForEach(rows) { WithPerceptionTracking(content: CardSessionRow(row: $0) ) }
           }
           .padding(.top, 5)
           if rows.isEmpty {
@@ -376,7 +386,8 @@ struct SessionsLargeCard: View {
   let snapshot: SessionsSnapshot
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .large) {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 8) {
@@ -389,14 +400,14 @@ struct SessionsLargeCard: View {
           RequestBox(row: request, caution: false).padding(.top, 11)
           let others = Array(snapshot.rows.filter { $0.waits && $0.id != request.id }.prefix(4))
           VStack(spacing: 0) {
-            ForEach(others) { WaitingRow(row: $0) }
-            ForEach(rest(after: others.count)) { CardSessionRow(row: $0) }
+            ForEach(others) { WithPerceptionTracking(content: WaitingRow(row: $0) ) }
+            ForEach(rest(after: others.count)) { WithPerceptionTracking(content: CardSessionRow(row: $0) ) }
           }
           .padding(.top, 4)
         } else {
           let rows = Array((snapshot.rows + (snapshot.recent ?? [])).prefix(8))
           VStack(spacing: 0) {
-            ForEach(rows) { CardSessionRow(row: $0) }
+            ForEach(rows) { WithPerceptionTracking(content: CardSessionRow(row: $0) ) }
           }
           .padding(.top, 8)
           if rows.isEmpty {
@@ -433,13 +444,13 @@ struct SessionsLargeCard: View {
         StillDots(size: 12)
         Text("\(snapshot.running) working").cardText(.small)
         Spacer(minLength: 0)
-        ForEach(snapshot.rows.filter { !$0.waits && ($0.planTotal ?? $0.steps?.count ?? 0) > 0 }.prefix(2)) { row in
+        ForEach(snapshot.rows.filter { !$0.waits && ($0.planTotal ?? $0.steps?.count ?? 0) > 0 }.prefix(2)) { row in WithPerceptionTracking {
           HStack(spacing: 5) {
             if row.isTask, let steps = row.steps { StepsRing(states: steps, size: 16) }
             RowEnd(row: row)
           }
           .padding(.leading, 6)
-        }
+        } }
       }
     }
   }
@@ -452,7 +463,8 @@ struct OfflineCard: View {
   let rows: [SessionsSnapshot.Row]
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 8) {
@@ -462,7 +474,7 @@ struct OfflineCard: View {
         }
         .frame(height: 20)
         VStack(spacing: 0) {
-          ForEach(rows.prefix(3)) { CardSessionRow(row: $0) }
+          ForEach(rows.prefix(3)) { WithPerceptionTracking(content: CardSessionRow(row: $0) ) }
         }
         .padding(.top, 5)
         .opacity(0.5)
@@ -479,7 +491,8 @@ struct HiddenCard: View {
   let needs: Int
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 14) {
       Text(needs, format: .number).cardText(.huge)
       VStack(alignment: .leading, spacing: 1) {
@@ -500,7 +513,8 @@ struct EmptyCard: View {
   let title: LocalizedStringKey
   let line: LocalizedStringKey
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       FoxMark(size: 40)
       Spacer(minLength: 0)

@@ -33,8 +33,9 @@ struct StartPage<Content: View, Actions: View>: View {
   @ViewBuilder let content: () -> Content
   @ViewBuilder let actions: () -> Actions
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       ScrollView {
         VStack(spacing: 0) {
           if floating { Spacer(minLength: 0) }
@@ -49,7 +50,7 @@ struct StartPage<Content: View, Actions: View>: View {
         .frame(maxWidth: .infinity, minHeight: floating ? proxy.size.height : nil)
       }
       .scrollBounceBehavior(.basedOnSize)
-    }
+    } }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: 10) { actions() }
         .padding(.horizontal, 20)
@@ -75,7 +76,8 @@ struct StartHead: View {
   let title: Text
   var detail: Text?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       title
         .font(.system(size: 30, weight: .bold))
@@ -99,7 +101,8 @@ struct StartCenterHead<Mark: View>: View {
   var detail: Text?
   @ViewBuilder var mark: Mark
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       mark.accessibilityHidden(true)
       title
@@ -127,7 +130,8 @@ struct StartPoint: View {
   let title: Text
   let detail: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       Bubble { Image(icon: icon).font(.system(size: 16)).foregroundStyle(Palette.ink) }
         .padding(.top, 1)
@@ -149,7 +153,8 @@ struct StartFact: View {
   let name: Text
   let value: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       Image(icon: icon).font(.system(size: 17)).foregroundStyle(.secondary).frame(width: 22)
         .accessibilityHidden(true)
@@ -170,7 +175,8 @@ struct ComputerMark: View {
   /// The state of a paired computer, drawn in place of the plain online dot.
   var signal: HostSignal?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let dot = (size * 0.28).rounded()
     let lit = signal.map { $0 != .offline } ?? online
     Bubble(size: size) {
@@ -197,7 +203,8 @@ struct StartCornerButton: View {
   let label: LocalizedStringKey
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     GlassButton(icon, label: label, action: action)
   }
 }

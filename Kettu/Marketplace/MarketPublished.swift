@@ -90,7 +90,8 @@ struct PublishedSections: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !model.accountLoaded {
       if let error = model.accountError {
         accountReadFailed(error)
@@ -171,15 +172,15 @@ struct PublishedSections: View {
         }
       if !drafts.isEmpty || !reviews.isEmpty {
         Section {
-          ForEach(reviews, id: \.id) { review in
+          ForEach(reviews, id: \.id) { review in WithPerceptionTracking {
             ReviewRow(
               model: model, listing: review.listing, version: review.version,
               icon: published.icons?[review.listing.id] ?? review.listing.icon?.url)
-          }
-          ForEach(drafts) { draft in
+          } }
+          ForEach(drafts) { draft in WithPerceptionTracking {
             NeedRow(
               model: model, draft: draft, listing: listings.first { $0.id == draft.listingId }, sheet: $sheet)
-          }
+          } }
         } header: {
           CountedHeader(title: Text("Needs you"), count: drafts.count + reviews.count)
         }
@@ -282,7 +283,7 @@ struct PublishedSections: View {
       if shown.isEmpty {
         Text("Nothing you published matches “\(model.query)”.").font(.subheadline).foregroundStyle(.secondary)
       }
-      ForEach(shown) { listing in
+      ForEach(shown) { listing in WithPerceptionTracking {
         RowLink {
           MineListingPage(model: model, listingId: listing.id)
         } label: {
@@ -291,7 +292,7 @@ struct PublishedSections: View {
             icon: published.icons?[listing.id] ?? listing.icon?.url)
         }
         .marketRowInsets(tight: true)
-      }
+      } }
     } header: {
       MarketCountHeader(title: Text("Published"), count: listings.count)
     } footer: {
@@ -362,7 +363,8 @@ private struct MineRow: View {
   let refused: Bool
   var icon: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarketRow(
       tile: MarketTile(
         art: .community(kind: listing.kind, slug: listing.slug, name: listing.name, icon: icon), size: .list),
@@ -450,7 +452,8 @@ private struct ReviewRow: View {
   let version: MineVersion
   var icon: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     RowLink {
       MineListingPage(model: model, listingId: listing.id)
     } label: {
@@ -489,7 +492,8 @@ private struct ReviewRow: View {
 private struct ReviewPill: View {
   let held: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if held {
       Pill(Text("In review"), tone: .warn)
     } else {
@@ -510,7 +514,8 @@ private struct NeedRow: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let manifest = draft.manifest
     HStack(alignment: .top, spacing: 12) {
       MarketTile(art: .community(kind: manifest.kind, slug: manifest.slug), size: .list)
@@ -599,7 +604,8 @@ private struct NeedRow: View {
 struct PublishFolderSheet: View {
   let model: MarketplaceModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HostFolderBrowser(
       host: model.host, action: "Check", verb: "Checks",
       note: Text("Kettu checks the folder on \(model.host.displayName). Nothing is uploaded until you confirm."),
@@ -625,7 +631,8 @@ struct PublishCheckSheet: View {
   let draftId: String?
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       PublishCheckPage(model: model, path: path, draftId: draftId) { dismiss() }
         .toolbar {
@@ -667,7 +674,8 @@ private struct PublishCheckPage: View {
     return host.agentName(agentId)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         if let plan {
@@ -748,14 +756,14 @@ private struct PublishCheckPage: View {
       } else {
         Text("Fix these first, then check again:").font(.headline)
       }
-      ForEach(Array(plan.problems.enumerated()), id: \.offset) { _, problem in
+      ForEach(Array(plan.problems.enumerated()), id: \.offset) { _, problem in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 2) {
           if let path = problem.path {
             Text(verbatim: path).font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(.secondary)
           }
           Text(verbatim: problem.message).font(.subheadline)
         }
-      }
+      } }
       Button("Check again") { attempt += 1 }
         .buttonStyle(.primary(.small))
     }
@@ -779,7 +787,8 @@ struct ProfileSheet: View {
     (try? PublishLimits.handle.wholeMatch(in: handle.trimmingCharacters(in: .whitespaces))) != nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "Edit your publisher profile"),
@@ -848,7 +857,8 @@ struct EditListingSheet: View {
     return !value.isEmpty && value.count <= PublishLimits.line && !value.contains("\n")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         Section {
@@ -953,7 +963,8 @@ struct VersionFilesSheet: View {
   @State private var failure: String?
   @Environment(\.dismiss) private var dismiss
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         if let read {
@@ -961,7 +972,7 @@ struct VersionFilesSheet: View {
             Text("This version uploaded no files: it points to its server.").foregroundStyle(.secondary)
           } else {
             Section {
-              ForEach(read.files, id: \.path) { file in
+              ForEach(read.files, id: \.path) { file in WithPerceptionTracking {
                 LabeledContent {
                   Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))
                     .monospacedDigit()
@@ -969,7 +980,7 @@ struct VersionFilesSheet: View {
                   Text(verbatim: file.path).font(Typography.mono(13.5, relativeTo: .footnote)).lineLimit(2)
                     .truncationMode(.middle)
                 }
-              }
+              } }
             } footer: {
               FormFootnoteMark {
                 Text("What this version uploaded, as installs download it.")
@@ -1016,7 +1027,8 @@ struct MineListingPage: View {
 
   private var host: HostModel { model.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let published = model.published
     Group {
       if let listing = published?.mine?.listings.first(where: { $0.id == listingId }), let published {
@@ -1030,9 +1042,9 @@ struct MineListingPage: View {
     }
     .marketSheets(model, $sheet)
     .marketToasts(quiet: sheet != nil)
-    .navigationDestination(isPresented: $preview) {
+    .navigationDestination(isPresented: $preview) { WithPerceptionTracking {
       CommunityItemPage(model: model, listingId: listingId, name: "", preview: true)
-    }
+    } }
     .environment(\.openURL, SessionLinks.action(app, hostId: host.id))
   }
 
@@ -1080,9 +1092,9 @@ struct MineListingPage: View {
         }
       }
       Section {
-        ForEach(listing.versions, id: \.version) { version in
+        ForEach(listing.versions, id: \.version) { version in WithPerceptionTracking {
           versionRow(version, listing: listing, origin: origin)
-        }
+        } }
       } header: {
         CountedHeader(title: Text("Versions"), count: listing.versions.count)
       }
@@ -1102,7 +1114,7 @@ struct MineListingPage: View {
         }
         LabeledContent {
           HStack(spacing: 4) {
-            ForEach(worksWith(listing), id: \.self) { AgentMark($0, size: 15) }
+            ForEach(worksWith(listing), id: \.self) { WithPerceptionTracking(content: AgentMark($0, size: 15) ) }
           }
         } label: {
           Label(listing.kind == "workflow" ? "Steps run by" : "Works with", image: .users)
@@ -1452,14 +1464,14 @@ struct MineListingPage: View {
     return LazyVGrid(
       columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 8
     ) {
-      ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+      ForEach(Array(rows.enumerated()), id: \.offset) { _, row in WithPerceptionTracking {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
           Image(icon: row.1 ? .minusCircle : .check)
             .font(.caption.weight(.bold))
             .foregroundStyle(row.1 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.ok))
           Text(verbatim: row.0).font(.subheadline).lineLimit(2)
         }
-      }
+      } }
     }
     .padding(.vertical, 4)
   }
@@ -1503,12 +1515,13 @@ private struct InstallsChart: View {
     Date(timeIntervalSince1970: Double(Self.utcDay(.now) - (Self.length - 1 - index)) * Self.dayLength)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let days = Self.days(listing)
     let top = max(days.max() ?? 0, 1)
     VStack(spacing: 6) {
       Chart {
-        ForEach(Array(days.enumerated()), id: \.offset) { index, count in
+        ForEach(Array(days.enumerated()), id: \.offset) { index, count in WithPerceptionTracking {
           // An empty day is a 2-point track; a day with installs reaches 3/4 of the plot at the most.
           BarMark(
             x: .value("Day", index),
@@ -1522,8 +1535,8 @@ private struct InstallsChart: View {
               : Palette.series[0].opacity(selected == nil || selected == index ? 1 : 0.4)
           )
           .cornerRadius(2)
-        }
-        ForEach(releases, id: \.index) { mark in
+        } }
+        ForEach(releases, id: \.index) { mark in WithPerceptionTracking {
           RuleMark(x: .value("Day", mark.index), yStart: .value("From", 0), yEnd: .value("To", 1.15))
             .foregroundStyle(Palette.lineStrong)
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
@@ -1531,7 +1544,7 @@ private struct InstallsChart: View {
               Text(verbatim: mark.version).font(Typography.mono(10.5, relativeTo: .caption2))
                 .foregroundStyle(Palette.ink3)
             }
-        }
+        } }
       }
       .chartXScale(domain: -0.5...(Double(Self.length) - 0.5))
       .chartYScale(domain: 0...1.3)

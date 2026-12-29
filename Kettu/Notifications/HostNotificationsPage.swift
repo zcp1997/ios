@@ -8,7 +8,8 @@ struct HostNotificationsPage: View {
   let host: HostModel
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let notifications = NotificationsModel.shared
     let state = notifications.states[host.id]
     let screenless = notifications.screenless.contains(host.id)
@@ -16,12 +17,12 @@ struct HostNotificationsPage: View {
     Form {
       if let state {
         Section {
-          ForEach(NotificationKind.offered(state.choices)) { kind in
+          ForEach(NotificationKind.offered(state.choices)) { kind in WithPerceptionTracking {
             Toggle(isOn: binding(kind, state)) {
               TwoLineLabel(title: Text(kind.title), note: kind.note(host), icon: kind.icon)
             }
             .disabled(!editable)
-          }
+          } }
         } footer: {
           FormFootnoteMark {
             if !state.signedIn {
@@ -56,7 +57,7 @@ struct HostNotificationsPage: View {
         }
         if !state.choices.muted.isEmpty {
           Section {
-            ForEach(state.choices.muted, id: \.self) { sessionId in
+            ForEach(state.choices.muted, id: \.self) { sessionId in WithPerceptionTracking {
               MutedRow(host: host, sessionId: sessionId)
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                   if editable {
@@ -68,7 +69,7 @@ struct HostNotificationsPage: View {
                     .tint(Palette.control)
                   }
                 }
-            }
+            } }
           } header: {
             Text("Muted sessions")
           } footer: {
@@ -127,7 +128,8 @@ private struct MutedRow: View {
   let host: HostModel
   let sessionId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = host.summaries[sessionId]
     HStack(spacing: 0) {
       Label {

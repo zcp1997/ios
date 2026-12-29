@@ -12,7 +12,8 @@ struct RailSlot<Mark: View>: View {
   /// How wide the column is.
   static var width: CGFloat { 54 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     mark
       .frame(width: 42, height: 42)
       .background {
@@ -50,8 +51,9 @@ struct ComputerRail<Slots: View>: View {
   let start: String?
   @ViewBuilder let slots: Slots
 
-  var body: some View {
-    ScrollViewReader { reader in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ScrollViewReader { reader in WithPerceptionTracking {
       ScrollView {
         VStack(spacing: 3) { slots }
           .padding(.top, 16)
@@ -60,7 +62,7 @@ struct ComputerRail<Slots: View>: View {
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize)
       .onAppear { if let start { reader.scrollTo(start) } }
-    }
+    } }
     .frame(width: RailSlot<EmptyView>.width)
   }
 }
@@ -99,7 +101,8 @@ struct ComputerSlot: View {
   var count = 0
   let look: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: look) {
       RailSlot(looked: looked, using: using) {
         HostIcon(info, size: 22, relativeTo: .callout).foregroundStyle(Palette.ink)
@@ -138,7 +141,8 @@ struct ComputerTitle: View {
   let name: String
   var color: Color?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if let color { Circle().fill(color).frame(width: 7, height: 7) }
       Text(verbatim: name).font(Typography.scaled(15, .semibold, relativeTo: .subheadline))
@@ -153,7 +157,8 @@ struct ComputerGroupHead: View {
   let name: String
   var color: Color?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       HostIcon(info, size: 13, relativeTo: .caption)
       if let color { Circle().fill(color).frame(width: 6, height: 6) }
@@ -174,7 +179,8 @@ struct DrawerHeadIcon: View {
 
   init(_ icon: ImageResource) { self.icon = icon }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon).font(Typography.icon(19)).foregroundStyle(Palette.ink2)
       .frame(width: 42, height: 44)
       .contentShape(Rectangle())

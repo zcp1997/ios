@@ -76,7 +76,8 @@ struct MentionList: View {
   var pickResource: (SessionResource) -> Void = { _ in }
   var pickPlugin: (PluginMentionGroup, PluginMentionItem) -> Void = { _, _ in }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let sessions = model?.sessionsToMention(query) ?? []
     let bots = model?.botsToMention(query) ?? []
     let hasMatches =
@@ -96,7 +97,7 @@ struct MentionList: View {
           .padding(12)
         }
         if !sessions.isEmpty { heading(Text("Sessions")) }
-        ForEach(sessions) { summary in
+        ForEach(sessions) { summary in WithPerceptionTracking {
           Button {
             write(String(SessionMentionDraft.token(summary.id).dropFirst()))
           } label: {
@@ -116,9 +117,9 @@ struct MentionList: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(MenuCardRowStyle())
-        }
+        } }
         if !bots.isEmpty { heading(Text("Bots")) }
-        ForEach(bots) { bot in
+        ForEach(bots) { bot in WithPerceptionTracking {
           Button {
             write(bot.handle)
           } label: {
@@ -139,8 +140,8 @@ struct MentionList: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(MenuCardRowStyle())
-        }
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        } }
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           if index == 0, row.used { heading(Text("Used in this session")) }
           if !row.used, index == 0 || rows[index - 1].used { heading(Text("Files")) }
           Button {
@@ -171,9 +172,9 @@ struct MentionList: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(MenuCardRowStyle())
-        }
+        } }
         if !browserTabs.isEmpty { heading(Text("Browser tabs")) }
-        ForEach(browserTabs) { tab in
+        ForEach(browserTabs) { tab in WithPerceptionTracking {
           Button {
             pickBrowserTab(tab)
           } label: {
@@ -201,9 +202,9 @@ struct MentionList: View {
           .buttonStyle(MenuCardRowStyle())
           .accessibilityElement(children: .combine)
           .accessibilityLabel(browserTabLabel(tab))
-        }
+        } }
         if !resources.isEmpty { heading(Text("In this session")) }
-        ForEach(resources) { resource in
+        ForEach(resources) { resource in WithPerceptionTracking {
           Button {
             pickResource(resource)
           } label: {
@@ -229,7 +230,7 @@ struct MentionList: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(MenuCardRowStyle())
-        }
+        } }
         PluginMentionSection(groups: plugins, pick: pickPlugin)
       }
       .padding(6)
@@ -420,7 +421,8 @@ struct HistoryHeader: View {
   let newer: () -> Void
   let close: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Image(icon: .history).font(Typography.icon(14))
       Text("History \(Text(verbatim: "\(index)/\(count)").monospacedDigit())")

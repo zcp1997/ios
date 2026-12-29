@@ -71,7 +71,8 @@ struct ProjectPage: View {
     return rows
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if activePath != nil && project == nil {
         ContentUnavailableView("This project is gone", image: .folderSearch)
@@ -103,12 +104,12 @@ struct ProjectPage: View {
           Text("Needs you").foregroundStyle(Palette.att), .needsYou, asking, bots.filter(\.waits),
           searching: !trimmed.isEmpty)
         section(Text("Running"), .running, running, bots.filter { !$0.waits }, searching: !trimmed.isEmpty)
-        ForEach(rest) { group in
+        ForEach(rest) { group in WithPerceptionTracking {
           if let title = title(group.kind, titled: rest.count < 2 && asking.isEmpty && running.isEmpty) {
             SectionTitle(text: title, count: nil) { EmptyView() }
           }
-          ForEach(group.rows) { listed($0, searching: !trimmed.isEmpty) }
-        }
+          ForEach(group.rows) { WithPerceptionTracking(content: listed($0, searching: !trimmed.isEmpty) ) }
+        } }
         if archived > 0 && trimmed.isEmpty { archivedRow(archived) }
         if shown.isEmpty && bots.isEmpty { empty(trimmed) }
       }
@@ -128,13 +129,13 @@ struct ProjectPage: View {
         .accessibilityHidden(true)
     }
     .toolbar { toolbar }
-    .navigationDestination(item: $pushed) { page in destination(page) }
-    .sheet(isPresented: $importing) {
+    .navigationDestination(item: $pushed) { page in WithPerceptionTracking { destination(page) } }
+    .sheet(isPresented: $importing) { WithPerceptionTracking {
       if let project { ImportSessionsSheet(host: host, project: project).popHost() }
-    }
-    .sheet(isPresented: $editingProject) {
+    } }
+    .sheet(isPresented: $editingProject) { WithPerceptionTracking {
       if let project { EditProjectSheet(host: host, project: project) { app.goBack() }.popHost() }
-    }
+    } }
     .removeProjectConfirmation($askingRemove, host: host, project: project) { target in
       remove(target)
     }
@@ -279,25 +280,25 @@ struct ProjectPage: View {
   ) -> some View {
     if !nodes.isEmpty || !bots.isEmpty {
       SectionTitle(text: title, count: nodes.count + bots.count) { EmptyView() }
-      ForEach(nodes) { row($0, part, searching: searching) }
-      ForEach(bots) { summary in
+      ForEach(nodes) { WithPerceptionTracking(content: row($0, part, searching: searching) ) }
+      ForEach(bots) { summary in WithPerceptionTracking {
         ProjectSessionRow(host: host, summary: summary, part: part, line: runs.line(host, summary), request: nil)
           .equatable()
-      }
+      } }
     }
   }
 
   /// A session or a task, or a Bot's work sessions, which open under its row.
   @ViewBuilder private func listed(_ item: HomeRow, searching: Bool = false) -> some View {
     if item.botId == nil {
-      ForEach(item.nodes) { row($0, .rest, searching: searching) }
+      ForEach(item.nodes) { WithPerceptionTracking(content: row($0, .rest, searching: searching) ) }
     } else {
       let open = app.folds.isOpen(key: item.id, defaultOpen: false)
       ProjectBotWorkRow(host: host, row: item, open: open) {
         withAnimation(.snappy(duration: 0.22)) { app.folds.set(key: item.id, open: !open) }
       }
       if open {
-        ForEach(item.nodes) { row($0, .rest, underBot: true, searching: searching) }
+        ForEach(item.nodes) { WithPerceptionTracking(content: row($0, .rest, underBot: true, searching: searching) ) }
       }
     }
   }
@@ -355,7 +356,7 @@ struct ProjectPage: View {
 
     if expanded {
       let metrics = SessionTreeMetrics.projectPage(underBot: underBot)
-      ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+      ForEach(Array(children.enumerated()), id: \.element.id) { index, child in WithPerceptionTracking {
         HomeChildRow(
           node: node,
           child: child,
@@ -363,7 +364,7 @@ struct ProjectPage: View {
           metrics: metrics,
           run: child.session.flatMap { runs.line(host, $0) }
         )
-      }
+      } }
     }
   }
 
@@ -680,7 +681,8 @@ private struct ProjectNewSessionBar: View {
   let enabled: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 10) {
         Image(icon: .newSession).font(Typography.icon(19)).foregroundStyle(Palette.ink2)
@@ -718,10 +720,11 @@ private struct ProjectWorktreesPage: View {
   let host: HostModel
   let worktrees: [String: [SessionWorktree]]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
-        ForEach(worktrees.keys.sorted(), id: \.self) { path in
+        ForEach(worktrees.keys.sorted(), id: \.self) { path in WithPerceptionTracking {
           if let group = worktrees[path], let tree = group.first {
             HStack(spacing: 12) {
               Image(icon: .gitFork).font(Typography.icon(19)).foregroundStyle(Palette.iconInk).frame(width: 30)
@@ -739,7 +742,7 @@ private struct ProjectWorktreesPage: View {
               .foregroundStyle(Palette.ink2)
             }
           }
-        }
+        } }
       } footer: {
         FormFootnoteMark {
           Text("Made by Kettu for its sessions.")

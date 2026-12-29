@@ -39,7 +39,8 @@ struct ProjectDrawer: View {
   /// What the rows' left edge keeps from the column, or from the screen without one.
   private var inset: CGFloat { several ? 13 : 20 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) {
       if several {
         rail
@@ -63,7 +64,7 @@ struct ProjectDrawer: View {
 
   private var rail: some View {
     ComputerRail(start: selectedHost) {
-      ForEach(hosts) { host in
+      ForEach(hosts) { host in WithPerceptionTracking {
         ComputerSlot(
           info: host.info, name: host.displayName, color: colors[host.id], looked: !searching && host.id == viewed?.id,
           using: host.id == selectedHost, away: host.state.isConnected ? nil : host.pickerConnection(),
@@ -76,7 +77,7 @@ struct ProjectDrawer: View {
         }
         .followsLoad(host)
         .id(host.id)
-      }
+      } }
     }
   }
 
@@ -105,7 +106,7 @@ struct ProjectDrawer: View {
       .padding(20)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
-      ScrollViewReader { reader in
+      ScrollViewReader { reader in WithPerceptionTracking {
         ScrollView {
           LazyVStack(spacing: 0) { rows(projects, on: host) }
             .padding(.bottom, 6)
@@ -115,7 +116,7 @@ struct ProjectDrawer: View {
         .onAppear {
           if host.id == selectedHost, let selectedPath { reader.scrollTo(Placed.ID(host: host.id, path: selectedPath)) }
         }
-      }
+      } }
       // Each computer's list starts at its top.
       .id(host.id)
     }
@@ -146,10 +147,10 @@ struct ProjectDrawer: View {
         if let live = host.load.shownLive {
           LoadWords(load: live.load)
         } else {
-          TimelineView(.periodic(from: .now, by: 30)) { context in
+          TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
             Text(verbatim: host.pickerConnection(at: context.date))
               .foregroundStyle(host.needsKettuUpdate ? Palette.warning : Palette.ink3)
-          }
+          } }
           .font(Typography.scaled(12, relativeTo: .caption))
         }
       }
@@ -255,13 +256,13 @@ struct ProjectDrawer: View {
           Text("No projects match").font(Typography.facts).foregroundStyle(Palette.ink3)
             .frame(maxWidth: .infinity).padding(.vertical, 24)
         }
-        ForEach(groups, id: \.host.id) { group in
+        ForEach(groups, id: \.host.id) { group in WithPerceptionTracking {
           if several {
             ComputerGroupHead(info: group.host.info, name: group.host.displayName, color: colors[group.host.id])
               .padding(.horizontal, inset)
           }
           rows(group.projects, on: group.host)
-        }
+        } }
       }
       .padding(.bottom, 6)
     }
@@ -292,7 +293,7 @@ struct ProjectDrawer: View {
 
   private func rows(_ projects: [Project], on host: HostModel) -> some View {
     let names = Dictionary(grouping: recent(host), by: \.name)
-    return ForEach(projects.map { Placed(host: host.id, project: $0) }) { placed in
+    return ForEach(projects.map { Placed(host: host.id, project: $0) }) { placed in WithPerceptionTracking {
       let project = placed.project
       row(
         Text(verbatim: project.name),
@@ -303,7 +304,7 @@ struct ProjectDrawer: View {
       } action: {
         pick(host, project.path)
       }
-    }
+    } }
   }
 
   private func row<Mark: View>(
@@ -350,7 +351,8 @@ private struct Placed: Identifiable {
 private struct LoadWords: View {
   let load: HostLoad
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     // One under the other at the largest text sizes.
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 12) { stats }

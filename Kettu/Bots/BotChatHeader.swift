@@ -5,7 +5,7 @@ import UIKit
 /// Whether the header over a Bot's chat is drawn in: once a finger moves the thread up, until one
 /// moves it down again, and while the user types. A class of its own, so a flip redraws the header
 /// and not the thread under it.
-@MainActor @Observable
+@MainActor @Perceptible
 final class BotHeaderState {
   private(set) var tight = false
   /// How much lower the header ends when it is not drawn in.
@@ -17,14 +17,14 @@ final class BotHeaderState {
   /// The middle of the bar's buttons on the screen, which the header is level with once drawn in.
   private(set) var barMiddle: CGFloat?
   /// The clear button in the bar, whose place says where the bar's buttons are.
-  @ObservationIgnored fileprivate weak var barButton: UIView?
+  @PerceptionIgnored fileprivate weak var barButton: UIView?
   /// How wide the picture and the name are next to each other.
   var rowWidth: CGFloat = 0
-  @ObservationIgnored private var movedUp = false
-  @ObservationIgnored private var atTop = false
-  @ObservationIgnored private var typing = false
+  @PerceptionIgnored private var movedUp = false
+  @PerceptionIgnored private var atTop = false
+  @PerceptionIgnored private var typing = false
   /// Where the finger last turned around, from where it went down.
-  @ObservationIgnored private var turn: CGFloat = 0
+  @PerceptionIgnored private var turn: CGFloat = 0
 
   /// How far a finger goes one way before the header follows it.
   private static let travel: CGFloat = 16
@@ -95,7 +95,8 @@ private struct UnderBotHeader: ViewModifier {
   @Environment(\.botHeader) private var header
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let tight = header?.tight ?? false
     let lift = tight ? header?.lift ?? 0 : 0
     content
@@ -142,7 +143,8 @@ struct BotChatHeader: View {
     return min(max(bar - Self.screenTop, 15), max(barHeight - 15, 22))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let tight = state.tight
     Color.clear
       .allowsHitTesting(false)
@@ -268,7 +270,8 @@ private struct BotPictureMove: ViewModifier, Animatable {
     set { drawnIn = newValue }
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .scaleEffect(1 + (scale - 1) * BotHeadPath.ease(drawnIn / 0.7), anchor: .top)
       .offset(x: aside * BotHeadPath.aside(drawnIn), y: top * drawnIn)
@@ -288,7 +291,8 @@ private struct BotNameMove: ViewModifier, Animatable {
     set { drawnIn = newValue }
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .scaleEffect(1 + (scale - 1) * BotHeadPath.aside(drawnIn))
       .offset(x: aside * BotHeadPath.aside(drawnIn), y: from + (to - from) * drawnIn)
@@ -310,7 +314,8 @@ struct BotStateText: View {
   let line: BotStateLine
   var size: CGFloat = 13.5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if line.working { DotMatrix(phase: .chase, size: 12, tint: Palette.fox) }
       Text(verbatim: line.text)
@@ -328,7 +333,8 @@ struct BotStateText: View {
 struct BotNavTitleView: View {
   let context: BotChatHeaderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let head = context.head
     Button(action: context.onOpenAbout) {
       Color.clear.frame(width: head.tight ? max(120, head.rowWidth) : 120, height: 44).contentShape(Rectangle())
@@ -362,7 +368,8 @@ private struct BarButtonSpot: UIViewRepresentable {
 struct BotNavTrailingActions: ToolbarContent {
   let context: BotChatHeaderContext
 
-  var body: some ToolbarContent {
+  var body: some ToolbarContent { WithPerceptionTracking { tracked } }
+  @ToolbarContentBuilder private var tracked: some ToolbarContent {
     if context.bot.external?.provider.abilities.conversations != false {
       ToolbarItem(placement: .topBarTrailing) { BotChatsButton(context: context) }
     }
@@ -372,7 +379,8 @@ struct BotNavTrailingActions: ToolbarContent {
 private struct BotChatsButton: View {
   let context: BotChatHeaderContext
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: context.chats) {
       Image(icon: .chat)
         .overlay(alignment: .topTrailing) {

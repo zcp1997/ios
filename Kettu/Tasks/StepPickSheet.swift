@@ -43,7 +43,8 @@ struct StepPickSheet<Footer: View>: View {
     case model(agentId: String, model: String?)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: title ?? Text("Who does \(step)"))
       (title == nil ? subtitle : Text("Who does \(step)"))
@@ -72,7 +73,7 @@ struct StepPickSheet<Footer: View>: View {
               .background(Palette.violetTint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
           }
         }
-        ForEach(agents, id: \.id) { agent in group(agent) }
+        ForEach(agents, id: \.id) { agent in WithPerceptionTracking { group(agent) } }
         if agents.isEmpty {
           Text("No Claude Code or Codex agent on \(host.displayName) can do steps.")
             .font(.system(size: 13))
@@ -150,10 +151,10 @@ struct StepPickSheet<Footer: View>: View {
     if own.models.isEmpty {
       modelRow(agent, value: nil, name: host.agentName(agent.id))
     } else {
-      ForEach(own.models) { model in
+      ForEach(own.models) { model in WithPerceptionTracking {
         let origin = listed.origins[model.id].flatMap { own.several || !$0.upstream.isEmpty ? $0.words : nil }
         modelRow(agent, value: model.id, name: model.fullName, origin: origin)
-      }
+      } }
     }
   }
 
@@ -306,7 +307,8 @@ struct PinEveryTaskRow: View {
 
   private var library: WorkflowLibrary { WorkflowLibrary.of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if library.entry(workflowId) != nil {
         Button(action: open) {

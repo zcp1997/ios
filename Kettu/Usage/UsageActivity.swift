@@ -9,7 +9,8 @@ struct UsageActivityCard: View {
 
   private var activity: UsageBoard.Activity { board.activity }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     UsageCard(title: Text("Activity")) {
       if let picked, activity.days.indices.contains(picked) {
         UsageRead(
@@ -19,9 +20,9 @@ struct UsageActivityCard: View {
       } else {
         HStack(spacing: 3) {
           Text("Less").padding(.trailing, 3)
-          ForEach(0..<5, id: \.self) { level in
+          ForEach(0..<5, id: \.self) { level in WithPerceptionTracking {
             RoundedRectangle(cornerRadius: 3).fill(Palette.usageHeat(level, inside: true)).frame(width: 11, height: 11)
-          }
+          } }
           Text(LocalizedStringResource("Activity scale: More", defaultValue: "More")).padding(.leading, 3)
         }
         .font(Typography.scaled(12, relativeTo: .caption)).foregroundStyle(Palette.ink3).lineLimit(1)
@@ -114,11 +115,11 @@ struct UsageActivityCard: View {
     let symbols = board.calendar.calendar.shortStandaloneWeekdaySymbols
     let first = board.calendar.firstWeekday
     return VStack(alignment: .leading, spacing: 0) {
-      ForEach([0, 2, 4], id: \.self) { row in
+      ForEach([0, 2, 4], id: \.self) { row in WithPerceptionTracking {
         Text(verbatim: symbols[(first + row) % 7]).lineLimit(1).minimumScaleFactor(0.6)
           .frame(width: 26, height: pitch, alignment: .leading)
           .padding(.bottom, pitch)
-      }
+      } }
     }
     .font(.system(size: 11)).foregroundStyle(Palette.ink3)
     .padding(.top, head)
@@ -202,7 +203,8 @@ struct UsageHoursCard: View {
   @State private var picked: Int?
   @State private var width: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     UsageCard(title: Text("Time of day")) {
       if let picked {
         UsageRead(name: span(picked, 1), value: UsageWords.value(hours.values[picked], board.kind))
@@ -238,10 +240,10 @@ struct UsageHoursCard: View {
           }
         }
       HStack(spacing: 0) {
-        ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
+        ForEach([0, 6, 12, 18, 24], id: \.self) { hour in WithPerceptionTracking {
           if hour > 0 { Spacer(minLength: 0) }
           Text(verbatim: hour == 24 ? Self.endOfDay : UsageFormat.axisHour(hour))
-        }
+        } }
       }
       .font(Typography.scaled(11, relativeTo: .caption2)).foregroundStyle(Palette.ink3).monospacedDigit()
       .lineLimit(1).minimumScaleFactor(0.6)

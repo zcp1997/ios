@@ -48,7 +48,8 @@ struct HarnessLogPage: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let harness { content(harness) }
     }
@@ -194,10 +195,10 @@ struct HarnessLogPage: View {
     let lines = task.lines
     return LazyVStack(alignment: .leading, spacing: 6) {
       if let command = task.command { Text(verbatim: "$ \(command)").foregroundStyle(.primary) }
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
         Text(verbatim: line).foregroundStyle(
           Self.isError(line) ? AnyShapeStyle(Palette.danger) : AnyShapeStyle(.secondary))
-      }
+      } }
       if lines.isEmpty && !task.running {
         Text("It stopped before printing anything.").font(Typography.facts).foregroundStyle(Palette.ink3)
       }

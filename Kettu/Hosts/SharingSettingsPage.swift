@@ -11,7 +11,8 @@ struct SharingSettingsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if admin.details?.sharing == false {
         ContentUnavailableView {
@@ -94,9 +95,9 @@ struct SharingSettingsPage: View {
       if status.published.isEmpty {
         Text("Nothing is published yet.").foregroundStyle(.secondary)
       } else {
-        ForEach(status.published) { page in
+        ForEach(status.published) { page in WithPerceptionTracking {
           PublishedPageRow(host: host, page: page, artifact: artifacts[page.id], status: status)
-        }
+        } }
       }
     } header: {
       CountedHeader(title: Text("Published"), count: status.published.count)
@@ -127,7 +128,8 @@ private struct PublishedPageRow: View {
     return owner && !page.otherAccount
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       Image(icon: artifact?.kind.symbol ?? .copy)
         .font(Typography.icon(17))
@@ -250,7 +252,8 @@ private struct CloudflareSection: View {
   )!
   private static let dashboardURL = URL(string: "https://dash.cloudflare.com/")!
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if let account {
         LabeledContent {
@@ -279,7 +282,7 @@ private struct CloudflareSection: View {
           }
         if let accounts {
           Picker(selection: $chosen) {
-            ForEach(accounts) { choice in
+            ForEach(accounts) { choice in WithPerceptionTracking {
               VStack(alignment: .leading) {
                 Text(verbatim: choice.name)
                 Text(
@@ -287,7 +290,7 @@ private struct CloudflareSection: View {
                     ?? String(localized: "No workers.dev subdomain"))
               }
               .tag(Optional(choice.id))
-            }
+            } }
           } label: {
             Text("Account")
           }

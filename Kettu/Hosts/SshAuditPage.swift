@@ -9,7 +9,8 @@ struct HostSshAuditPage: View {
     _model = State(initialValue: SshServersModel(host: host))
   }
 
-  var body: some View { SshAuditPage(model: model) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { SshAuditPage(model: model) }
 }
 
 /// What agents and Bots did on the servers, by day, kept for 30 days on the computer.
@@ -39,7 +40,8 @@ struct SshAuditPage: View {
     _records = State(initialValue: model.records.isEmpty ? nil : model.records)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let list = (records ?? []).filter { record in chosen.map(record.servers.contains) ?? true }
     Form {
       Section {
@@ -55,19 +57,19 @@ struct SshAuditPage: View {
           ) {}
         }
       } else {
-        ForEach(Self.days(list), id: \.day) { day in
+        ForEach(Self.days(list), id: \.day) { day in WithPerceptionTracking {
           Section {
-            ForEach(day.records) { record in
+            ForEach(day.records) { record in WithPerceptionTracking {
               SetAction {
                 shown = record
               } row: {
                 SshAuditRow.row(record, host: host)
               }
-            }
+            } }
           } header: {
             SetHead(title(day.day), count: day.records.count)
           }
-        }
+        } }
       }
     }
     .formPage(Text("Audit log"), subtitle: Text("SSH · \(host.displayName)"))
@@ -90,7 +92,7 @@ struct SshAuditPage: View {
       await load()
     }
     .drawer(item: $shown) { SshAuditDrawer(record: $0, host: host) }
-    .sheet(item: $file) { ActivityShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
+    .sheet(item: $file) { WithPerceptionTracking(content: ActivityShareSheet(url: $0.url).presentationDetents([.medium, .large]) ) }
     .failureAlert($failure)
   }
 
@@ -98,7 +100,7 @@ struct SshAuditPage: View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
         chip(Text("All servers"), nil)
-        ForEach(model.servers) { chip(Text(verbatim: $0.title), $0.alias) }
+        ForEach(model.servers) { WithPerceptionTracking(content: chip(Text(verbatim: $0.title), $0.alias) ) }
       }
       .padding(.horizontal, 16)
     }
@@ -224,7 +226,8 @@ private struct SshAuditDrawer: View {
   let host: HostModel
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text(verbatim: record.action.label)) {
         GlassButton(.copy, label: "Copy") { UIPasteboard.general.string = SshAuditRow.what(record) }
@@ -254,11 +257,11 @@ private struct SshAuditDrawer: View {
             SetRow(Text("Allowed on"), value: Text(verbatim: device))
           }
           let codes = (record.exitCodes ?? [:]).sorted { $0.key < $1.key }
-          ForEach(codes, id: \.key) { name, code in
+          ForEach(codes, id: \.key) { name, code in WithPerceptionTracking {
             SetRow(
               codes.count > 1 ? Text("Exit on \(name)") : Text("Exit"),
               value: code.map { Text(verbatim: String($0)) } ?? Text("Cut off"))
-          }
+          } }
         }
         .padding(.top, 14)
         if host.summaries[record.sessionId] != nil {
@@ -278,7 +281,8 @@ private struct SessionLinkButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button("Open the session") {
       putAway()
       app.open(.session(SessionRef(hostId: host.id, sessionId: sessionId)))

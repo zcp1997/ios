@@ -173,7 +173,8 @@ struct LiveCard: View {
   /// The Bot whose session it is.
   private var bot: (key: String, face: BotFace)? { shown.shown.sessionId.flatMap { faces.index.face(forSession: $0) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       switch shown.effectiveKind {
       case .requests: request
@@ -490,7 +491,8 @@ extension View {
 
 private struct LiveNote: ViewModifier {
   @Environment(\.inks) private var inks
-  func body(content: Content) -> some View { content.font(.system(size: 13)).foregroundStyle(inks.third) }
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View { content.font(.system(size: 13)).foregroundStyle(inks.third) }
 }
 
 private struct CodeLine: View {
@@ -500,7 +502,8 @@ private struct CodeLine: View {
   var fitsWhole: Bool = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: text)
       .font(.system(size: AskedSubject.CardCommandFit.fontSize, design: isCode ? .monospaced : .default))
       .tracking(isCode ? AskedSubject.CardCommandFit.tracking : 0)
@@ -519,7 +522,8 @@ private struct LiveHead<End: View>: View {
   @ViewBuilder var end: End
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       if let agentId { AgentIcon(agentId: agentId, size: 18) } else { FoxMark(size: 20) }
       Text(verbatim: title ?? "Kettu").font(.system(size: 14, weight: .medium)).lineLimit(1)
@@ -539,7 +543,8 @@ private struct LiveWho<Lead: View, End: View>: View {
   @ViewBuilder var lead: Lead
   @ViewBuilder var end: End
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       lead
       VStack(alignment: .leading, spacing: 1) {
@@ -560,7 +565,8 @@ private struct BotDoneLinks: View {
   let bot: String
   var height: CGFloat = 38
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       if let url = shown.url {
         Link(destination: url) {
@@ -583,7 +589,8 @@ struct LiveClock: View {
   let since: Date?
   var size: CGFloat = 14
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let since {
       Text(timerInterval: since...since.addingTimeInterval(8 * 3600), countsDown: false)
         .font(.system(size: size, weight: .medium)).monospacedDigit().multilineTextAlignment(.trailing)
@@ -603,7 +610,8 @@ private struct PlanLine: View {
   var isNote = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       let words = line.map { Text(verbatim: $0) } ?? Text("Working")
       if isNote { words.liveNote().lineLimit(1) } else { words.liveTitle().lineLimit(1) }
@@ -613,10 +621,10 @@ private struct PlanLine: View {
     .padding(.top, isNote ? 1 : 7)
     if let done, let total, total <= 20 {
       HStack(spacing: 4) {
-        ForEach(0..<total, id: \.self) { index in
+        ForEach(0..<total, id: \.self) { index in WithPerceptionTracking {
           Capsule()
             .fill(index < done ? inks.unread : index == done ? inks.unread.opacity(0.55) : Color.white.opacity(0.18))
-        }
+        } }
       }
       .frame(height: 5)
       .padding(.top, 10)
@@ -630,7 +638,8 @@ private struct CardLineCounts: View {
   let removed: Int?
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if let added { Text(verbatim: "+\(added)").foregroundStyle(inks.added) }
       if let removed { Text(verbatim: "−\(removed)").foregroundStyle(inks.removed) }
@@ -649,7 +658,8 @@ extension LiveAnswers {
     /// The island has room for one row of answers, or two low ones.
     var inIsland = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       let facts = shown.shown.facts
       if let answer = shown.shown.answer {
         if let quick = facts.quickOptions, quick.target == .question, quick.questionCount == 1, !quick.multiSelect,
@@ -720,7 +730,8 @@ struct IslandWho: View {
   var opened = false
   @Environment(\.faces) private var faces
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if shown.effectiveKind == .limit {
       ShareRing(share: 1, color: Palette.limitBad, size: size, width: 2.6)
     } else if !opened && (shown.shown.count ?? 1) > 1 || shown.manyRunning != nil || shown.isHidden
@@ -744,7 +755,8 @@ struct IslandHow: View {
   var counts = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch shown.effectiveKind {
       case .requests:
@@ -831,7 +843,8 @@ extension LiveTime {
 struct IslandWidth<Content: View>: View {
   @ViewBuilder let content: (_ isNarrow: Bool) -> Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if #available(iOS 27.0, *) { Reader(content: content) } else { Self.fitted(content(false)) }
   }
 
@@ -840,7 +853,8 @@ struct IslandWidth<Content: View>: View {
     let content: (Bool) -> Content
     @Environment(\.isDynamicIslandLimitedInWidth) private var isNarrow
 
-    var body: some View { IslandWidth.fitted(content(isNarrow)) }
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View { IslandWidth.fitted(content(isNarrow)) }
   }
 
   private static func fitted(_ choices: Content) -> some View {
@@ -874,7 +888,8 @@ private struct IslandClock: View {
   let since: Date
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     IslandWidth { isNarrow in
       if !isNarrow { LiveClock(since: since).foregroundStyle(inks.hot) }
       StillDots(size: 14)
@@ -901,7 +916,8 @@ struct IslandCount<Mark: View>: View {
     self.mark = mark()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     IslandWidth { isNarrow in
       if !isNarrow || text.count == 1 {
         HStack(spacing: 5) {
@@ -929,7 +945,8 @@ struct IslandMinimal: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if shown.effectiveKind == .requests {
       if let count = shown.shown.count, count > 1 {
         Text(count, format: .number).font(.system(size: 14, weight: .semibold)).foregroundStyle(inks.hot)
@@ -963,7 +980,8 @@ struct IslandCorner: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       if trailing {
         switch shown.effectiveKind {
@@ -1022,7 +1040,8 @@ enum LiveNames {
 private struct IslandPlace: View {
   let shown: LiveShown
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let facts = shown.shown.facts
     let folder = facts.projectName.map { FolderName(name: $0, repo: facts.projectIsRepo) }
     let computer = shown.shown.hostName.map { ComputerName(name: $0, platform: shown.platform) }
@@ -1043,7 +1062,8 @@ struct IslandBody: View {
   @Environment(\.faces) private var faces
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let facts = shown.shown.facts
     VStack(alignment: .leading, spacing: 0) {
       switch shown.effectiveKind {
@@ -1152,9 +1172,10 @@ struct BackgroundDots: View {
   var size: CGFloat = 15
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: size * 0.14) {
-      ForEach(0..<3, id: \.self) { _ in Circle().frame(width: size * 0.24, height: size * 0.24) }
+      ForEach(0..<3, id: \.self) { _ in WithPerceptionTracking { Circle().frame(width: size * 0.24, height: size * 0.24) } }
     }
     .frame(width: size, height: size)
     .foregroundStyle(inks.second)
@@ -1170,7 +1191,8 @@ struct FollowCard: View {
   let state: FollowState
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       switch what.subject {
       case .bot(let hostId, let botId): bot(BotCard.key(hostId: hostId, botId: botId))
@@ -1290,9 +1312,10 @@ private struct FollowLines: View {
   let lines: [FollowState.Line]
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
-      ForEach(lines) { line in
+      ForEach(lines) { line in WithPerceptionTracking {
         HStack(spacing: 9) {
           Group {
             if let key = line.faceKey {
@@ -1324,7 +1347,7 @@ private struct FollowLines: View {
           .foregroundStyle(inks.second)
         }
         .frame(height: 30)
-      }
+      } }
     }
   }
 }
@@ -1334,7 +1357,8 @@ struct FollowWho: View {
   let state: FollowState
   var size: CGFloat = 22
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch what.subject {
     case .bot(let hostId, let botId):
       IslandFace(key: BotCard.key(hostId: hostId, botId: botId), mood: state.mood, size: size * 1.5)
@@ -1356,7 +1380,8 @@ struct FollowHow: View {
   var isSession = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch state.phase {
       case .needsYou:
@@ -1398,7 +1423,8 @@ struct FollowMinimal: View {
   let what: FollowAttributes
   let state: FollowState
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if case .bot = what.subject {
       FollowWho(what: what, state: state)
     } else if state.phase == .working {
@@ -1422,7 +1448,8 @@ struct FollowIslandBody: View {
   let state: FollowState
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       switch what.subject {
       case .session, .task:

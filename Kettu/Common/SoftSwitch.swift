@@ -24,7 +24,8 @@ struct SoftSwitch: View {
   private var x: CGFloat { dragX.map { min(max($0, 0), travel) } ?? (on ? travel : 0) }
   private var progress: Double { travel > 0 ? x / travel : 0 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let track = RoundedRectangle(cornerRadius: small ? 7.5 : 9, style: .continuous)
     let knob = RoundedRectangle(cornerRadius: pressed ? (small ? 7.5 : 9) : (small ? 5.5 : 7), style: .continuous)
     track

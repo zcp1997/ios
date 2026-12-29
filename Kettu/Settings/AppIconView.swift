@@ -111,7 +111,8 @@ struct AppIconView: View {
   @State private var choice = AppIconChoice.current
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         grid(AppIconChoice.classicCases)
@@ -144,7 +145,7 @@ struct AppIconView: View {
 
   private func grid(_ items: [AppIconChoice], columns: Int = 3) -> some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 20) {
-      ForEach(items) { cell($0) }
+      ForEach(items) { WithPerceptionTracking(content: cell($0) ) }
     }
     .formRowInsets(EdgeInsets(top: 22, leading: 12, bottom: 18, trailing: 12))
   }

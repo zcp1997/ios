@@ -13,7 +13,8 @@ struct AddedHostView: View {
   @Environment(AppModel.self) private var app
   @State private var asking = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       AddedHostPage(host: host, onboarding: onboarding) {
         if onboarding == nil && !app.localMode && NotificationsModel.shared.authorization == .notDetermined {
@@ -22,9 +23,9 @@ struct AddedHostView: View {
           done()
         }
       }
-      .navigationDestination(isPresented: $asking) {
+      .navigationDestination(isPresented: $asking) { WithPerceptionTracking {
         NotificationsAskView(host: host, done: done)
-      }
+      } }
     }
     .task { await NotificationsModel.shared.refreshAuthorization() }
   }
@@ -46,7 +47,8 @@ private struct AddedHostPage: View {
     _name = State(initialValue: host.deviceName ?? "")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let onboarding { step(onboarding) } else { page }
     }
@@ -64,7 +66,7 @@ private struct AddedHostPage: View {
 
   /// The onboarding's step: the fox looking up at the computer, and this device's name on it.
   private func step(_ way: OnboardingWay) -> some View {
-    GeometryReader { proxy in
+    GeometryReader { proxy in WithPerceptionTracking {
       // While the name is edited the stage gives way, so the field stays above the keyboard, whose
       // height the bottom inset then holds.
       let full = onboardingStageHeight(330, in: proxy)
@@ -120,7 +122,7 @@ private struct AddedHostPage: View {
       }
       .ignoresSafeArea(.container)
       .animation(.easeInOut(duration: 0.3), value: editing)
-    }
+    } }
   }
 
   private var nameField: some View {
@@ -233,7 +235,8 @@ private struct NotificationsAskView: View {
   let done: () -> Void
   @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     StartPage {
       VStack(alignment: .leading, spacing: 0) {
         StartHead(
@@ -308,7 +311,8 @@ struct DeviceNameView: View {
     return cleaned != host.deviceName && !saving
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField("Name", text: $name)

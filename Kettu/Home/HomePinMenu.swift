@@ -10,7 +10,8 @@ struct PinSystemMenuItem: View {
   var disabled = false
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch PinMenuModel.build(target.menuInput(showsComputerLevel: app.showsComputerLevel)).style {
     case .plain(.pin(let scope)):
       Button {
@@ -102,18 +103,19 @@ struct PinPlaceDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let model = PinMenuModel.build(target.menuInput(showsComputerLevel: app.showsComputerLevel))
     VStack(spacing: 0) {
       DrawerBar(title: Text("Pin"))
       VStack(spacing: 10) {
         VStack(spacing: 0) {
-          ForEach(Array(model.choices.enumerated()), id: \.element.id) { index, choice in
+          ForEach(Array(model.choices.enumerated()), id: \.element.id) { index, choice in WithPerceptionTracking {
             if index > 0 {
               Palette.line.frame(height: 0.5).padding(.horizontal, 16)
             }
             choiceRow(choice)
-          }
+          } }
           if model.canUnpin {
             Palette.line.frame(height: 1).padding(.vertical, 2)
             Button {

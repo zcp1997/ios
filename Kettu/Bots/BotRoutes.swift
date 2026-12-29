@@ -420,7 +420,8 @@ enum BotV2Labels {
 struct BotWebhookAuthModePill: View {
   let mode: BotWebhookAuthMode
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let style = BotV2Labels.webhookAuthModeColor(mode)
     Text(verbatim: BotV2Labels.webhookAuthModeShort(mode))
       .font(Typography.scaled(10.5, .semibold, relativeTo: .caption2))
@@ -437,7 +438,8 @@ struct BotGrantLevelPill: View {
   let level: BotGrantLevel
   var compact: Bool = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let style = BotV2Labels.grantLevelColor(level)
     Text(verbatim: compact ? BotV2Labels.grantLevelShort(level) : BotV2Labels.grantLevelTitle(level))
       .font(Typography.scaled(compact ? 10.5 : 11.5, .semibold, relativeTo: .caption2))
@@ -453,7 +455,8 @@ struct BotGrantLevelPill: View {
 struct BotSshLevelPill: View {
   let level: BotSshGrantLevel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let style = BotV2Labels.sshLevelColor(level)
     Text(verbatim: BotV2Labels.sshLevelTitle(level))
       .font(Typography.scaled(11, .semibold, relativeTo: .caption2))

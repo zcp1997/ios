@@ -161,7 +161,8 @@ struct SurfacesPage: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if !terminalList.isEmpty || !deviceList.isEmpty || !browserTabList.isEmpty || devices.opening[sessionId] != nil
         || canAdd
@@ -174,7 +175,7 @@ struct SurfacesPage: View {
     .allowsHitTesting(!adding)
     .overlay(alignment: .topTrailing) {
       if adding {
-        GeometryReader { geometry in
+        GeometryReader { geometry in WithPerceptionTracking {
           let maxHeight = FloatingMenuLayout.maxHeightBelow(
             containerHeight: geometry.size.height,
             topOffset: 42
@@ -192,7 +193,7 @@ struct SurfacesPage: View {
               .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        }
+        } }
       }
     }
     .onDisappear { adding = false }
@@ -337,17 +338,17 @@ struct SurfacesPage: View {
 
   private var tabRow: some View {
     HStack(spacing: 4) {
-      ScrollViewReader { proxy in
+      ScrollViewReader { proxy in WithPerceptionTracking {
         ScrollView(.horizontal) {
           HStack(spacing: 4) {
             if let terminals {
-              ForEach(terminalList) { info in
+              ForEach(terminalList) { info in WithPerceptionTracking {
                 terminalTab(info, terminals).id(SessionSurface.terminal(info.id))
-              }
+              } }
             }
-            ForEach(deviceList) { device in
+            ForEach(deviceList) { device in WithPerceptionTracking {
               deviceTab(device).id(SessionSurface.device(device.id))
-            }
+            } }
             if let opening = devices.opening[sessionId], !deviceList.contains(where: { $0.id == opening }) {
               SurfaceTab(
                 icon: .phone, name: devices.devices.first { $0.id == opening }?.name ?? "", state: .on, busy: true)
@@ -362,7 +363,7 @@ struct SurfacesPage: View {
         .onChange(of: shown, initial: true) { _, surface in
           if let surface { withAnimation { proxy.scrollTo(surface) } }
         }
-      }
+      } }
       if terminals?.creating == true {
         ProgressView().controlSize(.small).frame(width: 32, height: 32).accessibilityLabel("Starting…")
           .padding(.trailing, 12)
@@ -563,7 +564,7 @@ struct SurfacesPage: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
         }
-        ForEach(others) { device in
+        ForEach(others) { device in WithPerceptionTracking {
           Button {
             closeAdd()
             choose(.device(device.id))
@@ -589,7 +590,7 @@ struct SurfacesPage: View {
           }
           .buttonStyle(MenuCardRowStyle())
           .disabled(device.state == .unavailable)
-        }
+        } }
       }
     }
   }
@@ -897,7 +898,7 @@ struct SurfacesPage: View {
       device.operatedBy?.agentName
       ?? host.agentName(
         device.operatedBy?.sessionId.flatMap { host.summaries[$0]?.agentId } ?? agentId)
-    return GeometryReader { geo in
+    return GeometryReader { geo in WithPerceptionTracking {
       ZStack {
         DeviceStage(
           host: host, model: devices, device: device, sessionId: sessionId, agentName: driverAgent,
@@ -928,7 +929,7 @@ struct SurfacesPage: View {
           .transition(.scale(scale: 0.92).combined(with: .opacity))
         }
       }
-    }
+    } }
     .onChange(of: device.operatedBy?.user) { _, isUser in
       if isUser == false {
         devices.stream?.clearPendingInputs()
@@ -1004,10 +1005,10 @@ struct SurfacesPage: View {
           .background(Circle().fill(Palette.dangerStrong.opacity(0.18)).padding(-4))
           .padding(.horizontal, 4)
       },
-      title: TimelineView(.periodic(from: .now, by: 1)) { context in
+      title: TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
         let elapsed = Duration.seconds(max(0, context.date.timeIntervalSince(recordingSince ?? context.date)))
         Text("Recording · \(Text(elapsed.formatted(.time(pattern: .minuteSecond))).monospacedDigit())")
-      }
+      } }
     ) {
       DangerStop(height: 36) { stopRecording() }
     }
@@ -1157,7 +1158,8 @@ struct SurfaceTab: View {
   var favicon: UIImage?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     HStack(spacing: 6) {
       if busy {
@@ -1230,7 +1232,8 @@ struct OperatorBar<Lead: View, Title: View, Actions: View>: View {
   var note: Text?
   @ViewBuilder var actions: Actions
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       lead
       VStack(alignment: .leading, spacing: 1) {
@@ -1281,16 +1284,17 @@ private struct BrowserTabsSurface: View {
   let reference: (SessionBrowserTab) -> Void
   let copyLink: (String) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         VStack(spacing: 0) {
-          ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+          ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in WithPerceptionTracking {
             if index > 0 {
               Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 48)
             }
             tabRow(tab)
-          }
+          } }
         }
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
@@ -1436,7 +1440,8 @@ private struct SurfaceAlertsModifier: ViewModifier {
     )
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .alert("Terminal turned off", isPresented: $turnedOff) {
         Button("OK") { dismiss() }

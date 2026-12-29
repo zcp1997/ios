@@ -17,7 +17,8 @@ struct AttachmentTray: View {
     attachments.items.contains { $0.mention == nil || $0.failure != nil } || !attachments.overflows.isEmpty
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       // A row that fits does not scroll, so a tap beside its tiles reaches the box behind it.
       ViewThatFits(in: .horizontal) {
@@ -44,12 +45,12 @@ struct AttachmentTray: View {
           .foregroundStyle(Palette.ink3)
           .fixedSize(horizontal: false, vertical: true)
       }
-      ForEach(failureNotes, id: \.id) { note in
+      ForEach(failureNotes, id: \.id) { note in WithPerceptionTracking {
         Text(note.text)
           .font(.footnote)
           .foregroundStyle(Palette.danger)
           .fixedSize(horizontal: false, vertical: true)
-      }
+      } }
       if attachments.overflows.count == 1, let name = attachments.overflows.first {
         Text(
           "“\(name)” wasn't added. \(String(localized: "You can attach up to \(AttachmentLimits.count) attachments per message."))"
@@ -92,7 +93,7 @@ struct AttachmentTray: View {
 
   private var tiles: some View {
     HStack(spacing: 10) {
-      ForEach(attachments.items.filter { $0.mention == nil }) { attachment in
+      ForEach(attachments.items.filter { $0.mention == nil }) { attachment in WithPerceptionTracking {
         if attachment.pasted != nil {
           PopButton(items: { menu(attachment) }) {
             AttachmentTile(attachment: attachment) { attachments.remove(attachment.id) }
@@ -105,7 +106,7 @@ struct AttachmentTray: View {
         } else {
           AttachmentTile(attachment: attachment) { attachments.remove(attachment.id) }
         }
-      }
+      } }
     }
     // Room for each tile's remove button.
     .padding(.top, 8)
@@ -134,7 +135,8 @@ private struct AttachmentPicture: View {
   let attachment: DraftAttachment
   @State private var image: UIImage?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerHead(title: Text(verbatim: attachment.name))
       if let image = image ?? attachment.thumb {
@@ -153,7 +155,8 @@ private struct AttachmentPicture: View {
 private struct TileTap: ViewModifier {
   let open: (() -> Void)?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if let open {
       content.contentShape(Rectangle()).onTapGesture(perform: open)
         .accessibilityAddTraits(.isButton)
@@ -170,7 +173,8 @@ private struct AttachmentTile: View {
   var open: (() -> Void)?
   let remove: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topTrailing) {
       content
         .frame(width: 64, height: 64)
@@ -297,7 +301,8 @@ private struct AttachmentPickers: ViewModifier {
   @Binding var choosingFiles: Bool
   @State private var photos: [PhotosPickerItem] = []
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .photosPicker(
         isPresented: $choosingPhotos, selection: $photos, maxSelectionCount: max(1, attachments?.room ?? 1),
@@ -345,9 +350,9 @@ private struct AttachmentPickers: ViewModifier {
         guard case .success(let urls) = result, let attachments else { return }
         for url in urls.prefix(attachments.room) { attachments.attachFile(url) }
       }
-      .fullScreenCover(isPresented: $takingPhoto) {
+      .fullScreenCover(isPresented: $takingPhoto) { WithPerceptionTracking {
         CameraPicker { data in attachments?.attachImage { data } }.ignoresSafeArea()
-      }
+      } }
   }
 }
 

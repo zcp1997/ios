@@ -44,7 +44,8 @@ struct NewRoutinePage: View {
       && schedule.problem(now: Date.now.timeIntervalSince1970 * 1000) == nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField("Name (optional)", text: $name)

@@ -43,7 +43,8 @@ struct GenUiHtmlView: View {
     _measuredHeight = State(initialValue: min(Self.maxHeight, max(Self.minHeight, start)))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     GenUiWebViewRepresentable(
       entryId: entryId,
       html: html,

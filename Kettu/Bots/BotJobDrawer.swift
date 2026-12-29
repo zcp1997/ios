@@ -40,7 +40,8 @@ struct BotJobDrawer: View {
     return (target, target.projects.first { $0.path == project } ?? first)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let targets = targets
     let place = place(in: targets)
     VStack(spacing: 0) {
@@ -257,7 +258,8 @@ struct BotJobDrawer: View {
     let host: HostModel
     @State private var adding = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       Button {
         adding = true
       } label: {

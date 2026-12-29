@@ -117,7 +117,8 @@ struct DangerCapsuleButton: View {
   let title: LocalizedStringKey
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(title, action: action)
       .buttonStyle(.danger(.small))
       .fixedSize()
@@ -140,7 +141,8 @@ struct HarnessesPage: View {
 
   private static let short = 4
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let harnesses = host.harnessStatuses
     let installed = harnesses.filter(\.isInstalledHarness)
       .sorted { ($0.availableUpdate == nil ? 1 : 0) < ($1.availableUpdate == nil ? 1 : 0) }
@@ -154,7 +156,7 @@ struct HarnessesPage: View {
       }
       if !installed.isEmpty {
         Section {
-          ForEach(installed) { row($0) }
+          ForEach(installed) { WithPerceptionTracking(content: row($0) ) }
         } header: {
           SetHead(Text("Installed"), count: installed.count)
         } footer: {
@@ -163,11 +165,11 @@ struct HarnessesPage: View {
       }
       if !missing.isEmpty {
         Section {
-          ForEach(shown) { harness in
+          ForEach(shown) { harness in WithPerceptionTracking {
             SetLink(.manage(host.id, .harness(harness.id)), chevron: !HarnessRow.offersInstall(harness)) {
               HarnessRow.row(host: host, agent: harness) { installing = harness }
             }
-          }
+          } }
           if shown.count < missing.count {
             Button {
               withAnimation(.snappy) { all = true }
@@ -424,7 +426,8 @@ struct HarnessInstallSection: View {
   let busy: Bool
   let install: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let methods = agent.installMethods ?? []
     Section {
       if agent.task != nil || agent.installsPackage {
@@ -446,7 +449,7 @@ struct HarnessInstallSection: View {
         // What it needs first, such as Node.js, in the host's words.
         SetRow(Text(verbatim: detail), lead: .icon(.alertCircle)) {}
       }
-      ForEach(methods, id: \.id) { method in
+      ForEach(methods, id: \.id) { method in WithPerceptionTracking {
         SetRow(
           Text(HarnessText.method(method.id)), note: Text(verbatim: method.command), lead: .icon(.command),
           noteLines: nil
@@ -460,7 +463,7 @@ struct HarnessInstallSection: View {
           .buttonStyle(.plain)
           .accessibilityLabel("Copy command")
         }
-      }
+      } }
       if let url = agent.installUrl.flatMap(URL.init(string:)) {
         OutLink(title: Text("Installation guide"), icon: .book, url: url)
       }
@@ -496,7 +499,8 @@ struct HarnessPage: View {
 
   private var harness: AgentStatus? { host.agents.first { $0.id == harnessId } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let harness {
         page(harness)
@@ -549,14 +553,14 @@ struct HarnessPage: View {
       }
       if !used.isEmpty {
         Section {
-          ForEach(used) { agent in
+          ForEach(used) { agent in WithPerceptionTracking {
             SetLink(.manage(host.id, .agent(agent.id))) {
               SetRow(
                 Text(verbatim: agent.name), note: account(agent),
                 lead: .view(AgentMark(agent.id, size: 21).agentDot(host.agentColor(agent), size: 8)),
                 value: agent.isOff ? Text("Off") : nil)
             }
-          }
+          } }
         } header: {
           Text("Used by")
         }
@@ -781,7 +785,8 @@ private struct HarnessUninstallDrawer: View {
 
   private var name: String { harness.harnessName ?? harness.name }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Uninstall \(name)?"))
       SetNote(
@@ -832,7 +837,8 @@ private struct HarnessUninstallDrawer: View {
 
 /// A small spinner for a list row, which otherwise stays blank once the row comes back from reuse.
 struct RowSpinner: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ProgressView().controlSize(.small).id(UUID())
   }
 }

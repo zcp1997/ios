@@ -20,7 +20,8 @@ struct AppearanceView: View {
 
   private var targetHost: HostModel? { themes.targetHost(in: app) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let broken = themes.brokenActiveTheme {
         brokenThemeSection(broken)
@@ -160,11 +161,11 @@ struct AppearanceView: View {
 
   private var strip: some View {
     Section {
-      ScrollViewReader { proxy in
+      ScrollViewReader { proxy in WithPerceptionTracking {
         ScrollView(.horizontal) {
           HStack(alignment: .top, spacing: 10) {
             card(nil)
-            ForEach(themes.installed) { card($0) }
+            ForEach(themes.installed) { WithPerceptionTracking(content: card($0) ) }
             more
           }
           .padding(.horizontal, 16)
@@ -172,7 +173,7 @@ struct AppearanceView: View {
         }
         .scrollIndicators(.hidden)
         .onAppear { proxy.scrollTo(themes.activeInstalledTheme?.id ?? KettuThemeConstants.builtinId, anchor: .center) }
-      }
+      } }
       .padding(.horizontal, -16)
       .formBareRow()
     }
@@ -323,7 +324,8 @@ private struct ThemeStripCard: View {
   var accent: Color?
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     VStack(spacing: 9) {
       VStack(alignment: .leading, spacing: 0) {
@@ -367,7 +369,8 @@ private struct ThemeAdjustDrawer: View {
 
   private var values: [String: KettuThemeOptionValue] { themes.resolvedOptionValues(for: installed) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let values = values
     VStack(spacing: 0) {
       DrawerBar(title: Text("Adjust \(installed.theme.name)")) {
@@ -379,7 +382,7 @@ private struct ThemeAdjustDrawer: View {
       ScrollView {
         VStack(spacing: 0) {
           SetFieldCard {
-            ForEach(installed.theme.mobileVisibleOptions) { option in row(option, values) }
+            ForEach(installed.theme.mobileVisibleOptions) { option in WithPerceptionTracking { row(option, values) } }
           }
           if installed.theme.hasDesktopOnlyOptions {
             SetNote(Text("A few more options work on a computer only."))
@@ -460,7 +463,7 @@ private struct ThemeAdjustDrawer: View {
     HStack(spacing: 8) {
       words(choice.label).font(Typography.body).foregroundStyle(Palette.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
-      ForEach(choice.choices) { item in
+      ForEach(choice.choices) { item in WithPerceptionTracking {
         let on = item.value == picked
         Button {
           set(.string(item.value), choice.id)
@@ -475,7 +478,7 @@ private struct ThemeAdjustDrawer: View {
         .buttonStyle(.plain)
         .accessibilityLabel(words(item.label))
         .accessibilityAddTraits(on ? .isSelected : [])
-      }
+      } }
     }
   }
 
@@ -503,7 +506,8 @@ nonisolated struct LowerRightHalf: Shape {
 struct PhonePreview: View {
   let colors: ThemePreviewColors
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .bottom) {
       colors.bg
       VStack(alignment: .leading, spacing: 0) {
@@ -511,26 +515,26 @@ struct PhonePreview: View {
           Circle().fill(colors.ink.opacity(0.8)).frame(width: 11, height: 11)
           Capsule().fill(colors.subtle).frame(width: 34, height: 11)
         }
-        GeometryReader { geo in
+        GeometryReader { geo in WithPerceptionTracking {
           RoundedRectangle(cornerRadius: 3).fill(colors.ink).frame(width: geo.size.width * 0.62, height: 6)
-        }
+        } }
         .frame(height: 6)
         .padding(.top, 10)
         .padding(.bottom, 1)
-        ForEach(0..<3, id: \.self) { index in
+        ForEach(0..<3, id: \.self) { index in WithPerceptionTracking {
           HStack(spacing: 5) {
             Circle().fill(index == 0 ? colors.accent : colors.subtle).frame(width: 10, height: 10)
-            GeometryReader { geo in
+            GeometryReader { geo in WithPerceptionTracking {
               VStack(alignment: .leading, spacing: 4) {
                 Capsule().fill(colors.line).frame(height: 4)
                 Capsule().fill(colors.subtle).frame(height: 3)
               }
               .frame(width: index == 2 ? geo.size.width * 0.6 : geo.size.width, alignment: .leading)
-            }
+            } }
             .frame(height: 11)
           }
           .padding(.top, 8)
-        }
+        } }
         Spacer(minLength: 0)
       }
       .padding(.vertical, 11)

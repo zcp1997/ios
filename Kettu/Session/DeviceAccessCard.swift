@@ -11,7 +11,8 @@ struct DeviceAccessCard: View {
   @State private var answered = 0
   @Environment(\.answersInDock) private var answersInDock
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 7) {
         RequestHeading(
@@ -63,7 +64,8 @@ struct DeviceAccessLine: View {
   let model: SessionModel
   @State private var revoking = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       mark: mark, answer: title, subject: entry.deviceName, device: model.otherDevice(entry.device)
     ) {

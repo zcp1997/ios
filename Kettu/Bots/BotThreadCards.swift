@@ -17,7 +17,8 @@ struct BotJobRow: View {
   private var live: BotRequest? { host.botRequest(requestId) }
   private var status: BotRequestStatus { live?.status ?? written }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       BotRowTile(raised: true) { AgentMark(agentId, size: 16) }
       VStack(alignment: .leading, spacing: 1) {
@@ -71,7 +72,8 @@ struct BotJobsCard<Rows: View>: View {
   var edge: Color?
   @ViewBuilder let rows: Rows
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
@@ -160,7 +162,8 @@ struct BotDispatchCard: View {
   }
   private var isBusy: Bool { busyAction != nil }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotJobsCard(
       title: Text("Handed out \(1)"),
       edge: status == .waitingUser ? Palette.attRing : status == .failed ? Palette.dangerBorder : nil
@@ -307,7 +310,8 @@ struct BotHandoffRow: View {
   let model: SessionModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       app.open(BotRef(hostId: model.host.id, botId: entry.botId))
     } label: {
@@ -399,7 +403,8 @@ struct BotChangeCard: View {
   @Environment(\.answersInDock) private var answersInDock
   @State private var busy: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 10) {
         BotAvatarView(avatar: entry.bot.avatar, size: 32, fallbackName: entry.bot.name)
@@ -426,7 +431,7 @@ struct BotChangeCard: View {
       if let grants = entry.bot.grants, !grants.isEmpty {
         let widerSet = Set(entry.proposer?.widerGrantIndices ?? [])
         VStack(alignment: .leading, spacing: 4) {
-          ForEach(Array(grants.enumerated()), id: \.offset) { idx, grant in
+          ForEach(Array(grants.enumerated()), id: \.offset) { idx, grant in WithPerceptionTracking {
             HStack(spacing: 6) {
               Text(verbatim: grant.displayName)
                 .font(Typography.scaled(12.5, .medium, relativeTo: .caption))
@@ -450,7 +455,7 @@ struct BotChangeCard: View {
                 BotGrantLevelPill(level: lvl, compact: true)
               }
             }
-          }
+          } }
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
@@ -541,7 +546,8 @@ struct BotChangeDock: View {
   let entry: BotChangeEntry
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DockFacts {
       DockFact(label: Text("Bot")) {
         Text(verbatim: "\(entry.bot.name) (@\(entry.bot.handle))").fontWeight(.medium)
@@ -596,7 +602,8 @@ struct BotChangeLine: View {
   let entry: BotChangeEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       Image(icon: mark.icon)
         .font(Typography.icon(14))

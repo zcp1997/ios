@@ -6,7 +6,8 @@ import SwiftUI
 struct LanguageView: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         row(.system)

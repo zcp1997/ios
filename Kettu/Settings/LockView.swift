@@ -32,7 +32,8 @@ struct LockView: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         SetSwitch(Text(AppLock.requireToOpenTitle), lead: .icon(AppLock.biometryIcon), on: openKettuBinding)
@@ -46,7 +47,7 @@ struct LockView: View {
 
       if openKettu {
         Section {
-          ForEach(AppLock.delays, id: \.self) { seconds in
+          ForEach(AppLock.delays, id: \.self) { seconds in WithPerceptionTracking {
             let on = delay == seconds
             SetAction(chevron: false) {
               delay = seconds
@@ -58,7 +59,7 @@ struct LockView: View {
               }
             }
             .accessibilityAddTraits(on ? .isSelected : [])
-          }
+          } }
         } header: {
           Text("Lock after")
         } footer: {

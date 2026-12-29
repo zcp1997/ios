@@ -41,7 +41,8 @@ struct BotSourceBadge: View {
   var compact: Bool = false
   var maxWidth: CGFloat? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let text = resolvedText
     let style = resolvedStyle(for: text)
     BotBadgeMaxWidthLayout(maxWidth: maxWidth ?? (compact ? 160 : 200)) {
@@ -119,7 +120,8 @@ struct BotMiniTag: View {
     self.text = Text(verbatim: string)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotBadgeMaxWidthLayout(maxWidth: 180) {
       text
         .font(Typography.scaled(10, .semibold, relativeTo: .caption2))
@@ -140,7 +142,8 @@ struct BotPluginIconTile: View {
   var size: CGFloat = 34
   var cornerRadius: CGFloat = 9
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if BotChannelBrand(key: channel.channelKey) == nil, let image = PluginIcon.image(from: channel.pluginIcon) {
       let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
       Image(uiImage: image)
@@ -165,7 +168,8 @@ struct BotOriginBadge: View {
   var sourceLabel: String? = nil
   var compact: Bool = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     BotBadgeMaxWidthLayout(maxWidth: compact ? 110 : 180) {
       HStack(spacing: compact ? 3 : 4) {
         if let bot {

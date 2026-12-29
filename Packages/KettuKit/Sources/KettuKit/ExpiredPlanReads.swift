@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 
 /// Which accounts to read again because a window's reset has passed since it was last read. Each
 /// reset is asked once, as on the desktop: a computer that still answers with the old figures is not
@@ -142,9 +142,9 @@ public struct PlanLimitReadTracker: Sendable {
 /// sees `.reading`, `.failed`, and completion updates even when a refresh outlives the view that
 /// started it.
 @MainActor
-@Observable
+@Perceptible
 public final class PlanLimitReadStore {
-  @ObservationIgnored private var tracker: PlanLimitReadTracker
+  @PerceptionIgnored private var tracker: PlanLimitReadTracker
   public private(set) var states: [String: PlanLimitReadTracker.State] = [:]
 
   public init(autoCooldown: Double = 15) {

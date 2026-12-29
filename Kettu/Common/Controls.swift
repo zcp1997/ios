@@ -180,7 +180,8 @@ struct GlassButton<Label: View>: View {
   let action: () -> Void
   @ViewBuilder var label: Label
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let button = Button(action: action) {
       label
         .font(.system(size: 17, weight: .medium))
@@ -215,7 +216,8 @@ struct AccountAvatar: View {
   var url: URL?
   var size: CGFloat = 36
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     initial
       .overlay {
         if let url {
@@ -259,7 +261,8 @@ struct SendButton: View {
   var ready = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       SendFace(face: mode == .stop ? .stop : ready ? .send : .idle)
     }
@@ -280,7 +283,8 @@ struct SendFace: View {
   var compactHitArea = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Circle().fill(ground)
       Group {
@@ -318,7 +322,8 @@ struct SendFace: View {
 
 /// The composer's + button (`.cbtn`): the icon alone, in the composer's muted ink.
 struct PlusLabel: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: .plus)
       .font(Typography.icon(20))
       .foregroundStyle(Palette.threadMuted)

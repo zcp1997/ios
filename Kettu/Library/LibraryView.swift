@@ -16,7 +16,8 @@ struct LibraryView: View {
   @State private var artifacts = ArtifactsModel()
   @State private var open: MarketOpen?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = hosts
     let connected = hosts.filter { $0.state.isConnected }
     ScrollView {
@@ -137,7 +138,8 @@ private struct LibraryArtifacts: View {
 
   private static let few = 8
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let all = entries
     DeskHeader(Text("Artifacts"), count: all.isEmpty ? nil : all.count) {
       if !all.isEmpty { DeskLink(Text("See all")) { app.open(.artifacts) } }
@@ -146,7 +148,7 @@ private struct LibraryArtifacts: View {
     if !all.isEmpty {
       ScrollView(.horizontal) {
         LazyHStack(spacing: 12) {
-          ForEach(all.prefix(Self.few)) { entry in
+          ForEach(all.prefix(Self.few)) { entry in WithPerceptionTracking {
             Button {
               app.open(.artifact(hostId: entry.host.id, id: entry.artifact.id, sheet: nil))
             } label: {
@@ -158,7 +160,7 @@ private struct LibraryArtifacts: View {
             }
             .buttonStyle(CardPressStyle())
             .opacity(entry.host.isOffline ? 0.55 : 1)
-          }
+          } }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 2)
@@ -216,7 +218,8 @@ private struct LibraryTasks: View {
   let project: String?
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let all = TaskLine.all(app, on: hosts, project: project)
     let live = TaskStand.allCases.filter { $0 != .finished }.flatMap { stand in all.filter { $0.stand == stand } }
     // With nothing under way, the last ones that finished.
@@ -230,7 +233,7 @@ private struct LibraryTasks: View {
           text: Text("Work carried through steps, from a plan to a pull request."), action: Text("Start one"),
           start: { app.startNewSession() })
       } else {
-        ForEach(shown) { TaskListRow(line: $0) }
+        ForEach(shown) { WithPerceptionTracking(content: TaskListRow(line: $0) ) }
       }
     }
   }
@@ -276,7 +279,8 @@ private struct LibraryRoutines: View {
     return 1
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let list = all
     let shown = Array(list.prefix(3))
     let only = hosts.count == 1 && app.hosts.count > 1 ? hosts[0].id : nil
@@ -299,7 +303,7 @@ private struct LibraryRoutines: View {
           )
         }
       } else {
-        ForEach(shown) { entry in
+        ForEach(shown) { entry in WithPerceptionTracking {
           let row = subtitle(for: entry)
           Button {
             app.open(.routine(hostId: entry.host.id, routineId: entry.routine.id))
@@ -317,7 +321,7 @@ private struct LibraryRoutines: View {
               await store.loadRuns(entry.host, entry.routine.id)
             }
           }
-        }
+        } }
       }
     }
   }
@@ -369,7 +373,8 @@ private struct LibraryMarket: View {
   @Binding var open: MarketOpen?
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let fleet = MarketFleet(hosts)
     let needs = fleet.needs
     let updates = fleet.updates
@@ -379,7 +384,7 @@ private struct LibraryMarket: View {
       DeskLink(Text("Browse")) { app.open(.marketplace(hostId: only, tab: .all)) }
     }
     DeskCard {
-      ForEach(needs.prefix(3)) { need in
+      ForEach(needs.prefix(3)) { need in WithPerceptionTracking {
         DeskRow(
           Text(verbatim: need.title),
           note: Text(
@@ -395,7 +400,7 @@ private struct LibraryMarket: View {
         }
         .onTapGesture { need.open(app) }
         .accessibilityAction(named: Text("Open")) { need.open(app) }
-      }
+      } }
       if !updates.isEmpty {
         DeskRow(
           updates.count == 1 ? Text("1 update") : Text("\(updates.count) updates"), icon: .download,

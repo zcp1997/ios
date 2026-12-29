@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import os
 
 /// What this device keeps of its sign-in: the refresh token, and the account as last read so the

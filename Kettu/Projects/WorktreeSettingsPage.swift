@@ -24,7 +24,8 @@ struct WorktreeSettingsPage: View {
   private var allowed: Bool { host.terminalAllowed }
   private var disabled: Bool { loaded == nil || !allowed || saving || !host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let loadError {
         Section {

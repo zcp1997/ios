@@ -19,7 +19,8 @@ struct MemoryProviderSourcePill: View {
     MemoryText.stateLabel(state)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let pluginId, state != "missing" {
       NavigationLink {
         PluginRouteView(host: host, pluginId: pluginId)
@@ -125,7 +126,8 @@ struct MemoryDegradedCard: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 12) {
       Image(icon: status.state == "disabled" ? .plug : .alert)
         .font(Typography.icon(20, .medium))

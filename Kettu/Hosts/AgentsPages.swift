@@ -17,7 +17,8 @@ struct AgentsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let groups = groups
     Form {
       Section {
@@ -30,7 +31,7 @@ struct AgentsPage: View {
             Text("No agents yet"), note: Text("Install a harness on \(host.displayName) and its agent shows here."),
             lead: .icon(.robot))
         }
-        ForEach(groups) { group in
+        ForEach(groups) { group in WithPerceptionTracking {
           row(group)
             .opacity(dragging == group.id ? 0.55 : 1)
             .background {
@@ -52,7 +53,7 @@ struct AgentsPage: View {
               }
             }
             .contextMenu { menu(group, in: groups) }
-        }
+        } }
       } header: {
         SetHead(
           Text("On this computer"), count: groups.isEmpty && host.missing(of: [.agents]) != nil ? nil : groups.count)
@@ -322,7 +323,8 @@ struct AgentQuota: View {
   let agent: AgentStatus
   @AppStorage(PlanLimitDisplayMode.storageKey) private var mode = PlanLimitDisplayMode.used
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let now = Date.now.timeIntervalSince1970 * 1000
     if let window = host.planLimits(of: agent).tightest(now: now) {
       SetMeter(
@@ -348,7 +350,8 @@ private struct StartedSessionsSection: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let idle = admin.settings?.idleSessions
     if admin.settings?.startedSessions != nil || idle != nil {
       Section {
@@ -524,7 +527,8 @@ private struct WorkflowSettingsSection: View {
   @State private var settings: WorkflowSettings?
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if let settings {
         SetSwitch(
@@ -594,7 +598,8 @@ struct HostCommandsPage: View {
   @State private var commands: [KettuCommand]?
   @State private var failed: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let commands {
         let own = commands.filter { $0.origin == .user }
@@ -629,7 +634,7 @@ struct HostCommandsPage: View {
 
   private func section(_ title: Text, _ commands: [KettuCommand]) -> some View {
     Section {
-      ForEach(Array(commands.enumerated()), id: \.offset) { _, command in
+      ForEach(Array(commands.enumerated()), id: \.offset) { _, command in WithPerceptionTracking {
         SetRow(
           Text(verbatim: "/" + command.name),
           note: command.description.isEmpty ? nil : Text(verbatim: command.description), lead: .icon(.slash)
@@ -638,7 +643,7 @@ struct HostCommandsPage: View {
             Text(verbatim: hint).font(Typography.mono(12.5, relativeTo: .caption)).foregroundStyle(Palette.ink3)
           }
         }
-      }
+      } }
     } header: {
       SetHead(title, count: commands.count)
     }
@@ -652,7 +657,8 @@ private struct AutoPickPage: View {
   @State private var failure: String?
   @State private var resetting = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings {
         Section {
@@ -662,7 +668,7 @@ private struct AutoPickPage: View {
               lead: .icon(.robot), noteLines: nil
             ) {}
           }
-          ForEach(settings.agents, id: \.agentId) { agent in
+          ForEach(settings.agents, id: \.agentId) { agent in WithPerceptionTracking {
             // A subscription starts on and says nothing; an API key starts off, and says why.
             SetSwitch(
               Text(verbatim: host.agentName(agent.agentId)),
@@ -670,7 +676,7 @@ private struct AutoPickPage: View {
               on: Binding(
                 get: { agent.allowed },
                 set: { on in change { try await $0.setWorkflowSettings(autoPick: [agent.agentId: on]) } }))
-          }
+          } }
         } footer: {
           FormFootnoteMark { Text("When a step is Auto, the agent handing it over picks one of these.") }
         }
@@ -805,7 +811,8 @@ struct AddAgentPage: View {
       && (!withKey || !key.trimmingCharacters(in: .whitespaces).isEmpty)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let chosen {
         Section {

@@ -23,7 +23,8 @@ struct RequestsPage: View {
 
   private var host: HostModel { session.host }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
         switch state {
@@ -73,18 +74,18 @@ struct RequestsPage: View {
     } else {
       olderLine
       // One stack per turn: an agent that reports by turn gives its one request the turn's id.
-      ForEach(Array(turns.enumerated()), id: \.element.id) { index, turn in
+      ForEach(Array(turns.enumerated()), id: \.element.id) { index, turn in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 0) {
           turnHead(turn)
           if index == 0 { columns }
-          ForEach(turn.requests) { request in
+          ForEach(turn.requests) { request in WithPerceptionTracking {
             row(request)
             if openId == request.id {
               RequestDetail(session: session, request: request, source: source ?? "")
             }
-          }
+          } }
         }
-      }
+      } }
     }
   }
 
@@ -100,7 +101,7 @@ struct RequestsPage: View {
       (Text("Cost"), overview?.costUsd.map { $0.formatted(.currency(code: "USD")) }, true),
     ]
     return HStack(spacing: 0) {
-      ForEach(cells.indices, id: \.self) { index in
+      ForEach(cells.indices, id: \.self) { index in WithPerceptionTracking {
         let cell = cells[index]
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 3) {
@@ -126,7 +127,7 @@ struct RequestsPage: View {
           if index > 0 { Rectangle().fill(Palette.line).frame(width: 0.5) }
         }
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
     .padding(.horizontal, 6)
     .padding(.top, 12)
@@ -378,7 +379,8 @@ private struct RequestColumns<Time: View, What: View, Input: View, Output: View,
   let cached: Cached
   let took: Took
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       time.frame(width: 50, alignment: .leading)
       // What it did is cut short, never shrunk.
@@ -399,7 +401,8 @@ private struct RequestColumns<Time: View, What: View, Input: View, Output: View,
 private struct RequestAction: View {
   let request: ModelRequest
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let actions = request.actions
     let calls = actions.filter { $0.kind != "thinking" && $0.kind != "reply" }
     let main = calls.first ?? actions.first { $0.kind == "reply" } ?? actions.first
@@ -457,7 +460,8 @@ private struct RequestDetail: View {
   @State private var full = false
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       facts
       if let error = request.error {
@@ -477,13 +481,13 @@ private struct RequestDetail: View {
       if request.sent.isEmpty {
         none(Text("Nothing new"))
       } else {
-        ForEach(request.sent.indices, id: \.self) { PartLine(part: request.sent[$0]) }
+        ForEach(request.sent.indices, id: \.self) { WithPerceptionTracking(content: PartLine(part: request.sent[$0]) ) }
       }
       label(Text("Received"))
       if request.received.isEmpty {
         none(Text("Nothing yet"))
       } else {
-        ForEach(request.received.indices, id: \.self) { PartLine(part: request.received[$0]) }
+        ForEach(request.received.indices, id: \.self) { WithPerceptionTracking(content: PartLine(part: request.received[$0]) ) }
       }
       rawSection
     }
@@ -501,7 +505,7 @@ private struct RequestDetail: View {
     items += request.params.map { ($0.name, $0.value) }
     if let stop = request.stop { items.append((String(localized: "stop"), stop)) }
     return WrapLayout(spacing: 6) {
-      ForEach(items.indices, id: \.self) { index in
+      ForEach(items.indices, id: \.self) { index in WithPerceptionTracking {
         HStack(spacing: 4) {
           Text(verbatim: items[index].0).foregroundStyle(Palette.ink2)
           Text(verbatim: items[index].1).fontWeight(.medium).foregroundStyle(Palette.ink)
@@ -511,7 +515,7 @@ private struct RequestDetail: View {
         .padding(.horizontal, 8)
         .frame(minHeight: 22)
         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Palette.lineStrong, lineWidth: 0.5))
-      }
+      } }
     }
   }
 
@@ -528,15 +532,15 @@ private struct RequestDetail: View {
     let total = parts.reduce(0) { $0 + ($1.1 ?? 0) }
     if total > 0 {
       label(Text("Tokens"), end: Text("\(total.formatted()) in all"))
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         let shown = parts.indices.filter { (parts[$0].1 ?? 0) > 0 }
         let room = max(0, GeometrySafety.nonNegativeFinite(proxy.size.width) - CGFloat(max(0, shown.count - 1)) * 2)
         HStack(spacing: 2) {
-          ForEach(shown, id: \.self) { index in
+          ForEach(shown, id: \.self) { index in WithPerceptionTracking {
             Self.series[index].frame(width: max(3, room * CGFloat(parts[index].1 ?? 0) / CGFloat(total)))
-          }
+          } }
         }
-      }
+      } }
       .frame(height: 8)
       .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
       .accessibilityHidden(true)
@@ -650,7 +654,8 @@ private struct RequestDetail: View {
 private struct PartLine: View {
   let part: ModelRequest.Part
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Image(icon: icon).font(Typography.icon(15)).foregroundStyle(
         part.error == true ? Palette.dangerStrong : Palette.iconInk)
@@ -697,7 +702,8 @@ private struct RequestsSystemPage: View {
   let system: RequestsSystem
   let source: RequestsSource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
         SectionTitle(
@@ -705,7 +711,7 @@ private struct RequestsSystemPage: View {
           count: system.blocks.count
         ) { EmptyView() }
         .padding(.top, -10)
-        ForEach(system.blocks.indices, id: \.self) { index in
+        ForEach(system.blocks.indices, id: \.self) { index in WithPerceptionTracking {
           let block = system.blocks[index]
           VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: block.preview)
@@ -721,8 +727,8 @@ private struct RequestsSystemPage: View {
           .background(Palette.codeBlock, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
           .padding(.horizontal, 16)
           .padding(.bottom, 8)
-        }
-        ForEach(system.groups.indices, id: \.self) { index in
+        } }
+        ForEach(system.groups.indices, id: \.self) { index in WithPerceptionTracking {
           let group = system.groups[index]
           SectionTitle(
             text: group.kind == "builtin"
@@ -733,7 +739,7 @@ private struct RequestsSystemPage: View {
             .font(Typography.mono(12.5, relativeTo: .footnote))
             .foregroundStyle(Palette.ink2)
             .padding(.horizontal, 20)
-        }
+        } }
       }
       .padding(.bottom, 24)
     }

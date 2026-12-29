@@ -15,7 +15,8 @@ struct QuotedMessage: View {
   var markAgent: String?
   @Environment(\.sessionUserBubbleLeadingInset) private var bubbleLeadingInset
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     let (shown, sent) = SentSessions.read(entry.content.plainText, in: model.summary?.projectPath)
     let card = VStack(alignment: .leading, spacing: 6) {
@@ -66,7 +67,8 @@ private struct QuotedMessageHead: View {
 
   private var sender: SessionSummary? { entry.from.flatMap { host.summary($0.sessionId) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bot = entry.from?.bot
     let row = HStack(spacing: 7) {
       if let bot {
@@ -126,7 +128,8 @@ struct ReportLine: View {
   let host: HostModel
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = host.summary(from.sessionId)
     let title = summary?.title ?? from.title
     Button {
@@ -183,7 +186,8 @@ struct KettuEventLine: View {
     entry.from.flatMap { model.host.summary($0.sessionId) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Image(icon: icon)
         .font(Typography.icon(13))
@@ -326,7 +330,8 @@ struct HandoffResultCard: View {
     return String(localized: "took \(Elapsed.text(handoff.tookMs / 1000))")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
@@ -370,7 +375,7 @@ struct HandoffResultCard: View {
       if let files = handoff.files, !files.isEmpty {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 6) {
-            ForEach(files, id: \.path) { file in
+            ForEach(files, id: \.path) { file in WithPerceptionTracking {
               HStack(spacing: 5) {
                 Image(icon: .file).font(Typography.icon(12)).foregroundStyle(Palette.ink3)
                 Text(verbatim: file.name)
@@ -389,7 +394,7 @@ struct HandoffResultCard: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                   .strokeBorder(Palette.lineSubtle, lineWidth: 0.5)
               )
-            }
+            } }
           }
         }
       }
@@ -437,7 +442,8 @@ struct ChannelSourceHeader: View {
     return String(localized: "From \(channel.title)")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .trailing, spacing: 3) {
       HStack(spacing: 4) {
         Image(icon: .globe)

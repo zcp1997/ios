@@ -1,11 +1,11 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// The requests waiting for the user on every paired computer, whatever the computer scope: what
 /// the bar over the tab bar and its drawer show, and what Home counts. Kept once for the whole app,
 /// so every tab root reads the same ones.
-@Observable
+@Perceptible
 final class RequestStore {
   /// What each waiting session asks, read from its host.
   let asks = PendingAsks()
@@ -17,8 +17,8 @@ final class RequestStore {
   var sheet = false
   /// The toast that says a request answered here was gone, which the drawer over it shows too.
   var goneNote: UUID?
-  @ObservationIgnored private let shown = Derived<[NeedItem]>()
-  @ObservationIgnored private let digests = Derived<Digest>()
+  @PerceptionIgnored private let shown = Derived<[NeedItem]>()
+  @PerceptionIgnored private let digests = Derived<Digest>()
 
   /// What the app's frame says of the requests, which most changes to the sessions leave as it is.
   struct Digest: Equatable {
@@ -165,7 +165,8 @@ struct RequestReads: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let store = app.requests
     let active = phase == .active
     let reading = active && (app.tabRootShows || app.isOverviewInFront || store.sheet)

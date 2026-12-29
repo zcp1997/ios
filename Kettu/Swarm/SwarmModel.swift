@@ -1,10 +1,10 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// Non-persisted Swarm UI coordination state shared across session header, thread approval rows,
 /// session list member rows, and the Swarm panel.
-@Observable
+@Perceptible
 @MainActor
 final class SwarmUiState {
   struct ApprovalOpenRequest: Equatable {
@@ -63,7 +63,7 @@ final class SwarmUiState {
 /// Live Swarm state for a session (either as Coordinator or as a Worker member following its
 /// Coordinator's snapshot), shared across the session header, thread-end approval rows,
 /// Workbench tile, and Swarm panel.
-@Observable
+@Perceptible
 @MainActor
 final class SwarmSessionModel {
   private struct MemberBinding {
@@ -74,7 +74,7 @@ final class SwarmSessionModel {
 
   let hostId: String
   let sessionId: String
-  @ObservationIgnored private weak var host: HostModel?
+  @PerceptionIgnored private weak var host: HostModel?
   private(set) var snapshot: SwarmSnapshot?
   private(set) var memberInfo: SwarmMemberInfo?
   private(set) var coordinatorSessionId: String?
@@ -85,8 +85,8 @@ final class SwarmSessionModel {
   private var requestState = SwarmApprovalRequestState()
   private var requestsGeneration = 0
 
-  @ObservationIgnored private var followers = 0
-  @ObservationIgnored private var followTask: Task<Void, Never>?
+  @PerceptionIgnored private var followers = 0
+  @PerceptionIgnored private var followTask: Task<Void, Never>?
   private static var cache = HostSessionModelCache<HostModel, SwarmSessionModel>(maxEntries: 24)
 
   static func of(_ session: SessionModel) -> SwarmSessionModel {

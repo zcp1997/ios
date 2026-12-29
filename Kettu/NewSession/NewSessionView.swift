@@ -237,7 +237,8 @@ struct NewSessionView: View {
 
   // MARK: The page
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     follow(page)
       .kettuNavigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
@@ -253,13 +254,13 @@ struct NewSessionView: View {
       .drawer(item: $picking) { choice in
         if let host { stepSheet(choice, host: host) }
       }
-      .sheet(item: $openingFolder) { folderBrowser($0) }
-      .sheet(item: $importingProject) { item in
+      .sheet(item: $openingFolder) { WithPerceptionTracking(content: folderBrowser($0) ) }
+      .sheet(item: $importingProject) { item in WithPerceptionTracking {
         if let host { ImportSessionsSheet(host: host, project: item) }
-      }
-      .sheet(item: $editingWorktree) { item in
+      } }
+      .sheet(item: $editingWorktree) { item in WithPerceptionTracking {
         if let host { NavigationStack { WorktreeSettingsPage(host: host, project: item) }.kettuSheet() }
-      }
+      } }
       .onAppear(perform: opened)
       .onDisappear {
         viewDisappeared = true
@@ -1582,28 +1583,29 @@ extension AppModel {
 private struct AwayComputers: View {
   let hosts: [HostModel]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       if hosts.isEmpty {
         PlainHead(Text("Add a computer to start a session"))
       }
-      ForEach(hosts) { host in
+      ForEach(hosts) { host in WithPerceptionTracking {
         HStack(spacing: 10) {
           HostIcon(host.info, size: 18, relativeTo: .callout).foregroundStyle(Palette.ink).frame(width: 20)
-          TimelineView(.periodic(from: .now, by: 30)) { _ in
+          TimelineView(.periodic(from: .now, by: 30)) { _ in WithPerceptionTracking {
             VStack(alignment: .leading, spacing: 1) {
               name(host).font(Typography.scaled(16, .medium, relativeTo: .callout)).foregroundStyle(Palette.ink)
               note(host).font(Typography.scaled(13, relativeTo: .footnote))
                 .foregroundStyle(host.needsKettuUpdate ? Palette.warning : Palette.ink3)
             }
-          }
+          } }
           Spacer(minLength: 6)
           Button("Retry") { host.retry() }.buttonStyle(.secondary(.small, pill: true))
         }
         .frame(minHeight: 56)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
-      }
+      } }
     }
   }
 
@@ -1632,10 +1634,11 @@ private struct SlashRows: View {
   let agent: String
   let pick: (SlashCommand) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(spacing: 0) {
-        ForEach(Array(commands.enumerated().reversed()), id: \.element.name) { index, command in
+        ForEach(Array(commands.enumerated().reversed()), id: \.element.name) { index, command in WithPerceptionTracking {
           Button {
             pick(command)
           } label: {
@@ -1656,7 +1659,7 @@ private struct SlashRows: View {
           .buttonStyle(RowPressStyle())
           .accessibilityLabel(Text(verbatim: "/\(command.name)"))
           .accessibilityHint(Text(verbatim: command.description))
-        }
+        } }
       }
     }
     .defaultScrollAnchor(.bottom)

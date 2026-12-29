@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 /// Lightweight, non-sensitive diagnostic ring buffer persisted in the App Group container so
 /// widget and notification extensions can report push-opening failure reasons (without logging any

@@ -1,11 +1,11 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 import WebKit
 
 /// 画布外层控制栏展示的状态与下发给画布的指令。
-@Observable
+@Perceptible
 final class CanvasControls {
   /// 画布总览模式下的缩放倍率。
   var zoom = 1.0
@@ -23,13 +23,13 @@ final class CanvasControls {
   var focused: Int?
   var count = 0
   /// The page an agent is drawing now, which the viewer marks; its place on the screen follows.
-  @ObservationIgnored var drawing: Int? {
+  @PerceptionIgnored var drawing: Int? {
     didSet { if drawing != oldValue { view?.redraw() } }
   }
   private(set) var drawingRect: CGRect?
   /// How wide the drawn page's name is on its line, which the mark leaves free; 0 while hidden.
   private(set) var drawingName: CGFloat = 0
-  @ObservationIgnored weak var view: CanvasUIView?
+  @PerceptionIgnored weak var view: CanvasUIView?
 
   /// 底部缩放栏当前应显示的倍率：聚焦态显示聚焦页实时倍率，总览态显示画布倍率。
   var displayZoom: Double { focused != nil ? focusZoom : zoom }
@@ -225,10 +225,13 @@ final class CanvasUIView: UIView, UIGestureRecognizerDelegate {
     sizeLabel.textAlignment = .right
     sizeLabel.isAccessibilityElement = false
     addSubview(sizeLabel)
-    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: CanvasUIView, _: UITraitCollection) in
-      view.notesView.draw()
-      view.draw()
-    }
+  }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+    notesView.draw()
+    draw()
   }
 
   required init?(coder: NSCoder) { nil }
@@ -882,10 +885,12 @@ final class FocusedPageView: UIView, UIScrollViewDelegate, UIGestureRecognizerDe
     swipeRight.direction = .right
     swipeRight.delegate = self
     [doubleTap, backgroundTap, swipeLeft, swipeRight].forEach(scrollView.addGestureRecognizer)
+  }
 
-    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: FocusedPageView, _: UITraitCollection) in
-      view.updateChromeStyle()
-    }
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+    updateChromeStyle()
   }
 
   required init?(coder: NSCoder) { nil }

@@ -215,14 +215,14 @@ extension PlanCard.Failure {
 
 /// The plan windows and balances the computers read outside their agents, and which of them count
 /// in Plan quota's rings, a choice of this device.
-@Observable
+@Perceptible
 final class QuotaSources {
   static let shared = QuotaSources()
   private static let ringKey = "quotaRingSources"
 
   private(set) var byHost: [String: ExternalQuotas] = [:]
   private(set) var ring: Set<String>
-  @ObservationIgnored private var readTracker = PlanLimitReadTracker()
+  @PerceptionIgnored private var readTracker = PlanLimitReadTracker()
 
   private init() {
     ring = Set(UserDefaults.standard.stringArray(forKey: Self.ringKey) ?? [])
@@ -457,15 +457,16 @@ struct LimitBar: View {
     self.height = height
   }
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let width = GeometrySafety.nonNegativeFinite(proxy.size.width)
       let clampedShare = GeometrySafety.clamped(share, min: 0, max: 1)
       Capsule().fill(Palette.ringTrack)
         .overlay(alignment: .leading) {
           Capsule().fill(fill).frame(width: width * CGFloat(clampedShare))
         }
-    }
+    } }
     .frame(height: height)
     .accessibilityHidden(true)
   }

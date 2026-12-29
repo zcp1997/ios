@@ -27,7 +27,8 @@ struct ElicitationFormCard: View {
     !fields.contains { if case .unsupported = $0.kind { true } else { false } }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if dock { dockBody } else { card }
   }
 
@@ -107,10 +108,10 @@ struct ElicitationFormCard: View {
     let shown = tried ? errors : [:]
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     return VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(fields.enumerated()), id: \.element.key) { index, field in
+      ForEach(Array(fields.enumerated()), id: \.element.key) { index, field in WithPerceptionTracking {
         if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
         row(field, error: shown[field.key])
-      }
+      } }
     }
     .padding(.horizontal, 12)
     .background(Palette.card, in: shape)
@@ -178,7 +179,7 @@ struct ElicitationFormCard: View {
           Spacer(minLength: 8)
           Menu {
             Picker(selection: text(field.key)) {
-              ForEach(choices, id: \.value) { Text(verbatim: $0.label).tag($0.value) }
+              ForEach(choices, id: \.value) { WithPerceptionTracking(content: Text(verbatim: $0.label).tag($0.value) ) }
             } label: {
               Text(verbatim: field.title)
             }
@@ -192,7 +193,7 @@ struct ElicitationFormCard: View {
           label(field)
           Spacer(minLength: 8)
           Menu {
-            ForEach(choices, id: \.value) { choice in
+            ForEach(choices, id: \.value) { choice in WithPerceptionTracking {
               let on = lists[field.key, default: []].contains(choice.value)
               Button {
                 var picked = lists[field.key, default: []]
@@ -201,7 +202,7 @@ struct ElicitationFormCard: View {
               } label: {
                 if on { Label(choice.label, image: .check) } else { Text(verbatim: choice.label) }
               }
-            }
+            } }
           } label: {
             menuLabel(picked(field.key, choices))
           }
@@ -411,7 +412,8 @@ struct ElicitationLinkCard: View {
   @Environment(\.openURL) private var openURL
   @State private var answering = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if dock { dockBody } else { card }
   }
 
@@ -530,7 +532,8 @@ struct ElicitationLine: View {
   @State private var open = false
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       AnsweredRequestLine(mark: mark, answer: state, subject: asked.server, device: model.otherDevice(details?.device))
       {
@@ -548,11 +551,11 @@ struct ElicitationLine: View {
       }
       if open && !fields.isEmpty {
         DoneLineBox {
-          ForEach(Array(fields.enumerated()), id: \.offset) { _, field in
+          ForEach(Array(fields.enumerated()), id: \.offset) { _, field in WithPerceptionTracking {
             DoneLineRow(label: Text(verbatim: field.title)) {
               Text(verbatim: field.value).foregroundStyle(Palette.threadInk).lineLimit(3).textSelection(.enabled)
             }
-          }
+          } }
         }
         .transition(.opacity)
       }

@@ -12,7 +12,8 @@ struct MemoryProposalCard: View {
   @Environment(\.answersInDock) private var answersInDock
   @State private var open = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 7) {
         RequestHeading(
@@ -104,7 +105,8 @@ struct MemoryProposalLine: View {
   let entry: MemoryWriteEntry
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnsweredRequestLine(
       accepted ? .ok : .no,
       accepted ? entry.action.accepted(layer: entry.layer) : entry.action.declined,
@@ -122,7 +124,8 @@ struct MemoryStepLine: View {
   let model: SessionModel
   @State private var undoing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: WorkMetrics.gap) {
       ToolTile(icon: .brain)
       Text(entry.action.verb)

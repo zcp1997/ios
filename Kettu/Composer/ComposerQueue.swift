@@ -93,7 +93,8 @@ struct ComposerQueue: View {
       : .spring(response: 0.34, dampingFraction: 0.86)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .top) {
       if showsTopBar {
         floatingTopBar
@@ -240,7 +241,7 @@ struct ComposerQueue: View {
     let activeOffset = effectiveOpen ? scrollOffset : 0
 
     return ZStack(alignment: .top) {
-      ForEach(Array(queue.enumerated()), id: \.element.id) { index, item in
+      ForEach(Array(queue.enumerated()), id: \.element.id) { index, item in WithPerceptionTracking {
         let placement = ComposerQueueStackLayout.placement(
           for: index,
           count: queue.count,
@@ -287,7 +288,7 @@ struct ComposerQueue: View {
           .zIndex(placement.zIndex)
           .allowsHitTesting(placement.isInteractive)
         }
-      }
+      } }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .simultaneousGesture(verticalStackDragGesture)
@@ -385,7 +386,8 @@ struct ComposerQueue: View {
 private struct QueueSnippetText: View {
   let snippet: QueuedPromptSnippet
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch snippet {
     case .text(let value):
       Text(verbatim: value)
@@ -452,7 +454,8 @@ private struct QueueStackCard: View {
     return 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let contentAlpha = isFocused ? 1.0 : placement.contentOpacity
     HStack(spacing: 8) {
       Text(number, format: .number)
@@ -612,10 +615,11 @@ struct HeldMessages: View {
       : String(localized: "Goes to \(agent) when it is back")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ComposerTab {
       VStack(alignment: .leading, spacing: 4) {
-        ForEach(model.unconfirmed, id: \.pending?.requestId) { message in
+        ForEach(model.unconfirmed, id: \.pending?.requestId) { message in WithPerceptionTracking {
           HStack(spacing: 8) {
             Image(icon: .clock).font(Typography.icon(14)).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
@@ -634,8 +638,8 @@ struct HeldMessages: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Put back in the message box")
           }
-        }
-        ForEach(model.held) { message in
+        } }
+        ForEach(model.held) { message in WithPerceptionTracking {
           HStack(spacing: 8) {
             Image(icon: .clock).font(Typography.icon(14)).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
@@ -653,7 +657,7 @@ struct HeldMessages: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Remove")
           }
-        }
+        } }
       }
     }
   }

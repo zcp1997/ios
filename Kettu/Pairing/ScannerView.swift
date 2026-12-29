@@ -7,14 +7,15 @@ import os
 /// code on the computer, and the pairing link pasted instead. Dark in both themes, as a camera view
 /// reads best; reading a code starts pairing at once.
 struct ScannerView: View {
-  @Bindable var model: PairingModel
+  @Perception.Bindable var model: PairingModel
   let close: () -> Void
   @State private var camera = CameraAccess.checking
   @State private var torch = false
   @State private var showsManualEntry = false
   @State private var manualInput = ""
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       ViewerPalette.background.ignoresSafeArea()
       switch camera {
@@ -85,7 +86,7 @@ struct ScannerView: View {
 
   /// What to scan, under the frame, and where the code is on the computer.
   private var guide: some View {
-    GeometryReader { proxy in
+    GeometryReader { proxy in WithPerceptionTracking {
       VStack(spacing: 6) {
         if camera == .denied || camera == .unsupported {
           Image(icon: .camera).font(Typography.icon(28)).foregroundStyle(ViewerPalette.secondary).padding(
@@ -124,7 +125,7 @@ struct ScannerView: View {
           ? ScanFrame.frame(in: proxy.size).maxY + (proxy.size.height < 740 ? 16 : 30)
           : proxy.size.height * (proxy.size.height < 740 ? 0.24 : 0.3)
       )
-    }
+    } }
     .ignoresSafeArea()
   }
 
@@ -173,7 +174,8 @@ struct ScannerView: View {
 
 /// Where the code is in Kettu on the computer, on a glass chip.
 private struct CodePath: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       Text("Settings")
       Image(icon: .chevronRight).font(Typography.icon(13)).opacity(0.7)
@@ -218,8 +220,9 @@ private struct ScanFrame: View {
     return CGRect(x: (size.width - side) / 2, y: centerY - side / 2, width: side, height: side)
   }
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let frame = Self.frame(in: proxy.size)
       let side = frame.width
       ZStack {
@@ -233,7 +236,7 @@ private struct ScanFrame: View {
           .frame(width: side, height: side)
           .position(x: frame.midX, y: frame.midY)
       }
-    }
+    } }
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)

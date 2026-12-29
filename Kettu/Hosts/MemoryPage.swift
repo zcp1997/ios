@@ -27,7 +27,8 @@ struct HostMemoryPage: View {
   private var needle: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var connected: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let overview = memory.overview {
         switches(overview)
@@ -58,7 +59,7 @@ struct HostMemoryPage: View {
     .task { await memory.follow() }
     .task(id: memory.overview?.projects) { await readLatest() }
     .task(id: "\(needle)\n\(connected)") { await search() }
-    .navigationDestination(item: $adding) { MemoryEntryPage(host: host, scope: $0, id: nil) }
+    .navigationDestination(item: $adding) { WithPerceptionTracking(content: MemoryEntryPage(host: host, scope: $0, id: nil) ) }
     .drawer(isPresented: $importing) { MemoryImportDrawer(host: host) }
     .failureAlert($failure)
   }
@@ -240,9 +241,9 @@ struct HostMemoryPage: View {
             noteLines: nil
           ) {}
         }
-        ForEach(cut ? Array(entries.prefix(Self.shortGlobal)) : entries) {
+        ForEach(cut ? Array(entries.prefix(Self.shortGlobal)) : entries) { WithPerceptionTracking(content:
           MemoryRow(host: host, scope: .global, entry: $0)
-        }
+        ) }
         if cut {
           SetPush {
             MemoryLayerPage(host: host, scope: .global)
@@ -269,7 +270,7 @@ struct HostMemoryPage: View {
         if status.isDegraded {
           MemoryDegradedCard(host: host, layer: .project, status: status)
         } else {
-          ForEach(shown) { project in
+          ForEach(shown) { project in WithPerceptionTracking {
             SetPush {
               MemoryLayerPage(host: host, scope: .project(project.path))
             } label: {
@@ -278,7 +279,7 @@ struct HostMemoryPage: View {
                 lead: .view(ProjectIconMark(icon: host.projectIcon(project.path), size: 21, fallback: .folder())),
                 value: project.countUnknown == true ? nil : Text(project.count, format: .number))
             }
-          }
+          } }
           if shown.count < kept.count {
             Button {
               withAnimation(.snappy) { allProjects = true }
@@ -297,7 +298,7 @@ struct HostMemoryPage: View {
     let bots = host.bots.filter { $0.memoryCount > 0 }
     if !bots.isEmpty {
       Section {
-        ForEach(bots) { bot in
+        ForEach(bots) { bot in WithPerceptionTracking {
           SetLink(.botPanel(BotPanelRoute(hostId: host.id, botId: bot.id, tab: .memory))) {
             SetRow(
               Text(verbatim: bot.name),
@@ -305,7 +306,7 @@ struct HostMemoryPage: View {
                 BotAvatarView(avatar: bot.avatar, size: 24, host: host, botId: bot.id, fallbackName: bot.name)),
               value: Text(bot.memoryCount, format: .number))
           }
-        }
+        } }
       } header: {
         Text("Bots")
       }
@@ -327,10 +328,10 @@ struct HostMemoryPage: View {
 
   @ViewBuilder private func results(_ overview: MemoryOverview) -> some View {
     let scopes = scopes(overview).filter { found[$0]?.items.isEmpty == false }
-    ForEach(scopes, id: \.self) { scope in
+    ForEach(scopes, id: \.self) { scope in WithPerceptionTracking {
       let page = found[scope] ?? MemorySearchPage()
       Section {
-        ForEach(page.items) { MemoryRow(host: host, scope: scope, entry: $0) }
+        ForEach(page.items) { WithPerceptionTracking(content: MemoryRow(host: host, scope: scope, entry: $0) ) }
         if page.hasMore {
           MemoryMoreRow(loading: page.loadingMore) { Task { await more(scope) } }.disabled(!connected)
         }
@@ -339,7 +340,7 @@ struct HostMemoryPage: View {
           scope.project.map { Text(verbatim: host.projectName($0)) } ?? Text("Global"),
           count: page.total ?? page.items.count)
       }
-    }
+    } }
     if let error = found.values.lazy.compactMap(\.error).first {
       Section {
         MemoryStatusRow(host: host, error: error) { Task { await search() } }
@@ -414,7 +415,8 @@ struct MemoryLayerPage: View {
 
   private var memory: HostMemory { HostMemory.of(host) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let status = memory.layerStatus(scope.layer)
     Form {
       Section {
@@ -427,7 +429,7 @@ struct MemoryLayerPage: View {
               lead: .icon(.memory), noteLines: nil
             ) {}
           }
-          ForEach(entries) { MemoryRow(host: host, scope: scope, entry: $0) }
+          ForEach(entries) { WithPerceptionTracking(content: MemoryRow(host: host, scope: scope, entry: $0) ) }
           if memory.hasMore(scope) {
             MemoryMoreRow(loading: memory.isLoadingMore(scope)) { Task { await memory.loadMore(scope) } }
               .disabled(!host.state.isConnected)
@@ -453,7 +455,7 @@ struct MemoryLayerPage: View {
         }
       }
     }
-    .navigationDestination(isPresented: $adding) { MemoryEntryPage(host: host, scope: scope, id: nil) }
+    .navigationDestination(isPresented: $adding) { WithPerceptionTracking { MemoryEntryPage(host: host, scope: scope, id: nil) } }
     .task { await memory.follow() }
     .task(id: host.state.isConnected) { await memory.want(scope) }
   }
@@ -464,7 +466,8 @@ private struct MemoryMoreRow: View {
   let loading: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       SetRow(Text("Show more"), lead: .icon(.more)) {
         if loading { ProgressView().controlSize(.small) }
@@ -480,7 +483,8 @@ struct MemoryRow: View {
   let scope: MemoryScope
   let entry: MemoryEntry
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SetPush {
       MemoryEntryPage(host: host, scope: scope, id: entry.id)
     } label: {
@@ -502,7 +506,8 @@ struct MemoryStatusRow: View {
   let error: String?
   let retry: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       if !host.state.isConnected {
         Image(icon: .unavailable).foregroundStyle(.tertiary)

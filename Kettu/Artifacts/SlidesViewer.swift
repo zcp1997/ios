@@ -18,8 +18,9 @@ struct SlidesViewer: View {
 
   private var at: Int { min(index, max(0, deck.slides.count - 1)) }
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       let containerWidth = GeometrySafety.nonNegativeFinite(geometry.size.width)
       let containerHeight = GeometrySafety.nonNegativeFinite(geometry.size.height)
       let landscape = containerWidth > containerHeight
@@ -36,7 +37,7 @@ struct SlidesViewer: View {
       let height = max(0, min(widthByScreen * ratio, maxStageHeight))
       VStack(spacing: 0) {
         TabView(selection: $index) {
-          ForEach(deck.slides.indices, id: \.self) { i in
+          ForEach(deck.slides.indices, id: \.self) { i in WithPerceptionTracking {
             SlideStage(size: deck.size, framed: true) {
               SlideView(deck: deck, slide: deck.slides[i], version: version, files: files)
             }
@@ -44,7 +45,7 @@ struct SlidesViewer: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Slide \(i + 1) of \(deck.slides.count)"))
             .tag(i)
-          }
+          } }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(height: height + (landscape ? 12 : 24))
@@ -53,7 +54,7 @@ struct SlidesViewer: View {
         Spacer(minLength: 0)
       }
       .padding(.top, topPad)
-    }
+    } }
     .background(Palette.desk)
     .onChange(of: deck.slides.count) { index = at }
   }
@@ -64,11 +65,11 @@ struct SlidesViewer: View {
     let shown = min(count, 9)
     let first = max(0, min(at - shown / 2, count - shown))
     return HStack(spacing: 6) {
-      ForEach(first..<(first + shown), id: \.self) { i in
+      ForEach(first..<(first + shown), id: \.self) { i in WithPerceptionTracking {
         Capsule()
           .fill(i == at ? Palette.ink : Palette.lineStrong)
           .frame(width: i == at ? 16 : 6, height: 6)
-      }
+      } }
     }
     .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: at)
     .accessibilityHidden(true)
@@ -76,10 +77,10 @@ struct SlidesViewer: View {
 
   /// 底部缩略图条，当前页以墨色描边突出显示，点击可直达对应页。
   private func strip(thumbWidth: CGFloat) -> some View {
-    ScrollViewReader { proxy in
+    ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView(.horizontal) {
         LazyHStack(spacing: 8) {
-          ForEach(deck.slides.indices, id: \.self) { i in
+          ForEach(deck.slides.indices, id: \.self) { i in WithPerceptionTracking {
             let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
             Button {
               withAnimation(reduceMotion ? nil : .snappy) { index = i }
@@ -103,7 +104,7 @@ struct SlidesViewer: View {
             .id(i)
             .accessibilityLabel(Text("Slide \(i + 1)"))
             .accessibilityAddTraits(i == at ? .isSelected : [])
-          }
+          } }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 2)
@@ -111,7 +112,7 @@ struct SlidesViewer: View {
       .scrollIndicators(.hidden)
       .frame(height: thumbWidth * deck.size.height / max(deck.size.width, 1) + 4)
       .onChange(of: at) { withAnimation { proxy.scrollTo(at, anchor: .center) } }
-    }
+    } }
   }
 }
 
@@ -122,8 +123,9 @@ struct SlideStage<Content: View>: View {
   var framed = false
   @ViewBuilder let content: () -> Content
 
-  var body: some View {
-    GeometryReader { geometry in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { geometry in WithPerceptionTracking {
       let containerWidth = GeometrySafety.nonNegativeFinite(geometry.size.width)
       let containerHeight = GeometrySafety.nonNegativeFinite(geometry.size.height)
       let contentWidth = max(GeometrySafety.nonNegativeFinite(CGFloat(size.width), fallback: 1), 1)
@@ -141,7 +143,7 @@ struct SlideStage<Content: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: framed ? 4 : 0, style: .continuous))
         .shadow(color: .black.opacity(framed ? 0.1 : 0), radius: 10, y: 4)
         .position(x: containerWidth / 2, y: containerHeight / 2)
-    }
+    } }
   }
 }
 
@@ -184,7 +186,8 @@ struct SlideView: View {
 
   private var palette: SlidePalette { SlidePalette(deck.theme) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack(alignment: .topLeading) {
       if let boxes = slide.boxes, !boxes.isEmpty {
         boxedLayout(boxes)
@@ -194,9 +197,9 @@ struct SlideView: View {
           .frame(width: deck.size.width, height: deck.size.height, alignment: .topLeading)
       }
       if let elements = slide.elements, !elements.isEmpty {
-        ForEach(Array(elements.enumerated()), id: \.offset) { _, element in
+        ForEach(Array(elements.enumerated()), id: \.offset) { _, element in WithPerceptionTracking {
           SlideElementView(element: element, palette: palette, version: version, files: files)
-        }
+        } }
       }
     }
     .frame(width: deck.size.width, height: deck.size.height, alignment: .topLeading)
@@ -259,7 +262,7 @@ struct SlideView: View {
         if let title { placed(boxes, "title") { heading(title) } }
         placed(boxes, "stats") {
           HStack(alignment: .center, spacing: 0) {
-            ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+            ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in WithPerceptionTracking {
               VStack(spacing: 8) {
                 Text(stat.value).font(.system(size: 78, weight: .bold)).foregroundStyle(palette.accent)
                 if let label = stat.label {
@@ -268,7 +271,7 @@ struct SlideView: View {
               }
               .multilineTextAlignment(.center)
               .frame(maxWidth: .infinity)
-            }
+            } }
           }
         }
       case .table(let title, let columns, let rows):
@@ -346,7 +349,7 @@ struct SlideView: View {
       VStack(alignment: .leading, spacing: 0) {
         if let title { heading(title) }
         HStack(alignment: .center, spacing: 0) {
-          ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+          ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in WithPerceptionTracking {
             VStack(spacing: 8) {
               Text(stat.value).font(.system(size: 78, weight: .bold)).foregroundStyle(palette.accent)
               if let label = stat.label {
@@ -355,7 +358,7 @@ struct SlideView: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-          }
+          } }
         }
         .frame(maxHeight: .infinity)
       }
@@ -404,22 +407,23 @@ private struct SlideBullets: View {
   let bullets: [Slide.Bullet]
   let palette: SlidePalette
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 14) {
-      ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
+      ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 8) {
           point(bullet.text, marker: "\u{2022}", color: palette.accent, size: 32)
           if !bullet.bullets.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-              ForEach(Array(bullet.bullets.enumerated()), id: \.offset) { _, sub in
+              ForEach(Array(bullet.bullets.enumerated()), id: \.offset) { _, sub in WithPerceptionTracking {
                 point(sub, marker: "\u{25E6}", color: palette.accent, size: 28)
-              }
+              } }
             }
             .foregroundStyle(palette.muted)
             .padding(.leading, 35)
           }
         }
-      }
+      } }
     }
   }
 
@@ -442,7 +446,8 @@ private struct SlideTable: View {
   /// layout table's default sizing.
   var fontSize: CGFloat? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let size = CGFloat(
       SlideTableSizing.fontSize(
         explicitSize: fontSize.map(Double.init),
@@ -452,7 +457,7 @@ private struct SlideTable: View {
     )
     VStack(spacing: 0) {
       row(columns, size: size).fontWeight(.bold).background(palette.surface)
-      ForEach(Array(rows.enumerated()), id: \.offset) { _, cells in row(cells, size: size) }
+      ForEach(Array(rows.enumerated()), id: \.offset) { _, cells in WithPerceptionTracking { row(cells, size: size) } }
     }
     .border(palette.line, width: 1)
   }
@@ -460,7 +465,7 @@ private struct SlideTable: View {
   /// A row as tall as its tallest cell, every cell filling it for its rules.
   private func row(_ cells: [String], size: CGFloat) -> some View {
     HStack(spacing: 0) {
-      ForEach(Array(cells.enumerated()), id: \.offset) { _, value in cell(value, size: size) }
+      ForEach(Array(cells.enumerated()), id: \.offset) { _, value in WithPerceptionTracking { cell(value, size: size) } }
     }
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -483,7 +488,8 @@ private struct SlideElementView: View {
   let version: Int
   let files: ArtifactSchemeHandler
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let w = max(1, CGFloat(element.box.w))
     let h = max(1, CGFloat(element.box.h))
     let cx = CGFloat(element.box.x) + w / 2
@@ -569,7 +575,7 @@ private struct SlideElementView: View {
         alignment: alignment == .center ? .center : (alignment == .trailing ? .trailing : .leading),
         spacing: fontSize * 0.35
       ) {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
           if !line.trimmingCharacters(in: .whitespaces).isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
               Text("\u{2022}")
@@ -578,7 +584,7 @@ private struct SlideElementView: View {
               Text(verbatim: line)
             }
           }
-        }
+        } }
       }
       .font(.system(size: fontSize, weight: style.bold == true ? .bold : .regular))
       .italic(style.italic == true)

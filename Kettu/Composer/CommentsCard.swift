@@ -6,7 +6,8 @@ import SwiftUI
 struct CommentsCard: View {
   let model: SessionModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       HStack {
@@ -20,10 +21,10 @@ struct CommentsCard: View {
           .buttonStyle(.plain)
       }
       .padding(.bottom, 6)
-      ForEach(Array(model.comments.enumerated()), id: \.element.id) { index, comment in
+      ForEach(Array(model.comments.enumerated()), id: \.element.id) { index, comment in WithPerceptionTracking {
         if index > 0 { Divider() }
         row(index + 1, comment)
-      }
+      } }
     }
     .padding(.horizontal, 12)
     .padding(.vertical, 9)

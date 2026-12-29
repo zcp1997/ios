@@ -76,7 +76,7 @@ struct PopItem {
 }
 
 /// The menu open in a window, owned by the nearest `popHost`.
-@MainActor @Observable
+@MainActor @Perceptible
 final class PopState {
   fileprivate(set) var items: () -> [PopItem] = { [] }
   fileprivate(set) var from: UUID?
@@ -123,7 +123,8 @@ struct PopButton<Label: View>: View {
     self.label = label()
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       if held {
         held = false
@@ -174,7 +175,8 @@ private struct PopHost: ViewModifier {
   /// A long name is cut here on a wide window rather than drawing the menu across all of it.
   private static let widest: CGFloat = 400
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.environment(\.popState, pop)
       .onAppear { PopKeyboardTracker.shared.start() }
       .onGeometryChange(for: CGFloat.self) {
@@ -202,12 +204,13 @@ private struct PopOverlay: View {
   @State private var keyboardRevision = 0
   @State private var subscriptionToken: UUID?
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       let _ = keyboardRevision
       let windowFrame = proxy.frame(in: .global)
       card(in: windowFrame, safeArea: proxy.safeAreaInsets)
-    }
+    } }
     .background {
       PopKeyboardProbe { window, overlap in
         if hostWindow !== window { hostWindow = window }
@@ -594,7 +597,8 @@ private struct PopCard: View {
     return (title, items)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
     let shown = shown
     ScrollView {
@@ -615,9 +619,9 @@ private struct PopCard: View {
             }
             .buttonStyle(.plain)
           }
-          ForEach(Array(shown.items.enumerated()), id: \.offset) { index, item in
+          ForEach(Array(shown.items.enumerated()), id: \.offset) { index, item in WithPerceptionTracking {
             line(item, at: index)
-          }
+          } }
         }
         .padding(6)
       }
@@ -647,7 +651,7 @@ private struct PopCard: View {
         .padding(.horizontal, 10).frame(height: 28)
     case .tiles(let tiles):
       HStack(spacing: 0) {
-        ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+        ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in WithPerceptionTracking {
           Button {
             pick(tile, at: index)
           } label: {
@@ -660,7 +664,7 @@ private struct PopCard: View {
           }
           .buttonStyle(PopRowStyle(on: false, danger: false))
           .disabled(tile.disabled)
-        }
+        } }
       }
       .foregroundStyle(Palette.ink)
     case .row:

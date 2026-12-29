@@ -23,7 +23,8 @@ struct RemoteDesktopView: View {
     _stream = State(initialValue: RemoteDesktopStream(host: host))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       Color(red: 0.043, green: 0.047, blue: 0.055).ignoresSafeArea()
 

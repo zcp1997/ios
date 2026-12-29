@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Perception
 
 /// How compact token counts are abbreviated, matching desktop's `usage.tokenUnit`.
 public enum TokenUnit: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {

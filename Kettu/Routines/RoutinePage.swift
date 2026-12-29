@@ -27,7 +27,8 @@ struct RoutinePage: View {
   private var routine: Routine? { store.routine(host.id, routineId) }
   private var live: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let routine = routine
     let waiting = routine.map { RoutineNeeds.waiting([(host, $0)]) } ?? []
     ScrollView {
@@ -71,7 +72,7 @@ struct RoutinePage: View {
       if let routine { bar(routine) }
     }
     .ignoresSafeArea(.keyboard, edges: .bottom)
-    .navigationDestination(item: $setup) { page in
+    .navigationDestination(item: $setup) { page in WithPerceptionTracking {
       if let routine {
         switch page {
         case .when: SchedulePage(store: store, host: host, routine: routine)
@@ -81,7 +82,7 @@ struct RoutinePage: View {
         case .runs: RoutineRunsPage(store: store, host: host, routineId: routineId)
         }
       }
-    }
+    } }
     .task(id: live) {
       guard live else { return }
       if store.lists[host.id]?.routines == nil { await store.load(host) }
@@ -130,7 +131,7 @@ struct RoutinePage: View {
   // MARK: When it runs, and how it went
 
   private func head(_ routine: Routine, runs: [RoutineRun], run: RoutineRun?) -> some View {
-    TimelineView(.everyMinute) { context in
+    TimelineView(.everyMinute) { context in WithPerceptionTracking {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: 12) {
           VStack(alignment: .leading, spacing: 3) {
@@ -166,7 +167,7 @@ struct RoutinePage: View {
           .padding(.top, 8)
         }
       }
-    }
+    } }
     .padding(14)
     .hairlineCard(radius: 20)
     .padding(.horizontal, 16)
@@ -216,7 +217,7 @@ struct RoutinePage: View {
 
   @ViewBuilder private func result(_ routine: Routine, _ run: RoutineRun, waiting: [RoutineNeeds.Waiting]) -> some View
   {
-    TimelineView(.everyMinute) { context in
+    TimelineView(.everyMinute) { context in WithPerceptionTracking {
       switch run.status {
       case .waiting:
         let since = waiting.first?.since ?? run.time
@@ -230,7 +231,7 @@ struct RoutinePage: View {
       default:
         DeskHeader(Text(verbatim: run.time.map { RoutineFormat.rowWhen($0, now: context.date) } ?? "")) { took(run) }
       }
-    }
+    } }
     VStack(alignment: .leading, spacing: 0) {
       switch run.status {
       case .waiting:
@@ -239,10 +240,10 @@ struct RoutinePage: View {
           if items.isEmpty {
             DeskLoadingRow().padding(.horizontal, -16)
           } else {
-            ForEach(items) { item in
+            ForEach(items) { item in WithPerceptionTracking {
               NeedBody(item: item, asks: asks, view: nil) { openRun(routine, run) }
                 .disabled(!live)
-            }
+            } }
           }
         }
         .holdsAnswers(ofCards: items.map { $0.answersId(nil) }, asks: asks)
@@ -329,13 +330,13 @@ struct RoutinePage: View {
   private func working(_ run: RoutineRun) -> some View {
     HStack(spacing: 10) {
       DotMatrix(phase: run.status == .running ? .chase : .think, size: 16, tint: Palette.fox)
-      TimelineView(.periodic(from: .now, by: 30)) { context in
+      TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
         if run.status == .running, let since = run.startedAt {
           Text("Running for \(RoutineFormat.waited(since, now: context.date))")
         } else {
           Text(verbatim: RoutineFormat.outcome(run))
         }
-      }
+      } }
       .frame(maxWidth: .infinity, alignment: .leading)
       Button("Stop") { store.stop(host, run) }
         .buttonStyle(.danger(.small))
@@ -484,7 +485,8 @@ private struct RoutineWherePage: View {
   let host: HostModel
   let routineId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let routine = store.routine(host.id, routineId) {
         Section {
@@ -518,7 +520,8 @@ private struct RoutineScopePage: View {
   let host: HostModel
   let routineId: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let routine = store.routine(host.id, routineId) {
         Section {
@@ -562,7 +565,8 @@ private struct RoutinePromptPage: View {
 
   private var current: String { store.routine(host.id, routine.id)?.prompt ?? routine.prompt }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField("What should the agent do each time?", text: $edit.text, axis: .vertical)
@@ -626,7 +630,8 @@ private struct RoutineRunsPage: View {
   @Environment(AppModel.self) private var app
   @State private var loading = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       LazyVStack(spacing: 0) {
         if let routine = store.routine(host.id, routineId) {
@@ -635,7 +640,7 @@ private struct RoutineRunsPage: View {
             DeskNote(Text("It hasn’t run yet."))
           } else {
             DeskCard {
-              ForEach(runs) { run in
+              ForEach(runs) { run in WithPerceptionTracking {
                 Button {
                   if let sessionId = run.sessionId {
                     app.open(
@@ -645,7 +650,7 @@ private struct RoutineRunsPage: View {
                   row(run, routine: routine)
                 }
                 .disabled(run.sessionId == nil)
-              }
+              } }
             }
             .buttonStyle(DeskPressStyle())
           }
@@ -730,7 +735,8 @@ struct SchedulePage: View {
     _schedule = State(initialValue: routine.schedule)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         ScheduleEditor(schedule: $schedule)

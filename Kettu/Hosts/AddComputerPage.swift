@@ -9,7 +9,8 @@ struct AddComputerPage: View {
   @Environment(\.dismiss) private var dismiss
   @State private var discovery = ComputerDiscovery()
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if app.account.isSignedIn { account }
 
@@ -73,12 +74,12 @@ struct AddComputerPage: View {
     let rows = discovery.account
     Section {
       if let rows {
-        ForEach(rows) { computer in
+        ForEach(rows) { computer in WithPerceptionTracking {
           AccountComputerRow(
             computer: computer, waiting: waits(computer),
             connect: { discovery.pairing = computer.host },
             answer: { if case .added(let id) = computer.state { app.pairingRequests.bringForward(id) } })
-        }
+        } }
         if rows.isEmpty { empty.foregroundStyle(Palette.ink3) }
         if discovery.connectable.count >= 2 { ConnectAllRow(discovery: discovery) }
       } else if discovery.failed {
@@ -117,7 +118,8 @@ struct AddComputerPage: View {
 /// Adding a computer over SSH needs a computer's own ssh and keys, so this iPhone points there and
 /// connects once the new computer signs in to the account.
 struct OverSSHPage: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         VStack(alignment: .leading, spacing: 0) {

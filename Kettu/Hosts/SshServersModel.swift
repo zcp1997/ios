@@ -1,10 +1,10 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 
 /// The SSH servers of a computer as its pages share them: what the vault holds, who holds access
 /// now, what the last check of each server found, and what ran on them lately.
-@Observable
+@Perceptible
 final class SshServersModel {
   let host: HostModel
   private(set) var snapshot = SshVaultFullSnapshot.empty

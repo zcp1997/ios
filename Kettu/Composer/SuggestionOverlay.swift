@@ -165,7 +165,8 @@ struct SuggestionInlineOverlay: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let _ = dynamicTypeSize
     let font = Typography.preferred(style)
     let measured = SuggestionOverlayLayout.layout(
@@ -252,9 +253,12 @@ private final class SuggestionTextDrawView: UIView {
     backgroundColor = .clear
     isUserInteractionEnabled = false
     contentMode = .redraw
-    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: SuggestionTextDrawView, _: UITraitCollection) in
-      view.setNeedsDisplay()
-    }
+  }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    guard previous?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+    setNeedsDisplay()
   }
 
   required init?(coder: NSCoder) { nil }

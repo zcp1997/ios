@@ -31,7 +31,8 @@ struct ComputerLiveView: View {
     return String(localized: "an app")
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let computer {
         activeView(computer)
@@ -112,7 +113,7 @@ struct ComputerLiveView: View {
       .background(Palette.app)
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5) }
 
-      GeometryReader { geo in
+      GeometryReader { geo in WithPerceptionTracking {
         ZStack {
           SurfaceDiagonalTray()
 
@@ -167,7 +168,7 @@ struct ComputerLiveView: View {
             .transition(.scale(scale: 0.92).combined(with: .opacity))
           }
         }
-      }
+      } }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {

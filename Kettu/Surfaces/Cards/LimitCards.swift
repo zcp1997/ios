@@ -64,15 +64,16 @@ struct LimitRings: View {
   var left = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let windows = figure.limits.ringWindows
     ZStack {
-      ForEach(Array(windows.prefix(2).enumerated()), id: \.offset) { index, window in
+      ForEach(Array(windows.prefix(2).enumerated()), id: \.offset) { index, window in WithPerceptionTracking {
         let used = window.reached ? 100 : window.percent
         ShareRing(
           share: Double(left ? 100 - used : used) / 100, color: inks.ring(used),
           size: size - CGFloat(index) * (width + size * 0.045) * 2, width: width)
-      }
+      } }
       AgentIcon(agentId: figure.account.markAgentId, size: (size * 0.34).rounded())
     }
     .frame(width: size, height: size)
@@ -87,7 +88,8 @@ struct PercentText: View {
   var size: CGFloat = 34
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     (Text(percent, format: .number) + Text(verbatim: "%").font(.system(size: size * 0.53, weight: .semibold)))
       .monospacedDigit()
       .cardText(.big, size: size, ink: inks.level(level ?? percent))
@@ -101,7 +103,8 @@ struct LimitSmallCard: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let figure, let window = figure.tightest {
       CardCanvas(size: .small) {
         VStack(alignment: .leading, spacing: 0) {
@@ -150,7 +153,8 @@ struct LimitSmallCard: View {
 struct NoLimitsCard: View {
   let size: CardSize
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: size) {
       EmptyCard(title: "No limits yet", line: "No agent on your computers has a plan.")
     }
@@ -163,11 +167,12 @@ struct LimitsMediumCard: View {
   var left = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let accounts = figures.map(\.account)
     CardCanvas(size: .medium) {
       HStack(spacing: 0) {
-        ForEach(figures.prefix(4)) { figure in
+        ForEach(figures.prefix(4)) { figure in WithPerceptionTracking {
           let used = figure.tightest.map { $0.reached ? 100 : $0.percent } ?? 0
           Link(destination: CardLink.usage(hostId: figure.account.hostId)) {
             VStack(spacing: 0) {
@@ -187,7 +192,7 @@ struct LimitsMediumCard: View {
             .frame(maxWidth: .infinity)
           }
           .accessibilityElement(children: .combine)
-        }
+        } }
       }
       .padding(.horizontal, 9)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -203,7 +208,8 @@ struct LimitWindowBar: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let used = window.reached ? 100 : window.percent
     let shown = left ? 100 - used : used
     VStack(spacing: short ? 4 : 5) {
@@ -216,9 +222,9 @@ struct LimitWindowBar: View {
       .foregroundStyle(inks.second)
       Capsule().fill(inks.track)
         .overlay(alignment: .leading) {
-          GeometryReader { room in
+          GeometryReader { room in WithPerceptionTracking {
             Capsule().fill(inks.ring(used)).frame(width: max(shown > 0 ? 5 : 0, room.size.width * Double(shown) / 100))
-          }
+          } }
         }
         .frame(height: 5)
     }
@@ -238,7 +244,8 @@ struct LimitMediumCard: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 8) {
@@ -247,9 +254,9 @@ struct LimitMediumCard: View {
           if let tier = figure.account.badge { Text(verbatim: tier).cardText(.faint) }
         }
         Spacer(minLength: 0)
-        ForEach(Array(figure.limits.detailWindows.prefix(2).enumerated()), id: \.offset) { index, window in
+        ForEach(Array(figure.limits.detailWindows.prefix(2).enumerated()), id: \.offset) { index, window in WithPerceptionTracking {
           LimitWindowBar(window: window, left: left).padding(.top, index == 0 ? 0 : 12)
-        }
+        } }
         if let line { line.cardText(.caution).lineLimit(1).padding(.top, 12) }
       }
       .padding(.horizontal, 15)
@@ -273,7 +280,8 @@ struct LimitsLargeCard: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let accounts = figures.map(\.account)
     let shown = figures.prefix(4)
     let ms = now.timeIntervalSince1970 * 1000
@@ -285,7 +293,7 @@ struct LimitsLargeCard: View {
           .cardText(early > 0 ? .caution : .small, size: 13.5)
           .padding(.top, 2)
           .padding(.bottom, 9)
-        ForEach(shown) { figure in
+        ForEach(shown) { figure in WithPerceptionTracking {
           VStack(spacing: 7) {
             HStack(spacing: 7) {
               AgentIcon(agentId: figure.account.markAgentId, size: 17)
@@ -297,9 +305,9 @@ struct LimitsLargeCard: View {
             }
             .lineLimit(1)
             HStack(spacing: 18) {
-              ForEach(Array(figure.limits.detailWindows.prefix(2).enumerated()), id: \.offset) { _, window in
+              ForEach(Array(figure.limits.detailWindows.prefix(2).enumerated()), id: \.offset) { _, window in WithPerceptionTracking {
                 LimitWindowBar(window: window, left: left, short: true)
-              }
+              } }
               if figure.limits.detailWindows.count == 1 { Color.clear.frame(height: 1) }
             }
             .opacity(figure.signedOut ? 0.5 : 1)
@@ -307,7 +315,7 @@ struct LimitsLargeCard: View {
           .frame(maxHeight: 74)
           .frame(maxHeight: .infinity)
           .overlay(alignment: .top) { Hairline() }
-        }
+        } }
         if shown.count < 4 { Spacer(minLength: 0) }
       }
       .padding(16)
@@ -348,15 +356,16 @@ struct SpendBars: View {
   let height: CGFloat
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let most = Double(max(1, spend.days.map { $0.reduce(0, +) }.max() ?? 1))
     HStack(alignment: .bottom, spacing: 4) {
-      ForEach(Array(spend.days.enumerated()), id: \.offset) { _, day in
+      ForEach(Array(spend.days.enumerated()), id: \.offset) { _, day in WithPerceptionTracking {
         let total = Double(day.reduce(0, +))
         VStack(spacing: 0) {
-          ForEach(Array(day.enumerated().reversed()), id: \.offset) { index, tokens in
+          ForEach(Array(day.enumerated().reversed()), id: \.offset) { index, tokens in WithPerceptionTracking {
             Self.color(index, inks).frame(height: height * max(0, Double(tokens)) / most)
-          }
+          } }
         }
         .frame(maxWidth: .infinity)
         .frame(height: max(3, height * total / most), alignment: .bottom)
@@ -364,7 +373,7 @@ struct SpendBars: View {
         .clipShape(
           UnevenRoundedRectangle(
             cornerRadii: .init(topLeading: 3, bottomLeading: 1.5, bottomTrailing: 1.5, topTrailing: 3)))
-      }
+      } }
     }
     .frame(height: height, alignment: .bottom)
     .accessibilityHidden(true)
@@ -380,7 +389,8 @@ struct SpendBars: View {
 struct SpendSmallCard: View {
   let spend: UsageSnapshot.Spend
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let today = spend.today.tokenParts
     CardCanvas(size: .small) {
       VStack(alignment: .leading, spacing: 0) {
@@ -408,7 +418,8 @@ struct SpendMediumCard: View {
   let spend: UsageSnapshot.Spend
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let today = spend.today.tokenParts
     let month = spend.month.tokenParts
     CardCanvas(size: .medium) {
@@ -428,12 +439,12 @@ struct SpendMediumCard: View {
           Spacer(minLength: 0)
           SpendBars(spend: spend, height: 96)
           HStack(spacing: 9) {
-            ForEach(Array(spend.agents.prefix(3).enumerated()), id: \.offset) { index, name in
+            ForEach(Array(spend.agents.prefix(3).enumerated()), id: \.offset) { index, name in WithPerceptionTracking {
               HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 2).fill(SpendBars.color(index, inks)).frame(width: 7, height: 7)
                 Text(verbatim: name).lineLimit(1)
               }
-            }
+            } }
           }
           .font(.system(size: 12))
           .foregroundStyle(inks.second)
@@ -456,7 +467,8 @@ struct OverviewMediumCard: View {
   let figures: [LimitFigure]
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       HStack(spacing: 16) {
         Link(destination: snapshot.rows.first?.url ?? CardLink.home) {
@@ -479,18 +491,18 @@ struct OverviewMediumCard: View {
           .frame(maxHeight: .infinity)
         }
         Grid(horizontalSpacing: 0, verticalSpacing: 9) {
-          ForEach(0..<2, id: \.self) { line in
+          ForEach(0..<2, id: \.self) { line in WithPerceptionTracking {
             GridRow {
-              ForEach(0..<2, id: \.self) { column in
+              ForEach(0..<2, id: \.self) { column in WithPerceptionTracking {
                 let index = line * 2 + column
                 if index < figures.count {
                   LimitMini(figure: figures[index], size: 48, below: true).frame(maxWidth: .infinity)
                 } else if figures.count > line * 2 {
                   Color.clear.frame(maxWidth: .infinity).frame(height: 1)
                 }
-              }
+              } }
             }
-          }
+          } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -507,7 +519,8 @@ struct LimitMini: View {
   var below = false
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let used = figure.tightest.map { $0.reached ? 100 : $0.percent } ?? 0
     let layout = below ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 5))
     Link(destination: CardLink.usage(hostId: figure.account.hostId)) {
@@ -527,7 +540,8 @@ struct OverviewLargeCard: View {
   let figures: [LimitFigure]
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .large) {
       VStack(alignment: .leading, spacing: 0) {
         if let request = snapshot.rows.first(where: \.waits) {
@@ -540,7 +554,7 @@ struct OverviewLargeCard: View {
           }
           .frame(height: 22)
           VStack(spacing: 0) {
-            ForEach((snapshot.rows + (snapshot.recent ?? [])).prefix(3)) { CardSessionRow(row: $0, height: 36) }
+            ForEach((snapshot.rows + (snapshot.recent ?? [])).prefix(3)) { WithPerceptionTracking(content: CardSessionRow(row: $0, height: 36) ) }
           }
           .padding(.top, 5)
         }
@@ -553,7 +567,7 @@ struct OverviewLargeCard: View {
         }
         Spacer(minLength: 6)
         HStack(spacing: 0) {
-          ForEach(figures.prefix(4)) { LimitMini(figure: $0, size: 32).frame(maxWidth: .infinity) }
+          ForEach(figures.prefix(4)) { WithPerceptionTracking(content: LimitMini(figure: $0, size: 32).frame(maxWidth: .infinity) ) }
         }
         .frame(height: 34)
       }
@@ -567,7 +581,8 @@ struct OverviewLargeCard: View {
 private struct ProjectsStrip: View {
   let projects: [ProjectCard]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ProjectsCard(projects: projects, size: .medium).padding(-14).frame(height: 142)
   }
 }

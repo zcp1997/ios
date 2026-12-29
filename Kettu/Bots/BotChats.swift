@@ -84,7 +84,8 @@ extension ExternalConversation {
 
 /// The dot of a chat with something new.
 private struct BotChatDot: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle().fill(Palette.control).frame(width: 8, height: 8).padding(.trailing, 4)
       .accessibilityLabel("Something new")
   }
@@ -202,7 +203,8 @@ struct BotAllChatsDrawer: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let lines = lines
     let elsewhere = elsewhere
     VStack(spacing: 0) {
@@ -214,13 +216,13 @@ struct BotAllChatsDrawer: View {
       } else {
         Form {
           if elsewhere.isEmpty {
-            Section { ForEach(lines) { line in row(line) } }
+            Section { ForEach(lines) { line in WithPerceptionTracking { row(line) } } }
           } else {
             if !lines.isEmpty {
-              Section("Opened in Kettu") { ForEach(lines) { line in row(line) } }
+              Section("Opened in Kettu") { ForEach(lines) { line in WithPerceptionTracking { row(line) } } }
             }
             Section("Other conversations in \(host.bot(botId)?.external?.provider.appName ?? "")") {
-              ForEach(elsewhere) { one in row(one) }
+              ForEach(elsewhere) { one in WithPerceptionTracking { row(one) } }
             }
           }
         }
@@ -320,7 +322,8 @@ struct BotArchivedChatsDrawer: View {
     bot.map { BotDisplay.chatTitle(chat, bot: $0, on: host) } ?? chat.title
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let chats = chats
     VStack(spacing: 0) {
       DrawerBar(title: Text("Archived chats"))
@@ -332,7 +335,7 @@ struct BotArchivedChatsDrawer: View {
             SearchField(prompt: Text("Search chats"), text: $query, raised: true).formBareRow()
           }
           Section {
-            ForEach(chats) { chat in row(chat) }
+            ForEach(chats) { chat in WithPerceptionTracking { row(chat) } }
           } footer: {
             FormFootnoteMark {
               if let provider = bot?.external?.provider {
@@ -434,7 +437,8 @@ struct BotArchivedChatsDrawer: View {
 struct BotPausedCallsDrawer: View {
   let bot: BotView
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let calls = bot.pausedCalls ?? []
     VStack(spacing: 0) {
       DrawerBar(title: Text("Turned away while paused"))
@@ -443,7 +447,7 @@ struct BotPausedCallsDrawer: View {
       } else {
         Form {
           Section {
-            ForEach(calls) { call in
+            ForEach(calls) { call in WithPerceptionTracking {
               HStack(alignment: .top, spacing: 12) {
                 Image(icon: call.source == .webhook ? .webhook : .chat)
                   .font(Typography.icon(19)).foregroundStyle(Palette.iconInk).frame(width: 20, height: 20)
@@ -455,7 +459,7 @@ struct BotPausedCallsDrawer: View {
                 Text(verbatim: BotV2Labels.shortRowTime(call.at))
                   .font(Typography.facts).foregroundStyle(Palette.ink3).fixedSize()
               }
-            }
+            } }
           }
         }
         .deskForm()
@@ -470,7 +474,8 @@ struct BotChannelMark: View {
   let key: String
   var size: CGFloat = 30
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let brand = BotChannelBrand(key: key)
     Image(icon: brand?.icon ?? .chat)
       .font(.system(size: size * 0.6))

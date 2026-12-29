@@ -21,7 +21,8 @@ struct RequestHeading<Trail: View>: View {
   let text: Text
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       AgentMark(agentId, size: 18)
       text.lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -41,7 +42,8 @@ extension RequestHeading where Trail == EmptyView {
 
 /// The hairline over a card's answers.
 struct CardRule: View {
-  var body: some View { Rectangle().fill(Palette.line).frame(height: 0.5) }
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View { Rectangle().fill(Palette.line).frame(height: 0.5) }
 }
 
 /// A card's answer, on the kit's buttons: white with a hairline and its icon in color, or the
@@ -66,7 +68,8 @@ struct AnswerLabel: View {
   let icon: ImageResource
   var color: Color?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       let mark = Image(icon: icon).font(Typography.icon(17))
       if let color { mark.foregroundStyle(color) } else { mark }
@@ -112,7 +115,8 @@ struct ChoiceMark: View {
   var multi = false
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if multi {
         RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -141,7 +145,8 @@ struct QuietRequestLine: View {
   let text: Text
   var answer: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Image(icon: icon).font(Typography.icon(15)).accessibilityHidden(true).frame(width: Typography.iconSpace(20))
       (answer.map { text + Text(verbatim: " · ") + Text($0) } ?? text).lineLimit(1)
@@ -173,7 +178,8 @@ struct AnswerButtons: View {
   var busy: String?
   let answer: (Answer) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 7) { buttons }
       VStack(spacing: 7) { buttons }
@@ -183,7 +189,7 @@ struct AnswerButtons: View {
   }
 
   private var buttons: some View {
-    ForEach(answers) { item in
+    ForEach(answers) { item in WithPerceptionTracking {
       Button {
         answer(item)
       } label: {
@@ -203,7 +209,7 @@ struct AnswerButtons: View {
         }
       }
       .buttonStyle(RequestButtonStyle(kind: kind(item.look), fill: true))
-    }
+    } }
   }
 
   private func kind(_ look: Answer.Look) -> KettuButtonStyle.Kind {
@@ -225,7 +231,8 @@ struct RequestSubject: View {
   /// The computer the subject is on, as "on MacBook Pro".
   var on: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 7) {
       Image(icon: icon).font(Typography.icon(15)).foregroundStyle(.secondary)
         .accessibilityHidden(true)
@@ -246,7 +253,8 @@ struct RequestSubject: View {
 struct RequestReason<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content
       .threadFont(13.5, relativeTo: .footnote)
       .foregroundStyle(.secondary)
@@ -266,7 +274,8 @@ struct RequestNote: View {
   var icon: ImageResource?
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       if let icon {
         Image(icon: icon).font(Typography.icon(14)).accessibilityHidden(true)
@@ -285,13 +294,14 @@ struct AutoDenyNote: View {
   let expiresAt: Double
   let clock: HostClock
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
       let left = Int(clock.secondsLeft(until: expiresAt, at: context.date).rounded(.up))
       RequestNote(
         icon: .timer,
         text: Text("Auto-deny in \(Text(verbatim: String(format: "%d:%02d", left / 60, left % 60)).monospacedDigit())"))
-    }
+    } }
   }
 }
 
@@ -301,7 +311,8 @@ struct AskHeading: View {
   let title: Text
   let note: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 9) {
       Image(icon: icon).font(Typography.icon(19)).foregroundStyle(Palette.ink)
         .frame(width: Typography.iconSpace(20)).padding(.top, 1).accessibilityHidden(true)
@@ -332,7 +343,8 @@ struct AnsweredRequestLine<Trail: View>: View {
   var device: String?
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DoneLine(mark: mark, answer: answer, subject: subject, mono: mono, device: device) { trail }
   }
 }
@@ -355,7 +367,8 @@ struct DoneLine<End: View>: View {
     return mono ? Text(verbatim: subject).font(Typography.mono(12.5, relativeTo: .footnote)) : Text(verbatim: subject)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if about != nil {
         HStack(spacing: 7) {
@@ -430,7 +443,8 @@ struct DoneLineToggle: View {
   let title: Text
   let open: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 3) {
       title.lineLimit(1)
       Image(icon: open ? .chevronUp : .chevronDown).font(Typography.icon(12))
@@ -444,7 +458,8 @@ struct DoneLineToggle: View {
 struct DoneLineBox<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 5) { content }
       .threadFont(13.5, relativeTo: .footnote)
       .padding(.horizontal, 12)
@@ -463,7 +478,8 @@ struct DoneLineRow<Value: View>: View {
   let label: Text
   @ViewBuilder var value: Value
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AdaptiveKeyValueRow(spacing: 10, stackedSpacing: 3) {
       label.foregroundStyle(Palette.threadMuted)
     } value: {
@@ -485,7 +501,8 @@ struct LineButton: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 4) {
         if busy {
@@ -511,7 +528,8 @@ struct LineButton: View {
 struct ThreadDivider<Label: View>: View {
   @ViewBuilder var label: Label
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 10) {
       rule(.leading)
       HStack(spacing: 5) { label }
@@ -549,7 +567,8 @@ extension ThreadDivider {
 struct DividerIcon: View {
   let icon: ImageResource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon).font(Typography.icon(13)).accessibilityHidden(true)
   }
 }

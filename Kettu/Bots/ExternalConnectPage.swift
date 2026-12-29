@@ -5,8 +5,9 @@ import SwiftUI
 struct ExternalProviderRows: View {
   let hostId: String?
 
-  var body: some View {
-    ForEach([ExternalProvider.muse, .cue, .dots], id: \.self) { provider in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach([ExternalProvider.muse, .cue, .dots], id: \.self) { provider in WithPerceptionTracking {
       NavigationLink(value: AppRoute.externalConnect(hostId: hostId, provider)) {
         LabeledContent {
           Text(kind(provider))
@@ -17,7 +18,7 @@ struct ExternalProviderRows: View {
           }
         }
       }
-    }
+    } }
   }
 
   private func kind(_ provider: ExternalProvider) -> LocalizedStringKey {
@@ -64,7 +65,8 @@ struct ExternalConnectPage: View {
 
   private var target: ExternalSignIns.Target { .init(provider: provider) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let host {
       let phase = host.externalSignIns.phase(target)
       page(host, phase)

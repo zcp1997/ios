@@ -101,7 +101,8 @@ struct FileEditorView: View {
   private var isDirty: Bool { text != savedText }
   private var exceedsSizeLimit: Bool { Data(text.utf8).count > FileWriteLimits.limit(for: path) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       VStack(spacing: 0) {
         if showingFind {

@@ -1,10 +1,10 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
 /// One host as the device sees it: its connection, its lists and the sessions open on screen.
-@Observable
+@Perceptible
 final class HostModel: Identifiable {
   /// The host as the lists show it, its name, system and version as it last said.
   private(set) var info: HostInfo
@@ -14,8 +14,8 @@ final class HostModel: Identifiable {
   /// How far this device's clock is from the host's, for the times that run since one it sent.
   var clock: HostClock { client.clock }
   /// The sessions the host's clock was asked of since it connected.
-  @ObservationIgnored private var clockAsked: Set<String> = []
-  @ObservationIgnored private var clockReading: Task<Void, Never>?
+  @PerceptionIgnored private var clockAsked: Set<String> = []
+  @PerceptionIgnored private var clockReading: Task<Void, Never>?
   /// The connection to a real host, which follows the app into the background and back.
   let remote: RemoteChannel?
   private(set) var state: ConnectionState = .connecting
@@ -43,12 +43,12 @@ final class HostModel: Identifiable {
   private(set) var refusedAccount: String?
   /// The host's lists as this device keeps them. Views read the copies of each list below, so a
   /// change to one session's summary redraws only what reads the summaries.
-  @ObservationIgnored private var cache = HostCache() {
+  @PerceptionIgnored private var cache = HostCache() {
     didSet { publish() }
   }
   private(set) var summaries: [String: SessionSummary] = [:]
   /// The same summaries, each observed on its own, for the rows that show one session's.
-  @ObservationIgnored private let summaryById = ObservedByKey<String, SessionSummary>()
+  @PerceptionIgnored private let summaryById = ObservedByKey<String, SessionSummary>()
   /// The host's workflow tasks; empty on a host from before them.
   private(set) var tasks: [String: TaskSummary] = [:]
   /// What the threads of the sub-sessions on screen say, kept so a row that comes back shows it at once.
@@ -56,14 +56,14 @@ final class HostModel: Identifiable {
   /// The host's Bots, dispatch requests, and installed plugin Bot channels; empty on older hosts.
   private(set) var bots: [BotView] = []
   /// Each Bot observed on its own so views reading `bot(_:)` redraw only when that Bot changes.
-  @ObservationIgnored private let botById = ObservedByKey<String, BotView>()
+  @PerceptionIgnored private let botById = ObservedByKey<String, BotView>()
   /// Last published Bot snapshot by id, used to diff changed Bots into `botById`.
-  @ObservationIgnored private var publishedBotsById: [String: BotView] = [:]
+  @PerceptionIgnored private var publishedBotsById: [String: BotView] = [:]
   private(set) var botRequests: [BotRequest] = []
   /// Each request by its id, and by the session that works on it, observed on its own for the
   /// references in a thread.
-  @ObservationIgnored private let botRequestById = ObservedByKey<String, BotRequest>()
-  @ObservationIgnored private let botRequestBySession = ObservedByKey<String, BotRequest>()
+  @PerceptionIgnored private let botRequestById = ObservedByKey<String, BotRequest>()
+  @PerceptionIgnored private let botRequestBySession = ObservedByKey<String, BotRequest>()
   private(set) var botChannels: [BotChannelView] = []
   /// Bots pinned on this host (`BotGroupsState.pins`), kept beside the Bots' definitions.
   private(set) var botPins: [String: BotPin] = [:]
@@ -80,23 +80,23 @@ final class HostModel: Identifiable {
   /// 宿主机当前活跃的托管 SSH 会话租约列表与 ID 集合（来自 `ssh.leases` 事件与 `ssh.listLeases` 按需拉取）。
   private(set) var sshLeases: [SshAccessLease] = []
   private(set) var activeSshLeaseIds: Set<String> = []
-  @ObservationIgnored private var hasLoadedHostSshLeases = false
-  @ObservationIgnored private var loadedSshLeaseSessions: Set<String> = []
-  @ObservationIgnored private var botAvatarImages: [String: UIImage] = [:]
+  @PerceptionIgnored private var hasLoadedHostSshLeases = false
+  @PerceptionIgnored private var loadedSshLeaseSessions: Set<String> = []
+  @PerceptionIgnored private var botAvatarImages: [String: UIImage] = [:]
   /// The pictures among them to read from the host again. They show until it answers.
-  @ObservationIgnored private var staleBotAvatars: Set<String> = []
-  @ObservationIgnored private var botAvatarTasks: [String: Task<(image: UIImage, kept: Data?)?, Never>] = [:]
-  @ObservationIgnored private var botAvatarGenerations: [String: Int] = [:]
+  @PerceptionIgnored private var staleBotAvatars: Set<String> = []
+  @PerceptionIgnored private var botAvatarTasks: [String: Task<(image: UIImage, kept: Data?)?, Never>] = [:]
+  @PerceptionIgnored private var botAvatarGenerations: [String: Int] = [:]
   private(set) var botAvatarVersions: [String: Int] = [:]
   /// Home's tree, built whole when a session moves in it or the tasks change, and otherwise only
   /// the parents whose sessions changed are built again.
   private(set) var cachedHomeTree: [HomeNode] = []
   /// The same parents by Home's groups, in the order each shows.
   private(set) var homeGroups = HomeGroups()
-  @ObservationIgnored var homeIndex = HomeTreeIndex()
-  @ObservationIgnored private var homeTotals = HomeTotals()
+  @PerceptionIgnored var homeIndex = HomeTreeIndex()
+  @PerceptionIgnored private var homeTotals = HomeTotals()
   /// The cache's revision of the summaries last published.
-  @ObservationIgnored private var summaryRevision = 0
+  @PerceptionIgnored private var summaryRevision = 0
   /// The requests Home's parents hold, as a scalar the notifications' tidying follows without
   /// reading every summary.
   private(set) var cachedNeedsYouCount = 0
@@ -144,16 +144,16 @@ final class HostModel: Identifiable {
   /// last said; the host's own window and other devices, never this one.
   private(set) var viewers: [String: [SessionViewer]] = [:]
   /// Open desktop browser tabs reported to the host for watched sessions.
-  @ObservationIgnored let browserTabs = SessionBrowserTabs()
-  @ObservationIgnored let screens: SessionScreens
+  @PerceptionIgnored let browserTabs = SessionBrowserTabs()
+  @PerceptionIgnored let screens: SessionScreens
   /// 按页面 token 管理前台 Bot 可见性声明与 `bots.show` 串行上报。
-  @ObservationIgnored let botScreens: BotScreens
+  @PerceptionIgnored let botScreens: BotScreens
   /// Ref-counts active device list views and syncs `devices.watchList` / `devices.unwatchList`.
-  @ObservationIgnored let deviceListWatcher: MobileDeviceListWatcher
+  @PerceptionIgnored let deviceListWatcher: MobileDeviceListWatcher
   /// The app it belongs to, for what the other computers know, such as an account's newest limits.
-  @ObservationIgnored weak var app: AppModel?
+  @PerceptionIgnored weak var app: AppModel?
   /// 已创建的管理模型缓存，用于在不触发懒初始化的前提下同步连接状态变更。
-  @ObservationIgnored private var createdAdmin: HostAdminModel?
+  @PerceptionIgnored private var createdAdmin: HostAdminModel?
   /// What the owner manages on the host, read once a page first asks.
   var admin: HostAdminModel {
     if let createdAdmin { return createdAdmin }
@@ -169,42 +169,42 @@ final class HostModel: Identifiable {
     return !admin.updateTracker.isRestartTimedOut()
   }
   /// The pull requests and issues its replies name.
-  @ObservationIgnored private(set) lazy var references = GitHubReferences(host: self)
+  @PerceptionIgnored private(set) lazy var references = GitHubReferences(host: self)
   /// The sessions and Bot requests its threads can name.
-  @ObservationIgnored private(set) lazy var threadRefs = ThreadRefDirectory(host: self)
+  @PerceptionIgnored private(set) lazy var threadRefs = ThreadRefDirectory(host: self)
   /// Its load, while something on screen follows it.
-  @ObservationIgnored private(set) lazy var load = HostLoadModel(host: self)
+  @PerceptionIgnored private(set) lazy var load = HostLoadModel(host: self)
 
-  @ObservationIgnored private var sessionModels: [String: SessionModel] = [:]
+  @PerceptionIgnored private var sessionModels: [String: SessionModel] = [:]
   /// The sessions whose screens were in front last, the latest last: their threads stay when no
   /// screen shows them, so going back to one draws it at once.
-  @ObservationIgnored private var recentSessions: [String] = []
+  @PerceptionIgnored private var recentSessions: [String] = []
   /// How many sessions keep their threads once left, besides those a screen holds.
   static let keptThreads = 5
   /// The host's summaries say when a running turn started and how far its plan got, so Home reads
   /// no session's thread for them.
   private(set) var reportsRunState = false
-  @ObservationIgnored private var task: Task<Void, Never>?
+  @PerceptionIgnored private var task: Task<Void, Never>?
   /// Active full reload triggered by a non-resumed connection; cancelled when a newer connect or disconnect occurs.
-  @ObservationIgnored private var reloadTask: Task<Void, Never>?
+  @PerceptionIgnored private var reloadTask: Task<Void, Never>?
   /// Coordinates displayed connection state, monotonic reload generations, and retry recovery.
-  @ObservationIgnored private var connectionRecovery = HostConnectionRecovery()
+  @PerceptionIgnored private var connectionRecovery = HostConnectionRecovery()
   /// Coalesces deferred off-screen thread release onto the next main-actor turn.
-  @ObservationIgnored private var pendingReleaseThreads = false
+  @PerceptionIgnored private var pendingReleaseThreads = false
   /// 存量未登录 daemon 后台静默补登任务与退避状态。
-  @ObservationIgnored private var daemonBackfillTask: Task<Void, Never>?
-  @ObservationIgnored private var daemonBackfillLimitHit = false
-  @ObservationIgnored private var listeners: [UUID: AsyncStream<JSONValue>.Continuation] = [:]
-  @ObservationIgnored private var followers: [UUID: AsyncStream<HostUpdate>.Continuation] = [:]
-  @ObservationIgnored private var terminalFeed: AsyncStream<ChannelMessage>.Continuation?
-  @ObservationIgnored private var deviceFeed: AsyncStream<ChannelMessage>.Continuation?
-  @ObservationIgnored private var remoteDesktopFeeds: [UUID: AsyncStream<ChannelMessage>.Continuation] = [:]
+  @PerceptionIgnored private var daemonBackfillTask: Task<Void, Never>?
+  @PerceptionIgnored private var daemonBackfillLimitHit = false
+  @PerceptionIgnored private var listeners: [UUID: AsyncStream<JSONValue>.Continuation] = [:]
+  @PerceptionIgnored private var followers: [UUID: AsyncStream<HostUpdate>.Continuation] = [:]
+  @PerceptionIgnored private var terminalFeed: AsyncStream<ChannelMessage>.Continuation?
+  @PerceptionIgnored private var deviceFeed: AsyncStream<ChannelMessage>.Continuation?
+  @PerceptionIgnored private var remoteDesktopFeeds: [UUID: AsyncStream<ChannelMessage>.Continuation] = [:]
   /// Where the lists and threads are saved; nil once the host is removed, so nothing is saved again.
-  @ObservationIgnored private(set) var deviceCache: DeviceCache?
+  @PerceptionIgnored private(set) var deviceCache: DeviceCache?
   /// Where its sessions' drafts are kept; nil once the host is removed, like the cache.
-  @ObservationIgnored private var drafts: DraftStore?
+  @PerceptionIgnored private var drafts: DraftStore?
   /// The editor's unsaved files, which outlive the pages that edit them.
-  @ObservationIgnored private let fileDrafts = FileDrafts()
+  @PerceptionIgnored private let fileDrafts = FileDrafts()
   /// Notes written for tasks' waiting steps, and the steps whose answer is on its way.
   var taskDrafts: [String: String] = [:]
   /// What was typed in the Commit and Create pull request sheets, until the write it was for goes through.
@@ -212,16 +212,16 @@ final class HostModel: Identifiable {
   var taskSends: Set<String> = []
   /// The lists went stale only because the connection dropped, so a resumed session makes them
   /// live again.
-  @ObservationIgnored private var listsDropped = false
+  @PerceptionIgnored private var listsDropped = false
   /// 本次运行周期是否已与主机完成至少一次在线会话列表同步（冷启动仅从磁盘恢复时为 false，确保首次传 since=0 拉全量基线）。
-  @ObservationIgnored private var hasLiveSessionSync = false
+  @PerceptionIgnored private var hasLiveSessionSync = false
   /// True once `bots.list` has succeeded on the current connection (false when only restored from
   /// disk cache or while disconnected/reloading).
-  @ObservationIgnored private var hasLiveBotsSync = false
+  @PerceptionIgnored private var hasLiveBotsSync = false
   /// The host kept the session through the drop: the next connection reads nothing again.
-  @ObservationIgnored private var resuming = false
+  @PerceptionIgnored private var resuming = false
   /// Attachment records of messages dropped while the host was away, removed once it is back.
-  @ObservationIgnored private var unusedAttachments: [String] = []
+  @PerceptionIgnored private var unusedAttachments: [String] = []
 
   var id: String { info.id }
 
@@ -464,10 +464,10 @@ final class HostModel: Identifiable {
   }
 
   /// The start the prepared session held is for.
-  @ObservationIgnored private var preparedKey: String?
+  @PerceptionIgnored private var preparedKey: String?
   /// How many New session pages want a prepared session for each start. The host answers every
   /// request for the same start with the same session, so it goes only once no page wants it.
-  @ObservationIgnored private var preparedClaims: [String: Int] = [:]
+  @PerceptionIgnored private var preparedClaims: [String: Int] = [:]
 
   func claimPrepared(_ key: String) { preparedClaims[key, default: 0] += 1 }
 

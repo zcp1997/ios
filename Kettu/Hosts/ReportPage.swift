@@ -41,7 +41,8 @@ struct ReportPage: View {
   private var description: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var saveOnly: Bool { app.localMode || !host.cloudEnabled }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let sent {
         submitted(sent)
@@ -160,7 +161,7 @@ struct ReportPage: View {
 
   @ViewBuilder private func bundle(_ report: DeviceReport) -> some View {
     Section {
-      ForEach(report.files, id: \.path) { file in
+      ForEach(report.files, id: \.path) { file in WithPerceptionTracking {
         LabeledContent {
           Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))
             .font(.footnote)
@@ -172,7 +173,7 @@ struct ReportPage: View {
             Image(icon: .doc)
           }
         }
-      }
+      } }
     } header: {
       Text("In the bundle")
     } footer: {

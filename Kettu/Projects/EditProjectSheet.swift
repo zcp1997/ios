@@ -73,7 +73,8 @@ struct EditProjectSheet: View {
     Array(draftFolders.dropFirst())
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 20) {
@@ -137,12 +138,12 @@ struct EditProjectSheet: View {
     .presentationDetents([.large])
     .kettuSheet(desk: true)
     .interactiveDismissDisabled(saving || removing)
-    .sheet(isPresented: $pickingIcon) {
+    .sheet(isPresented: $pickingIcon) { WithPerceptionTracking {
       ProjectIconPickerSheet(host: host, project: liveProject, initialIcon: draftIcon) { picked in
         draftIcon = picked
       }
-    }
-    .sheet(isPresented: $addingFolder) {
+    } }
+    .sheet(isPresented: $addingFolder) { WithPerceptionTracking {
       HostFolderBrowser(
         host: host,
         action: "Add",
@@ -151,7 +152,7 @@ struct EditProjectSheet: View {
       ) { pickedPath in
         try await appendFolder(pickedPath)
       }
-    }
+    } }
     .removeProjectConfirmation($askingRemove, host: host, project: liveProject, remove: removeProject)
   }
 
@@ -251,14 +252,14 @@ struct EditProjectSheet: View {
 
       VStack(spacing: 0) {
         primaryRow
-        ForEach(visibleDiscovered, id: \.relativePath) { entry in
+        ForEach(visibleDiscovered, id: \.relativePath) { entry in WithPerceptionTracking {
           rowDivider
           discoveredRow(entry.repo, relativePath: entry.relativePath)
-        }
-        ForEach(addedFolders, id: \.self) { folder in
+        } }
+        ForEach(addedFolders, id: \.self) { folder in WithPerceptionTracking {
           rowDivider
           addedFolderRow(folder)
-        }
+        } }
         rowDivider
         Button {
           addingFolder = true
@@ -416,7 +417,7 @@ struct EditProjectSheet: View {
         .padding(.horizontal, 4)
 
       VStack(spacing: 0) {
-        ForEach(Array(draftIgnored.enumerated()), id: \.element) { index, rel in
+        ForEach(Array(draftIgnored.enumerated()), id: \.element) { index, rel in WithPerceptionTracking {
           if index > 0 { rowDivider }
           let name = rel.split(separator: "/").last.map(String.init) ?? rel
           HStack(spacing: 12) {
@@ -452,7 +453,7 @@ struct EditProjectSheet: View {
           .padding(.horizontal, 14)
           .padding(.vertical, 10)
           .frame(minHeight: 56)
-        }
+        } }
       }
       .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
       .overlay {

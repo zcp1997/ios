@@ -94,7 +94,8 @@ struct BotAvatarPicker: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("Picture")) {
         Button("Done") {
@@ -143,7 +144,7 @@ struct BotAvatarPicker: View {
 
   private var palettePicker: some View {
     HStack(spacing: 0) {
-      ForEach(BotAvatarPalette.allCases, id: \.self) { pal in
+      ForEach(BotAvatarPalette.allCases, id: \.self) { pal in WithPerceptionTracking {
         Button {
           keepingInitialPack = false
           palette = pal
@@ -167,7 +168,7 @@ struct BotAvatarPicker: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: pal.rawValue.capitalized))
         .accessibilityAddTraits(pal == palette ? .isSelected : [])
-      }
+      } }
     }
     .padding(.horizontal, 16)
   }
@@ -175,7 +176,7 @@ struct BotAvatarPicker: View {
   private var animalGrid: some View {
     let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
     return LazyVGrid(columns: columns, spacing: 14) {
-      ForEach(BotAvatarPreset.allPresets, id: \.rawValue) { item in
+      ForEach(BotAvatarPreset.allPresets, id: \.rawValue) { item in WithPerceptionTracking {
         let selected = !keepingInitialPack && item == preset
         Button {
           keepingInitialPack = false
@@ -201,7 +202,7 @@ struct BotAvatarPicker: View {
           }
         }
         .buttonStyle(.plain)
-      }
+      } }
     }
     .padding(.horizontal, 16)
   }

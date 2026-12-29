@@ -11,7 +11,8 @@ struct YouNotificationsView: View {
   @State private var themeSounds = ThemeSoundManager.shared
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let notifications = NotificationsModel.shared
     let denied = notifications.authorization == .denied
     Form {
@@ -116,7 +117,7 @@ struct YouNotificationsView: View {
       }
       let editable = senders.contains { $0.state == .connected }
       Section {
-        ForEach(offered) { kind in
+        ForEach(offered) { kind in WithPerceptionTracking {
           SetSwitch(
             Text(kind.title), note: note(kind, senders), lead: .icon(kind.icon),
             on: Binding {
@@ -129,7 +130,7 @@ struct YouNotificationsView: View {
             }
           )
           .disabled(!editable)
-        }
+        } }
       } header: {
         Text("Notify me")
       }
@@ -151,14 +152,14 @@ struct YouNotificationsView: View {
   @ViewBuilder private var from: some View {
     if !app.hosts.isEmpty {
       Section {
-        ForEach(app.hosts) { host in
+        ForEach(app.hosts) { host in WithPerceptionTracking {
           FromRow(
             host: host, on: sends(host), known: choices(host) != nil,
             open: { app.open(.manage(host.id, .notifications)) }
           ) { on in
             turn(host, on: on)
           }
-        }
+        } }
       } header: {
         Text("From")
       }
@@ -192,14 +193,16 @@ struct YouNotificationsView: View {
   // MARK: How they show
 
   private func how(denied: Bool) -> some View {
-    @Bindable var notifications = NotificationsModel.shared
+    @Perception.Bindable var notifications = NotificationsModel.shared
     let _ = themeSounds.revision
     let _ = themes.generation
     let watchers = senders.filter { !notifications.screenless.contains($0.id) }
     return Section {
-      SetSwitch(
-        Text("Live Activity while working"), note: Text("Lock Screen and Dynamic Island"),
-        on: $notifications.liveActivity)
+      if NotificationsModel.hasLiveActivities {
+        SetSwitch(
+          Text("Live Activity while working"), note: Text("Lock Screen and Dynamic Island"),
+          on: $notifications.liveActivity)
+      }
       if notifications.liveActivity {
         SetMenu(
           Text("It shows"),
@@ -298,7 +301,8 @@ private struct FromRow: View {
   let open: () -> Void
   let turn: (Bool) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       Button(action: open) {
         SetLabel(

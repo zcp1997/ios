@@ -168,7 +168,8 @@
       ]
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       let (name, entry) = pages[page % pages.count]
       VStack(spacing: 0) {
         HStack {
@@ -283,7 +284,7 @@
         ("Hits dropped", .dropped(drop)), ("None", nil),
       ]
       return VStack(alignment: .leading, spacing: 6) {
-        ForEach(notices, id: \.0) { name, notice in
+        ForEach(notices, id: \.0) { name, notice in WithPerceptionTracking {
           caption(name)
           ComposerTray(folded: true) {
             Text(verbatim: "Reply…").frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading).padding(8)
@@ -294,7 +295,7 @@
               CacheNoticeRow(notice: notice, disable: notice == .dropped(drop) ? nil : {}) {}
             }
           }
-        }
+        } }
       }
       .padding(.vertical, 12)
     }

@@ -13,7 +13,8 @@ struct PermissionCard: View {
 
   private var connected: Bool { model.host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let request = OpenRequest.permission(tool)
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
@@ -54,7 +55,8 @@ struct DockedAskLine<Card: View>: View {
   @ViewBuilder let card: Card
   @State private var open = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 8) {
       Button {
         openInPlace { open.toggle() }
@@ -105,7 +107,8 @@ struct UnansweredQuestion: View {
   let end: QuestionEnd
   let question: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 2) {
       DoneLine(mark: .quiet(.xCircle), answer: reason) { EmptyView() }
       Text(verbatim: question)
@@ -158,7 +161,8 @@ struct AnsweredLine: View {
     return AnsweredQuestionSummary(questions: questions)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let summary = questionSummary
     let hasQuestions = summary.map { !$0.rows.isEmpty } ?? false
     VStack(alignment: .leading, spacing: 6) {

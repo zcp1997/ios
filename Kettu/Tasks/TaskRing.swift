@@ -54,7 +54,8 @@ struct TaskRing: View {
       line: line)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let breathes = !reduceMotion && states.contains(.running)
     ring(breathes: breathes)
       .overlay {

@@ -273,20 +273,21 @@ struct SwitchAgentMarks: View {
   let agentIds: [String]
   @Environment(\.colorScheme) private var colorScheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if agentIds.isEmpty {
       Image(icon: .swap)
         .font(Typography.icon(15))
         .accessibilityHidden(true)
     } else {
       HStack(spacing: -2) {
-        ForEach(Array(agentIds.prefix(3)), id: \.self) { id in
+        ForEach(Array(agentIds.prefix(3)), id: \.self) { id in WithPerceptionTracking {
           AgentMark(id, size: 15)
             .frame(width: 21, height: 21)
             .background(
               colorScheme == .dark ? Color.clear : Palette.card,
               in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-        }
+        } }
       }
       .padding(.leading, -3)
       .accessibilityHidden(true)
@@ -300,7 +301,8 @@ struct AtLimitSummaryRow: View {
   let host: HostModel
   let agent: AgentStatus
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rule = AtLimitUI.resolvedRule(host: host, agentId: agent.id)
     SetPush {
       AtLimitPage(host: host, agentId: agent.id)
@@ -325,11 +327,11 @@ struct AtLimitSummaryRow: View {
       HStack(spacing: 3) {
         SetValue(text: Text(LocalizedStringResource("atLimit.stepTo", defaultValue: "To")))
         HStack(spacing: 5) {
-          ForEach(Array(rule.to.prefix(4).enumerated()), id: \.offset) { _, step in
+          ForEach(Array(rule.to.prefix(4).enumerated()), id: \.offset) { _, step in WithPerceptionTracking {
             AgentMark(step.agent, size: 17)
               .frame(width: 26, height: 26)
               .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-          }
+          } }
         }
         .accessibilityHidden(true)
       }
@@ -400,7 +402,8 @@ struct AtLimitPage: View {
     return host.orderedAgents.filter { !used.contains($0.id) && !$0.isOff }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let rule = effective
     let online = host.state.isConnected
     Form {
@@ -491,9 +494,9 @@ struct AtLimitPage: View {
   private func swapSection(steps: [AtLimitStep], online: Bool) -> some View {
     let remaining = addableCandidates
     Section {
-      ForEach(Array(steps.enumerated()), id: \.element.agent) { index, step in
+      ForEach(Array(steps.enumerated()), id: \.element.agent) { index, step in WithPerceptionTracking {
         stepRow(step: step, index: index, total: steps.count, online: online)
-      }
+      } }
     } header: {
       SetHead(title: Text("Switch to")) {
         if !remaining.isEmpty, steps.count < AtLimit.maxSteps {
@@ -538,7 +541,7 @@ struct AtLimitPage: View {
         note: Text(verbatim: note),
         lead: .view(AgentMark(step.agent, size: 22))
       ) {
-        TimelineView(.everyMinute) { context in
+        TimelineView(.everyMinute) { context in WithPerceptionTracking {
           let now = context.date.timeIntervalSince1970 * 1000
           if let status = AtLimitUI.candidateStatus(host: host, agentId: step.agent, model: step.model, now: now) {
             Text(verbatim: status.text)
@@ -547,7 +550,7 @@ struct AtLimitPage: View {
               .monospacedDigit()
               .lineLimit(1)
           }
-        }
+        } }
       }
     }
     .opacity(draggingId == step.agent ? 0.55 : 1)
@@ -728,7 +731,8 @@ private struct AtLimitStepDrawer: View {
     !effortStops.isEmpty || draft.effort != nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Text(verbatim: host.agentName(step.agent))
         .font(Typography.scaled(17, .semibold, relativeTo: .headline))

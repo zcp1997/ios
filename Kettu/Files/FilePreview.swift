@@ -91,7 +91,8 @@ struct FilePreview: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .overlay(alignment: .bottomTrailing) {
@@ -142,10 +143,10 @@ struct FilePreview: View {
       .task(id: target) { await load() }
       .task(id: target.path) { await followExternalUpdates() }
       .onDisappear { cleanupDownloadedFile() }
-      .sheet(item: $sharingFile) { item in
+      .sheet(item: $sharingFile) { item in WithPerceptionTracking {
         ActivityShareSheet(url: item.url)
-      }
-      .fullScreenCover(isPresented: $editing) {
+      } }
+      .fullScreenCover(isPresented: $editing) { WithPerceptionTracking {
         let currentChanges: CodeChanges? = {
           if case .code(_, let changes, _) = state { return changes }
           return nil
@@ -159,17 +160,17 @@ struct FilePreview: View {
           self.fileSize = written.size
           Task { await rerender(text: savedText, size: written.size) }
         }
-      }
+      } }
       .failureAlert($downloadError)
-      .navigationDestination(isPresented: $showingChanges) {
+      .navigationDestination(isPresented: $showingChanges) { WithPerceptionTracking {
         SingleFileDiffDestination(host: host, projectPath: projectPath, path: target.path, status: change ?? .modified)
-      }
-      .navigationDestination(item: $linkedFile) { next in
+      } }
+      .navigationDestination(item: $linkedFile) { next in WithPerceptionTracking {
         FilePreview(host: host, projectPath: projectPath, target: next, change: nil)
-      }
-      .fullScreenCover(item: $viewingMedia) { media in
+      } }
+      .fullScreenCover(item: $viewingMedia) { media in WithPerceptionTracking {
         MediaViewer(host: host, items: media.items, start: media.index)
-      }
+      } }
   }
 
   /// Floating glass capsule (`fpill` in `g6-workbench`): `Changes` (when modified) and `Edit` (for UTF-8 text).
@@ -605,7 +606,8 @@ private struct SingleFileDiffDestination: View {
     _diffSet = State(initialValue: set)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     DiffPage(changes: diffSet, path: path)
       .task {
         if let list = try? await host.client.gitChanges(projectPath),
@@ -629,7 +631,8 @@ private struct ProjectMarkdownMedia: View {
   let mediaGeneration: UInt64
   let onOpen: (MediaItem) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let items: [MediaItem] = references.compactMap { ref in
       guard ref.origin == .image,
         let resolved = LocalFileLink.resolveRelativeMedia(ref.path, relativeToFile: filePath, projectPath: projectPath)
@@ -638,9 +641,9 @@ private struct ProjectMarkdownMedia: View {
     }
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 8) {
-        ForEach(items) { item in
+        ForEach(items) { item in WithPerceptionTracking {
           ProjectInlinePicture(item: item, host: host, mediaGeneration: mediaGeneration, onOpen: onOpen)
-        }
+        } }
       }
       .padding(.top, 10)
     }
@@ -668,7 +671,8 @@ private struct ProjectInlinePicture: View {
     let refreshGeneration: UInt64
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let image {
         Button {

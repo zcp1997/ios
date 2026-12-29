@@ -56,7 +56,8 @@ struct SessionListView: View {
     .sorted { $0.summary.updatedAt > $1.summary.updatedAt }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
       SwiftUI.Group {
         if projects.count > 1 {
@@ -68,9 +69,9 @@ struct SessionListView: View {
         } else if groups.isEmpty {
           empty.font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 24).padding(.top, 22)
         }
-        ForEach(groups, id: \.id) { group in
+        ForEach(groups, id: \.id) { group in WithPerceptionTracking {
           SectionTitle(text: Text(group.title.shown), count: group.rows.count) { EmptyView() }
-          ForEach(group.rows) { row in
+          ForEach(group.rows) { row in WithPerceptionTracking {
             let children = row.children
             let hasChildren = !children.isEmpty
             let expanded = hasChildren && app.folds.isOpen(row.node)
@@ -94,7 +95,7 @@ struct SessionListView: View {
                 : nil
             )
             if !swarmMembers.isEmpty {
-              ForEach(swarmMembers) { member in
+              ForEach(swarmMembers) { member in WithPerceptionTracking {
                 SwarmSessionMemberRow(
                   member: member,
                   leadingIndent: 52,
@@ -103,10 +104,10 @@ struct SessionListView: View {
                 ) {
                   app.openSwarmSidebarMember(host: row.host, coordinator: row.summary, member: member)
                 }
-              }
+              } }
             }
             if expanded {
-              ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+              ForEach(Array(children.enumerated()), id: \.element.id) { index, child in WithPerceptionTracking {
                 HomeChildRow(
                   node: row.node,
                   child: child,
@@ -114,10 +115,10 @@ struct SessionListView: View {
                   metrics: .sessionList,
                   run: nil
                 )
-              }
+              } }
             }
-          }
-        }
+          } }
+        } }
       }
       .plainRow()
     }
@@ -148,7 +149,7 @@ struct SessionListView: View {
     return Menu {
       Picker("Project", selection: $projectFilter) {
         Text("All projects").tag(String?.none)
-        ForEach(projects, id: \.path) { project in
+        ForEach(projects, id: \.path) { project in WithPerceptionTracking {
           switch project.icon {
           case nil:
             Text(verbatim: project.name).tag(Optional(project.path))
@@ -175,7 +176,7 @@ struct SessionListView: View {
               Text(verbatim: project.name).tag(Optional(project.path))
             }
           }
-        }
+        } }
       }
     } label: {
       HStack(spacing: 4) {

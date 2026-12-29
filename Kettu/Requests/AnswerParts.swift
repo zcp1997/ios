@@ -71,7 +71,8 @@ struct AnswerTitle: View {
   let title: Text
   var icon: ImageResource?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 7) {
       if let icon { Image(icon: icon).font(Typography.icon(16, .bold)) }
       title
@@ -83,7 +84,8 @@ struct AnswerTitle: View {
 struct AnswerRow<Content: View>: View {
   @ViewBuilder let content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) { content }
       VStack(spacing: 8) { content }
@@ -98,7 +100,8 @@ struct AnswerLine: View {
   let action: () -> Void
   @Environment(\.isEnabled) private var isEnabled
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Image(icon: icon).font(Typography.icon(15)).foregroundStyle(Palette.ink3)
@@ -129,20 +132,21 @@ struct RequestAnswers: View {
   var showsFirst: () -> Bool = { false }
   @State private var confirming: RequestAnswer?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let answers = open == nil ? answers : answers.filter { $0.missing == nil }
     let stops = answers.filter { $0.role == .decline }
     let allows = answers.filter { $0.role == .main }
     let wider = answers.filter { $0.role == .more || $0.role == .extra }
     VStack(spacing: 2) {
       AnswerRow {
-        ForEach(stops) { capsule($0) }
-        ForEach(allows) { capsule($0) }
+        ForEach(stops) { WithPerceptionTracking(content: capsule($0) ) }
+        ForEach(allows) { WithPerceptionTracking(content: capsule($0) ) }
         if let open { OpenCapsule(title: Text("Open"), action: open) }
       }
-      ForEach(wider) { answer in
+      ForEach(wider) { answer in WithPerceptionTracking {
         AnswerLine(title: answer.title, icon: answer.icon) { give(answer) }
-      }
+      } }
       if askedEveryTime, wider.isEmpty, open == nil {
         Text("Asked every time. It can’t be always allowed.")
           .font(Typography.facts)
@@ -200,7 +204,8 @@ struct AskCard<Content: View>: View {
   var service: ExternalProvider?
   @ViewBuilder let content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     let destroys = risk == .destructive
     VStack(alignment: .leading, spacing: 0) {
@@ -244,7 +249,8 @@ struct AskIcon: View {
   var service: ExternalProvider?
   @Environment(\.askingProvider) private var asking
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let provider = service ?? (icon == .sparkles ? asking : nil) {
       AgentMark(provider, size: 17).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
     } else {
@@ -256,7 +262,8 @@ struct AskIcon: View {
 struct RiskTag: View {
   let risk: PermissionRisk
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch risk {
     case .safe: EmptyView()
     case .risky: tag(Text("Risky"), Palette.riskInk, Palette.riskFill)
@@ -311,7 +318,8 @@ struct AskCode: View {
   /// Not before it is laid out, when nothing says yet whether it is cut.
   private var isWhole: Bool { open || (!isCut && whole > 0 && shown > 0) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let drawn = marks ? VisibleText.marked(text) : text
     let words = words(drawn)
     VStack(alignment: .leading, spacing: 0) {
@@ -380,7 +388,8 @@ struct AskSubject: View {
   var indent: CGFloat = 26
   var requestId: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let text = subject.text {
       AskCode(text: text, lines: lines, indent: indent, requestId: requestId)
     } else if subject.isMissing {
@@ -393,10 +402,11 @@ struct AskSubject: View {
 struct AgentWords: View {
   let words: [String]
 
-  var body: some View {
-    ForEach(Array(words.enumerated()), id: \.offset) { _, said in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(Array(words.enumerated()), id: \.offset) { _, said in WithPerceptionTracking {
       AskFact(icon: .message, text: Text("The agent says: \(said)"), lines: 4, quiet: true)
-    }
+    } }
   }
 }
 
@@ -407,7 +417,8 @@ struct SubjectDrawer: View {
   var answers: [RequestAnswer] = []
   var given: () -> Void = {}
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: title)
       ScrollView {
@@ -460,7 +471,8 @@ struct AskFact: View {
 
   private var risk: PermissionRisk { quiet ? .safe : cardRisk }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       Image(icon: icon).font(Typography.icon(14)).frame(width: 18).accessibilityHidden(true)
       text.font(Typography.scaled(13, risk == .safe ? .regular : .medium, relativeTo: .footnote))
@@ -485,16 +497,17 @@ struct AskFact: View {
 struct AskRows<Content: View>: View {
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
           row
             .frame(minHeight: 36)
             .overlay(alignment: .top) {
               if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
             }
-        }
+        } }
       }
     }
     .font(Typography.scaled(14.5, relativeTo: .subheadline))

@@ -27,7 +27,8 @@ struct NameEditPage: View {
     return isAgentNameTooLong(name, maxLength: maxLength)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         TextField("Name", text: $name)

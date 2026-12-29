@@ -47,7 +47,8 @@ struct BotSpaceView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
       if let space {
         if space.notes.isEmpty && space.inbox.isEmpty && space.temp.isEmpty {
@@ -113,15 +114,15 @@ struct BotSpaceView: View {
     }
     if !notes.isEmpty {
       BotListHeader(title: Text("Notes"), count: notes.count) { Text("\(bot.name) wrote these") }
-      ForEach(notes) { fileRow($0, icon: .note) }
+      ForEach(notes) { WithPerceptionTracking(content: fileRow($0, icon: .note) ) }
     }
     if !inbox.isEmpty {
       BotListHeader(title: Text("From you"), count: inbox.count) { Text("chats and channels") }
-      ForEach(inbox) { fileRow($0, icon: .file) }
+      ForEach(inbox) { WithPerceptionTracking(content: fileRow($0, icon: .file) ) }
     }
     if !temp.isEmpty {
       BotListHeader(title: Text("Temporary"), count: temp.count) { Text("cleared after 7 days") }
-      ForEach(temp) { entry in
+      ForEach(temp) { entry in WithPerceptionTracking {
         HStack(spacing: 8) {
           fileRow(entry, icon: .file)
           if entry.id == temp.first?.id {
@@ -135,7 +136,7 @@ struct BotSpaceView: View {
           }
         }
         .botRow()
-      }
+      } }
     }
     BotListFooter(text: Text("\(space.totalFileCount) files · \(BotV2Labels.byteSizeText(space.totalBytes))")) {
       Text("On \(host.displayName)")
@@ -244,7 +245,8 @@ struct BotSpaceFilePreview: View {
     return ext == "md" || ext == "mdx" || ext == "markdown"
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if loading {
         DotMatrix(phase: .chase, size: 18, tint: Palette.ink3)

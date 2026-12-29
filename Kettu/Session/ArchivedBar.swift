@@ -8,7 +8,8 @@ struct ArchivedBar: View {
   /// 触发永久删除二次确认；未提供时（如静态预览画廊）仅显示恢复按钮。
   var onDelete: (() -> Void)? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let connected = model.host.state.isConnected
     let autoArchived = model.summary?.autoArchived != nil
     NoComposerBar(icon: .archive) {
@@ -48,7 +49,8 @@ struct ArchivedProjectBar: View {
   let host: HostModel
   let project: Project
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let connected = host.state.isConnected
     NoComposerBar(icon: .archive) {
       Text("This session's project (\(project.name)) is archived and no longer takes messages.")

@@ -48,7 +48,8 @@ struct RoutinesView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let list = entries(on: hosts)
     ScrollView {
       LazyVStack(spacing: 0) {
@@ -76,7 +77,7 @@ struct RoutinesView: View {
         } else if list.isEmpty, hosts.contains(where: { store.lists[$0.id]?.routines != nil }) {
           RoutinesEmpty(start: add)
         } else {
-          ForEach(list) { card($0) }
+          ForEach(list) { WithPerceptionTracking(content: card($0) ) }
         }
         notes(list)
       }
@@ -108,9 +109,9 @@ struct RoutinesView: View {
         HStack(spacing: 8) {
           let all = having.reduce(0) { $0 + (store.lists[$1.id]?.routines?.count ?? 0) }
           FilterChip(title: Text("All \(all)"), on: only == nil) { only = nil }
-          ForEach(having) { host in
+          ForEach(having) { host in WithPerceptionTracking {
             RoutineHostChip(host: host, on: only == host.id) { only = only == host.id ? nil : host.id }
-          }
+          } }
         }
         .padding(.horizontal, 16)
       }
@@ -183,7 +184,7 @@ struct RoutinesView: View {
       DeskNote(Text("Green finished, red failed, gray skipped, orange waits for you. The empty one is next."))
         .padding(.top, -6)
     }
-    ForEach(hosts.filter { store.lists[$0.id]?.routines == nil }) { host in
+    ForEach(hosts.filter { store.lists[$0.id]?.routines == nil }) { host in WithPerceptionTracking {
       if !host.state.isConnected {
         DeskNote(Text("\(host.displayName) is offline. Its routines show once it is back."))
       } else if let error = store.lists[host.id]?.error {
@@ -191,7 +192,7 @@ struct RoutinesView: View {
       } else {
         DeskCard { DeskLoadingRow() }.padding(.top, 8)
       }
-    }
+    } }
   }
 }
 
@@ -201,7 +202,8 @@ private struct RoutinesBar: ViewModifier {
   let host: HostModel?
   let add: (() -> Void)?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if root {
       content.tabTopBar(ground: Palette.desk)
     } else {
@@ -228,7 +230,8 @@ private struct RoutineHostChip: View {
   let on: Bool
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack(spacing: 6) {
         HostIcon(host.info, size: 14, relativeTo: .subheadline)
@@ -282,7 +285,8 @@ struct RoutineRunScreen: View {
   let ref: RoutineRunRef
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     SessionScreen(model: host.session(ref.sessionId))
       .kettuSafeAreaBar(edge: .top) {
         HStack(spacing: 8) {
@@ -335,7 +339,7 @@ extension View {
 
 /// The routines of each host as last read, kept current by the host's events while the
 /// Routines pages show.
-@Observable
+@Perceptible
 final class RoutinesStore {
   struct HostRoutines {
     var routines: [Routine]?

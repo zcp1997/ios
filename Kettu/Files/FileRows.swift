@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 struct ChangeLetter: View {
   let status: ChangeStatus
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: status.letter)
       .font(.system(size: 12, weight: .semibold, design: .monospaced))
       .foregroundStyle(status.treeColor)
@@ -59,7 +60,8 @@ struct TreeMark: View {
   let name: String
   var ignored = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: Self.icon(name))
       .font(Typography.icon(18))
       .foregroundStyle(ignored ? Palette.faint : Palette.iconInk)

@@ -2,7 +2,7 @@ import KettuKit
 import SwiftUI
 
 /// What a find in the session found: the messages that hold every word, oldest first.
-@Observable
+@Perceptible
 final class SessionFinder {
   var query = ""
   private(set) var matches: [String] = []
@@ -12,7 +12,7 @@ final class SessionFinder {
   /// The computer's find failed, so only the loaded messages were searched.
   private(set) var loadedOnly = false
   /// Each match's position in the thread, from the host.
-  @ObservationIgnored private var positions: [String: Int] = [:]
+  @PerceptionIgnored private var positions: [String: Int] = [:]
 
   func position(of entryId: String) -> Int? { positions[entryId] }
 
@@ -65,12 +65,13 @@ final class SessionFinder {
 
 /// The find bar under the title: the words, which match of how many, older and newer, close.
 struct FindBar: View {
-  @Bindable var finder: SessionFinder
+  @Perception.Bindable var finder: SessionFinder
   let move: () -> Void
   let close: () -> Void
   @FocusState private var focused: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 6) {
       bar
       if finder.loadedOnly, finder.query.trimmingCharacters(in: .whitespaces).count >= 2 {

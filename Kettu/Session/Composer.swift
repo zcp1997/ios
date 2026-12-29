@@ -8,7 +8,7 @@ import UIKit
 /// project, the tightest plan limit and the context. A passage being answered swaps the whole for
 /// the small reply box. The mode and model buttons open their menus right at them.
 struct ComposerArea: View {
-  @Bindable var model: SessionModel
+  @Perception.Bindable var model: SessionModel
   let session: SessionView
   /// Bot coordinator context forwarded by `BotChatView` when presenting a Bot main session.
   var botContext: BotChatHeaderContext? = nil
@@ -251,7 +251,8 @@ struct ComposerArea: View {
   /// A paste longer than this goes with the message as a "Pasted text" attachment, as on the desktop.
   private static let pastedTextChars = 10_000
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let quote = model.replyQuote {
         ReplyBox(model: model, quote: quote, agentName: model.host.agentName(session.agentId))
@@ -1256,7 +1257,8 @@ private struct ProviderSwitchTab: View {
   let notice: SessionProviderNotice
   let undo: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let targetLabel = notice.targetTitle.words
     HStack(spacing: 9) {
       AgentMark(agentId, size: 16)
@@ -1304,7 +1306,8 @@ private struct RewoundHeader: View {
   let busy: Bool
   let putBack: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       Image(icon: .undo)
         .font(Typography.icon(14))
@@ -1343,7 +1346,8 @@ struct SwitchTab: View {
   @Binding var summarize: Bool
   let undo: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .top, spacing: 9) {
         AgentMark(agentId, size: 16).padding(.top, 1)
@@ -1394,10 +1398,11 @@ struct SlashMenu: View {
   let agentId: String
   let pick: (SlashCommand) -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView {
       VStack(spacing: 2) {
-        ForEach(Array(commands.enumerated()), id: \.element.name) { index, command in
+        ForEach(Array(commands.enumerated()), id: \.element.name) { index, command in WithPerceptionTracking {
           Button {
             pick(command)
           } label: {
@@ -1422,7 +1427,7 @@ struct SlashMenu: View {
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: "/\(command.name)"))
           .accessibilityHint(Text(command.description))
-        }
+        } }
       }
       .padding(6)
     }
@@ -1494,7 +1499,8 @@ struct AttachMenu: View {
   /// Opens Bot quick dispatch from a Bot main conversation; nil elsewhere.
   var quickDispatch: (() -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PopButton(items: items) { PlusLabel() }
       .buttonStyle(.plain)
       .accessibilityLabel("Add")
@@ -1604,7 +1610,8 @@ private struct ComposerBalancedPlaceRow: Layout {
 private struct TrayPlaceName: View {
   let name: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ViewThatFits(in: .horizontal) {
       Text(verbatim: name).lineLimit(1).fixedSize()
       Text(verbatim: name).lineLimit(1).truncationMode(.tail)

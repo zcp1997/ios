@@ -30,7 +30,8 @@ struct RecentlyDeletedView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let count = hosts.reduce(0) { $0 + list($1).count }
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
@@ -40,15 +41,15 @@ struct RecentlyDeletedView: View {
           }
           .padding(.top, 60)
         }
-        ForEach(hosts) { host in
+        ForEach(hosts) { host in WithPerceptionTracking {
           let items = list(host)
           if !items.isEmpty {
             if hosts.count > 1 {
               SectionTitle(text: Text(verbatim: host.displayName), count: items.count) { EmptyView() }
             }
-            ForEach(items) { row(host, $0) }
+            ForEach(items) { WithPerceptionTracking(content: row(host, $0) ) }
           }
-        }
+        } }
         Text("Deleted artifacts stay here for 30 days, then they and every version of them are removed for good.")
           .font(Typography.scaled(13, relativeTo: .footnote))
           .foregroundStyle(Palette.ink3)

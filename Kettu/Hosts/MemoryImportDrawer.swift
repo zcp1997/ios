@@ -38,7 +38,8 @@ struct MemoryImportDrawer: View {
     host.state.isConnected && count > 0 && !(projectCount > 0 && projectBlock != nil)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       SetDrawerBar(title: Text("Import agents' memories"), subtitle: Text("The originals stay as they are"))
       Form { content }
@@ -67,10 +68,10 @@ struct MemoryImportDrawer: View {
           Section { Banner(tone: .warn, icon: .alertCircle) { Text(verbatim: projectBlock) }.formBareRow() }
         }
         let agents = scan.sources.reduce(into: [String]()) { if !$0.contains($1.agentId) { $0.append($1.agentId) } }
-        ForEach(agents, id: \.self) { agentId in
+        ForEach(agents, id: \.self) { agentId in WithPerceptionTracking {
           let sources = scan.sources.filter { $0.agentId == agentId }
           Section {
-            ForEach(sources) { sourceRow($0) }
+            ForEach(sources) { WithPerceptionTracking(content: sourceRow($0) ) }
           } header: {
             HStack(spacing: 6) {
               AgentMark(agentId, size: 14)
@@ -79,11 +80,11 @@ struct MemoryImportDrawer: View {
               Text("\(sources.reduce(0) { $0 + $1.entries.count }) found").fontWeight(.regular)
             }
           }
-        }
+        } }
         let about = chosen.flatMap { $0.entries.filter(\.aboutUser) }
         if !about.isEmpty {
           Section {
-            ForEach(about) { aboutRow($0) }
+            ForEach(about) { WithPerceptionTracking(content: aboutRow($0) ) }
           } header: {
             SetHead(title: Text("About you")) { Text("Every session uses these").fontWeight(.regular) }
           } footer: {

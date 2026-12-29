@@ -21,7 +21,8 @@ struct HostDiagnosticsSections: View {
   private var admin: HostAdminModel { host.admin }
   private var diagnostics: HostDiagnosticsStatus? { admin.diagnostics }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       NavigationLink(value: AppRoute.manage(host.id, .report)) {
         Label("Report a problem", image: .bug)
@@ -63,10 +64,10 @@ struct HostDiagnosticsSections: View {
           Label {
             VStack(alignment: .leading, spacing: 1) {
               Text("Stop and report").foregroundStyle(Palette.dangerStrong)
-              TimelineView(.periodic(from: .now, by: 1)) { context in
+              TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
                 let nowMs = host.clock.hostMs(max(context.date, .now))
                 Text("Recording · \(recording.elapsedText(at: nowMs))").monospacedDigit()
-              }
+              } }
               .font(Typography.facts)
               .foregroundStyle(Palette.ink3)
             }
@@ -94,7 +95,7 @@ struct HostDiagnosticsSections: View {
   // MARK: Detailed records
 
   private var detailedRecords: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { context in
+    TimelineView(.periodic(from: .now, by: 60)) { context in WithPerceptionTracking {
       let nowMs = host.clock.hostMs(max(context.date, .now))
       let kept = settings.diagnostics ?? HostSettings.Diagnostics()
       let on = kept.isVerboseActive(at: nowMs)
@@ -117,7 +118,7 @@ struct HostDiagnosticsSections: View {
           .disabled(!host.state.isConnected || clearingVerbose || verboseBusy)
         }
       }
-    }
+    } }
   }
 
   private func recordsNote(_ on: Bool, _ hours: Int?) -> Text {
@@ -160,11 +161,11 @@ struct HostDiagnosticsSections: View {
             key: "cdp", name: String(localized: "DevTools Protocol"), value: status.debug.cdpAddress,
             note: cdpNote(status.debug.cdp), isWarning: status.debug.cdp == .failed)
         }
-        ForEach(status.debug.inspectors) { inspector in
+        ForEach(status.debug.inspectors) { inspector in WithPerceptionTracking {
           portRow(
             key: "inspector:\(inspector.name)", name: inspector.name, value: inspector.url, note: nil,
             isWarning: false)
-        }
+        } }
       } header: {
         Text("Debug ports")
       }
@@ -309,7 +310,8 @@ struct HostDiagnosticsBanners: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if admin.supportsDiagnostics, let diagnostics = admin.diagnostics,
       diagnostics.recording != nil || diagnostics.debug.on
     {
@@ -323,13 +325,13 @@ struct HostDiagnosticsBanners: View {
                     .fontWeight(.medium)
                     .foregroundStyle(Palette.ink)
                   Spacer(minLength: 4)
-                  TimelineView(.periodic(from: .now, by: 1)) { context in
+                  TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
                     let nowMs = host.clock.hostMs(max(context.date, .now))
                     Text(verbatim: recording.elapsedText(at: nowMs))
                       .font(Typography.facts)
                       .foregroundStyle(Palette.danger)
                       .monospacedDigit()
-                  }
+                  } }
                 }
                 if diagnostics.canRecord {
                   Button {

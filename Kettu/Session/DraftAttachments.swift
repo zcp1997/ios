@@ -1,13 +1,13 @@
 import AVFoundation
 import ImageIO
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// The pictures and files that go with a draft, each added on the host as it is picked: a
 /// session's composer holds one, and New session one for the host it starts on.
-@Observable
+@Perceptible
 final class DraftAttachments {
   /// In the order they were added.
   private(set) var items: [DraftAttachment] = [] {
@@ -15,22 +15,22 @@ final class DraftAttachments {
   }
   /// The names of attachments that left with a message still on its way, which may come back, so
   /// what is added meanwhile is numbered past them.
-  @ObservationIgnored var namesOut: [String] = []
+  @PerceptionIgnored var namesOut: [String] = []
   /// Weak, since a session's model holds these and the host holds the model.
-  @ObservationIgnored private(set) weak var host: HostModel?
+  @PerceptionIgnored private(set) weak var host: HostModel?
   /// Told whenever what the draft holds changes, so a session can keep it on disk.
-  @ObservationIgnored var changed: (() -> Void)?
+  @PerceptionIgnored var changed: (() -> Void)?
   /// Writes the draft to disk, after which an uploaded share's local copy can go. New session has
   /// none: its page does both itself.
-  @ObservationIgnored var persistNow: (() async -> Void)?
-  @ObservationIgnored let shareStore = PendingShareStore.appGroup
+  @PerceptionIgnored var persistNow: (() async -> Void)?
+  @PerceptionIgnored let shareStore = PendingShareStore.appGroup
   /// The names of shared files left out for being over the limit.
   private(set) var overflows: [String] = []
   /// Waits for the host to connect, to upload the shared files waiting for it.
-  @ObservationIgnored private var waitTask: Task<Void, Never>?
-  @ObservationIgnored private var retries: [UUID: Int] = [:]
+  @PerceptionIgnored private var waitTask: Task<Void, Never>?
+  @PerceptionIgnored private var retries: [UUID: Int] = [:]
   /// The tiles put back from a saved draft that the host has not said it still holds.
-  @ObservationIgnored private var unconfirmed: Set<UUID> = []
+  @PerceptionIgnored private var unconfirmed: Set<UUID> = []
   /// A draft this device keeps on disk, whose attachments the host keeps for it when this goes.
   private let kept: Bool
 

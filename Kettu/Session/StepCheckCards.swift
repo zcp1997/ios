@@ -93,7 +93,8 @@ struct StepCheckCard: View {
     ref.flatMap { host.tasks[$0.taskId]?.steps.first { $0.id == id }?.name } ?? id
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       row
       if open {
@@ -213,7 +214,7 @@ struct StepCheckCard: View {
       title: String(localized: "Pick · \(TaskWords.list(steps.map(stepName)))"),
       accepted: call.accepted, next: nextLine(call, retry: .pick), answer: call.answer
     ) {
-      ForEach(picks) { item in
+      ForEach(picks) { item in WithPerceptionTracking {
         VStack(alignment: .leading, spacing: 6) {
           pickHead(item, several: steps.count > 1)
           if let reason = item.reason {
@@ -229,7 +230,7 @@ struct StepCheckCard: View {
               lines: lines.filter { !($0.ok && $0.check == "step") }.map { ($0.ok, pickText($0, item)) })
           }
         }
-      }
+      } }
       if checks == nil { StepCheckList(lines: call.listed) }
     }
   }
@@ -323,7 +324,8 @@ private struct StepCheckShell<Content: View>: View {
   @State private var showing = false
   private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
         Text(title)
@@ -389,10 +391,11 @@ private struct StepCheckShell<Content: View>: View {
 private struct StepCheckList: View {
   let lines: [(Bool, String)]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if !lines.isEmpty {
       VStack(alignment: .leading, spacing: 4) {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in WithPerceptionTracking {
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(icon: line.0 ? .check : .close)
               .font(Typography.icon(14))
@@ -403,7 +406,7 @@ private struct StepCheckList: View {
               .foregroundStyle(line.0 ? Palette.threadText : Palette.threadInk)
               .lineSpacing(2)
           }
-        }
+        } }
       }
       .threadFont(14, relativeTo: .callout)
       .padding(.top, 2)

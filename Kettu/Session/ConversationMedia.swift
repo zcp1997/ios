@@ -28,7 +28,8 @@ struct NamedMedia: View {
     var id: MediaItem.Source { item.id }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let projectPath = model.folder ?? model.projectPath {
       let entries: [ResolvedEntry] = references.compactMap { reference in
         guard let item = MediaItem(path: reference.path, projectPath: projectPath, sessionId: model.id) else {
@@ -58,16 +59,16 @@ struct NamedMedia: View {
     if pictures.count > 1 {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(alignment: .top, spacing: 8) {
-          ForEach(pictures) { entry in
+          ForEach(pictures) { entry in WithPerceptionTracking {
             InlineMedia(item: entry.item, origin: entry.origin, model: model, rowHeight: Self.rowHeight)
-          }
+          } }
         }
       }
       .scrollClipDisabled()
     }
-    ForEach(pictures.count > 1 ? entries.filter { $0.item.kind == .video } : entries) { entry in
+    ForEach(pictures.count > 1 ? entries.filter { $0.item.kind == .video } : entries) { entry in WithPerceptionTracking {
       InlineMedia(item: entry.item, origin: entry.origin, model: model)
-    }
+    } }
   }
 }
 
@@ -107,7 +108,8 @@ private struct QuietMediaStrip: View {
     items.contains(where: \.isMutableFile) ? model.mediaGeneration : 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let visible = items.compactMap { item -> (item: MediaItem, outcome: Outcome)? in
       guard let outcome = loaded[item.source], !outcome.isHidden else { return nil }
       return (item, outcome)
@@ -125,19 +127,19 @@ private struct QuietMediaStrip: View {
           if pictures.count > 1 {
             ScrollView(.horizontal, showsIndicators: false) {
               HStack(alignment: .top, spacing: 8) {
-                ForEach(pictures, id: \.item.id) { entry in
+                ForEach(pictures, id: \.item.id) { entry in WithPerceptionTracking {
                   if case .image(let image, _) = entry.outcome {
                     InlineMedia.PictureButton(
                       item: entry.item, image: image, model: model, rowHeight: NamedMedia.rowHeight)
                   }
-                }
+                } }
               }
             }
             .scrollClipDisabled()
           } else if let only = pictures.first, case .image(let image, _) = only.outcome {
             InlineMedia.PictureButton(item: only.item, image: image, model: model, rowHeight: nil)
           }
-          ForEach(rest, id: \.item.id) { entry in
+          ForEach(rest, id: \.item.id) { entry in WithPerceptionTracking {
             switch entry.outcome {
             case .video:
               VideoPoster(item: entry.item, model: model)
@@ -150,7 +152,7 @@ private struct QuietMediaStrip: View {
             case .image, .hidden:
               EmptyView()
             }
-          }
+          } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, topPadding)
@@ -321,7 +323,8 @@ struct InlineMedia: View {
     item.isMutableFile ? model.mediaGeneration : 0
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if item.kind == .video {
         VideoPoster(item: item, model: model)
@@ -422,7 +425,8 @@ struct InlineMedia: View {
     let model: SessionModel
     let rowHeight: CGFloat?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       Button {
         model.view(item)
       } label: {
@@ -456,7 +460,8 @@ struct InlineMedia: View {
     let retries: Bool
     let retry: () -> Void
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { tracked } }
+    @ViewBuilder private var tracked: some View {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 10) {
           Image(icon: .image).font(Typography.icon(20)).foregroundStyle(Palette.iconInk)
@@ -505,7 +510,8 @@ struct SentAttachments: View {
     return nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let plan = SentAttachmentsLayout.plan(
       totalCount: attachments.count,
       availableWidth: effectiveAvailableWidth,
@@ -518,7 +524,7 @@ struct SentAttachments: View {
       lineSpacing: Self.tileSpacing,
       fallbackMaxWidth: fallbackWidth
     ) {
-      ForEach(visibleAttachments, id: \.id) { attachment in
+      ForEach(visibleAttachments, id: \.id) { attachment in WithPerceptionTracking {
         Group {
           if let item = MediaItem(attachment: attachment, sessionId: model.id) {
             Button {
@@ -541,7 +547,7 @@ struct SentAttachments: View {
         }
         .contentShape(.contextMenuPreview, Self.tileShape)
         .optionalContextMenu(contextMenu)
-      }
+      } }
       if plan.overflowCount > 0 {
         moreTile(remaining: plan.overflowCount)
       }

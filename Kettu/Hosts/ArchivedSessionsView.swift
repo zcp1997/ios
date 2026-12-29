@@ -86,22 +86,23 @@ struct ArchivedSessionsView: View {
     projectFilter != .all || agentFilter != nil || !searchWords.isEmpty
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
       Group {
         if !selecting && !allArchived.isEmpty {
           filterBar
         }
-        ForEach(groups) { group in
+        ForEach(groups) { group in WithPerceptionTracking {
           SectionTitle(text: bucketTitle(group.bucket), count: group.sessions.count) {
             if selecting {
               groupSelectButton(for: group)
             }
           }
-          ForEach(group.sessions) { summary in
+          ForEach(group.sessions) { summary in WithPerceptionTracking {
             rowView(summary, showSeparator: summary.id != group.sessions.first?.id)
-          }
-        }
+          } }
+        } }
       }
       .plainRow()
     }
@@ -244,7 +245,7 @@ struct ArchivedSessionsView: View {
             }
           }
           Divider()
-          ForEach(projectFacets) { facet in
+          ForEach(projectFacets) { facet in WithPerceptionTracking {
             Button {
               withAnimation(.snappy) { projectFilter = facet.filter }
             } label: {
@@ -254,7 +255,7 @@ struct ArchivedSessionsView: View {
                 Image(icon: facet.filter == .noProject ? .dashed : .folder)
               }
             }
-          }
+          } }
         } label: {
           HStack(spacing: 5) {
             Image(icon: .folder).font(Typography.icon(13.5)).foregroundStyle(Palette.ink3)
@@ -329,7 +330,7 @@ struct ArchivedSessionsView: View {
           }
         }
         Divider()
-        ForEach(agentFacets) { facet in
+        ForEach(agentFacets) { facet in WithPerceptionTracking {
           Button {
             withAnimation(.snappy) { agentFilter = facet.agentId }
           } label: {
@@ -340,7 +341,7 @@ struct ArchivedSessionsView: View {
               Image(agent: facet.agentId, size: 18)
             }
           }
-        }
+        } }
       } label: {
         if let agentFilter {
           HStack(spacing: 6) {
@@ -627,7 +628,8 @@ private struct ArchivedSessionRow: View {
   let onRestore: () -> Void
   let onDelete: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 0) {
       Button(action: onTap) {
         HStack(spacing: 12) {

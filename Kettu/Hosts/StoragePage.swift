@@ -16,7 +16,8 @@ struct StoragePage: View {
   private var admin: HostAdminModel { host.admin }
   private var online: Bool { host.state.isConnected }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if admin.details?.storage == true {
         Section {
@@ -163,7 +164,8 @@ private struct StorageCard: View {
   let freed: Double?
   let clear: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let kinds = (scan?.categories ?? []).filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
     let safe = scan?.cleanable.isEmpty == false ? scan?.cleanableBytes ?? 0 : 0
     VStack(alignment: .leading, spacing: 0) {
@@ -186,25 +188,25 @@ private struct StorageCard: View {
         .font(Typography.scaled(14, relativeTo: .footnote))
         .foregroundStyle(Palette.ink3)
       }
-      GeometryReader { proxy in
+      GeometryReader { proxy in WithPerceptionTracking {
         let gaps = CGFloat(max(0, kinds.count - 1)) * 2
         let total = kinds.reduce(0) { $0 + $1.bytes }
         HStack(spacing: 2) {
-          ForEach(kinds) { kind in
+          ForEach(kinds) { kind in WithPerceptionTracking {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
               .fill(Self.color(kind.kind))
               .frame(width: max(3, (proxy.size.width - gaps) * kind.bytes / max(1, total)))
-          }
+          } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-      }
+      } }
       .frame(height: 10)
       .background(kinds.isEmpty ? Palette.subtle : .clear, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
       .clipped()
       .padding(.top, 12)
       .accessibilityHidden(true)
       WrapLayout(spacing: 14, lineSpacing: 6) {
-        ForEach(kinds) { kind in
+        ForEach(kinds) { kind in WithPerceptionTracking {
           HStack(spacing: 6) {
             Circle().fill(Self.color(kind.kind)).frame(width: 8, height: 8)
             Self.name(kind.kind)
@@ -212,7 +214,7 @@ private struct StorageCard: View {
           }
           .fixedSize()
           .accessibilityElement(children: .combine)
-        }
+        } }
       }
       .font(Typography.scaled(13, relativeTo: .footnote))
       .foregroundStyle(Palette.ink3)

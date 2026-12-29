@@ -7,7 +7,8 @@ struct ProjectSmallCard: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .small) {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 8) {
@@ -70,7 +71,8 @@ private struct ProjectHead: View {
   let folder: CGFloat
   let font: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Link(destination: project.url) {
         HStack(spacing: 8) {
@@ -90,12 +92,13 @@ struct ProjectMediumCard: View {
   let project: ProjectCard
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .medium) {
       VStack(alignment: .leading, spacing: 0) {
         ProjectHead(project: project, folder: 22, font: 16)
         VStack(spacing: 0) {
-          ForEach(project.rows.prefix(3)) { CardSessionRow(row: $0) }
+          ForEach(project.rows.prefix(3)) { WithPerceptionTracking(content: CardSessionRow(row: $0) ) }
         }
         .padding(.top, 5)
         if project.rows.isEmpty {
@@ -114,16 +117,17 @@ struct ProjectLargeCard: View {
   let project: ProjectCard
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     CardCanvas(size: .large) {
       VStack(alignment: .leading, spacing: 0) {
         ProjectHead(project: project, folder: 26, font: 19)
         let request = project.rows.first(where: \.waits)
         if let request { RequestBox(row: request).padding(.top, 12) }
         VStack(spacing: 0) {
-          ForEach(project.rows.filter { $0.id != request?.id }.prefix(request == nil ? 7 : 3)) {
+          ForEach(project.rows.filter { $0.id != request?.id }.prefix(request == nil ? 7 : 3)) { WithPerceptionTracking(content:
             CardSessionRow(row: $0)
-          }
+          ) }
         }
         .padding(.top, 5)
         if project.rows.isEmpty {
@@ -157,23 +161,24 @@ struct ProjectsCard: View {
   let size: CardSize
   @Environment(\.inks) private var inks
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let most = size == .large ? 10 : 4
     let shown = Array(projects.prefix(most))
     CardCanvas(size: size) {
       VStack(spacing: 8) {
-        ForEach(0..<max(1, (most / 2)), id: \.self) { line in
+        ForEach(0..<max(1, (most / 2)), id: \.self) { line in WithPerceptionTracking {
           HStack(spacing: 8) {
-            ForEach(0..<2, id: \.self) { column in
+            ForEach(0..<2, id: \.self) { column in WithPerceptionTracking {
               let index = line * 2 + column
               if index < shown.count {
                 Link(destination: shown[index].url) { ProjectCell(project: shown[index]) }
               } else {
                 Color.clear
               }
-            }
+            } }
           }
-        }
+        } }
       }
       .padding(14)
     }
@@ -185,7 +190,8 @@ private struct ProjectCell: View {
   @Environment(\.inks) private var inks
   @Environment(\.cardDate) private var now
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 7) {
         CardFolder(size: 19, repo: project.isRepo == true)

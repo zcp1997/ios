@@ -17,7 +17,8 @@ struct EditFromHereSheet: View {
     ).expiry
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PromptCacheClock(expiry: cacheExpiry, clock: model.host.clock) { nowMs in
       VStack(alignment: .leading, spacing: 14) {
         Text("Edit from here?")

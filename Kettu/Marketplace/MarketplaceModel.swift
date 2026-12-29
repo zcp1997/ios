@@ -153,7 +153,7 @@ struct ConnectFlow: Equatable {
 
 /// One host's Marketplace: its catalogs, what Kettu and the agents keep, and the changes made from
 /// this iPhone, which go to the host as the desktop makes them.
-@Observable
+@Perceptible
 @MainActor
 final class MarketplaceModel {
   let host: HostModel
@@ -176,7 +176,7 @@ final class MarketplaceModel {
   var pluginToolAgentQueues: [String: PluginSwitchQueue<MarketAgents>] = [:]
   /// Plugins whose tool-agent assignment drawer is currently open.
   var openToolAgentsDrawers: Set<String> = []
-  @ObservationIgnored var pluginTurns: [String: Task<Void, Never>] = [:]
+  @PerceptionIgnored var pluginTurns: [String: Task<Void, Never>] = [:]
   var connecting: ConnectFlow?
   /// The latest change, for the page's toast.
   var toast: MarketToast?
@@ -198,8 +198,8 @@ final class MarketplaceModel {
 
   /// What is installed has been read at least once.
   private(set) var keptRead = false
-  @ObservationIgnored private var followers = 0
-  @ObservationIgnored private var following: Task<Void, Never>?
+  @PerceptionIgnored private var followers = 0
+  @PerceptionIgnored private var following: Task<Void, Never>?
 
   /// Whether this computer's Marketplace settings are actively kept in sync via `followKept()`.
   var isFollowingKept: Bool { followers > 0 }

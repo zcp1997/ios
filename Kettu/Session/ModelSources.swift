@@ -353,7 +353,8 @@ private struct KeyboardAway: ViewModifier {
   @Binding var focused: Bool
   @State private var refocus = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.onChange(of: open) { _, open in
       if open {
         refocus = focused

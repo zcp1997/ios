@@ -46,11 +46,12 @@ struct RoutineStrip: View {
   private var shown: [RoutineRun] { Array(runs.prefix(Self.most).reversed()) }
   private var slots: Int { max(shown.count + (next ? 1 : 0), Self.least) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shown = shown
     let shape = RoundedRectangle(cornerRadius: big ? 3.5 : 2.5, style: .continuous)
     HStack(spacing: big ? 3.5 : 3) {
-      ForEach(shown) { run in
+      ForEach(shown) { run in WithPerceptionTracking {
         shape.fill(RunTone(run).fill)
           .overlay {
             if big, run.id == picked {
@@ -64,9 +65,9 @@ struct RoutineStrip: View {
             }
           }
           .zIndex(run.id == picked ? 1 : 0)
-      }
+      } }
       if next { shape.strokeBorder(Palette.lineStrong, lineWidth: 1) }
-      ForEach(shown.count + (next ? 1 : 0)..<slots, id: \.self) { _ in Color.clear }
+      ForEach(shown.count + (next ? 1 : 0)..<slots, id: \.self) { _ in WithPerceptionTracking { Color.clear } }
     }
     .frame(height: big ? 40 : 22)
     .contentShape(Rectangle())
@@ -87,7 +88,8 @@ private struct StripPicking: ViewModifier {
   let picked: String?
   let pick: ((RoutineRun) -> Void)?
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if let pick {
       content
         .onTapGesture { point in
@@ -126,8 +128,9 @@ struct RoutineCard: View {
 
   private var off: Bool { !routine.enabled || routine.state == .off || routine.state == .done }
 
-  var body: some View {
-    TimelineView(.everyMinute) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.everyMinute) { context in WithPerceptionTracking {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 8) {
           RoutineMark(host: host, routine: routine, size: 20)
@@ -151,7 +154,7 @@ struct RoutineCard: View {
           .opacity(off ? 0.45 : 1)
         caption(context.date).padding(.top, 9)
       }
-    }
+    } }
     .padding(.horizontal, 14)
     .padding(.vertical, 12)
     .hairlineCard(radius: 20)
@@ -248,7 +251,8 @@ struct RoutineMark: View {
   let routine: Routine
   var size: CGFloat = 20
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot = routine.botId.flatMap(host.bot) {
       BotAvatarView(
         avatar: bot.avatar, size: size + 2, host: host, botId: bot.id, fallbackName: bot.name, ground: Palette.card,

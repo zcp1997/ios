@@ -12,7 +12,8 @@ struct CarriedRef: View {
   var pictureHeight: CGFloat = 288
   @Environment(\.openAttachment) private var openAttachment
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     switch ref {
     case .image:
       if let item = MediaItem(ref: ref, sessionId: model.id, entryId: entryId, index: index) {
@@ -78,7 +79,8 @@ struct CarriedPicture: View {
   /// The widest it is drawn, in points.
   private static let widest: CGFloat = 600
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let picture {
         VStack(alignment: .leading, spacing: 6) {
@@ -144,7 +146,8 @@ struct ToolPicture: View {
   @State private var picture: LoadedPicture?
   @State private var failed = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       model.view(item)
     } label: {
@@ -216,7 +219,8 @@ struct VideoPoster: View {
   let model: SessionModel
   @State private var poster: VideoFacts?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 4) {
       Button {
         model.view(item)
@@ -326,7 +330,8 @@ struct LinkChip: View {
 
   private var isLocal: Bool { LocalFileLink.isLocalTarget(uri) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let url = URL(string: uri)
     let isWeb = url?.scheme == "http" || url?.scheme == "https"
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -380,16 +385,17 @@ struct NamedAudio: View {
     self.topPadding = topPadding
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let projectPath = model.folder ?? model.projectPath {
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(references, id: \.self) { reference in
+        ForEach(references, id: \.self) { reference in WithPerceptionTracking {
           AudioClipView(
             source: AudioSource(path: reference.path, projectPath: projectPath, sessionId: model.id),
             host: model.host,
             hideMissing: MediaReferences.shouldHideFailure(origin: reference.origin, path: reference.path),
             topPadding: topPadding)
-        }
+        } }
       }
     }
   }

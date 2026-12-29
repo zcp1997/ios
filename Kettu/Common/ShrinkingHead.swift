@@ -23,7 +23,7 @@ struct ShrinkingHeadLook: Equatable {
 
 /// Where a page's head is: how far the page scrolled, and where the head and the bar's middle lie.
 /// Only what draws the head reads it.
-@MainActor @Observable
+@MainActor @Perceptible
 final class ShrinkingHeadPlace {
   var scrolled: CGFloat = 0
   /// The room's top and the name's middle in it, at the top of the page.
@@ -44,7 +44,8 @@ struct ShrinkingHeadRoom: View {
   var look = ShrinkingHeadLook()
   @Environment(\.headPlace) private var place
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: look.gap) {
       Color.clear.frame(width: look.picture, height: look.picture)
       name.font(look.name).tracking(look.tracking).lineLimit(1).opacity(0)
@@ -76,13 +77,14 @@ private struct ShrinkingHeadLayer<Picture: View>: View {
   @State private var nameSize = CGSize.zero
   @State private var noteWidth: CGFloat = 0
 
-  var body: some View {
-    GeometryReader { page in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { page in WithPerceptionTracking {
       let origin = page.frame(in: .global).minY
       if let top = place.top {
         draw(width: page.size.width, top: top - origin, bar: (place.bar ?? origin - 22) - origin)
       }
-    }
+    } }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
@@ -157,7 +159,8 @@ private struct ShrinkingHead<Picture: View>: ViewModifier {
   let picture: Picture
   @State private var place = ShrinkingHeadPlace()
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .environment(\.headPlace, place)
       .onScrollGeometryChange(for: CGFloat.self) {
@@ -191,7 +194,8 @@ private struct ShrinkingHead<Picture: View>: ViewModifier {
 private struct HeadEdge: ViewModifier {
   let place: ShrinkingHeadPlace
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if #available(iOS 26.0, *) {
       content
         .kettuScrollEdgeTopHidden(!place.docked)

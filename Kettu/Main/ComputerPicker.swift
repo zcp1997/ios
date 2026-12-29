@@ -62,7 +62,8 @@ struct ComputerDot: View {
   let host: HostModel
   var size: CGFloat = 7
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if host.needsKettuUpdate {
       Circle().fill(Palette.limitWarn).frame(width: size, height: size).accessibilityHidden(true)
     } else {
@@ -78,7 +79,8 @@ struct ComputerScope: View {
   @Environment(AppModel.self) private var app
   @State private var picking = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let host = app.hostFilter.flatMap(app.host) ?? (app.hosts.count == 1 ? app.hosts.first : nil)
     PopButton(items: menu, primary: { picking = true }) {
       HStack(spacing: 7) {
@@ -145,7 +147,8 @@ struct ComputerDrawer: View {
 
   private var several: Bool { app.hosts.count > 1 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let hosts = app.hosts
     let picked = app.pickedComputer
     let waiting = app.waitingByComputer
@@ -171,7 +174,7 @@ struct ComputerDrawer: View {
             }
           }
           card {
-            ForEach(hosts) { host in
+            ForEach(hosts) { host in WithPerceptionTracking {
               if host.id != hosts.first?.id {
                 Palette.line.frame(height: 0.5).padding(.leading, 48)
               }
@@ -241,7 +244,7 @@ struct ComputerDrawer: View {
                 }
                 .contextMenu { order(host) }
               }
-            }
+            } }
           }
           if several {
             Text("Hold and drag to set the order they appear in.")
@@ -384,7 +387,8 @@ struct DrawerScroll<Content: View>: View {
   @ViewBuilder let content: Content
   @Environment(\.drawerPulledUp) private var pulledUp
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ScrollView { content }
       .scrollDisabled(!pulledUp)
       .scrollBounceBehavior(.basedOnSize)
@@ -397,7 +401,8 @@ private struct ComputerNeeds: View {
   let count: Int
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       if count > 0 {
         Text("\(count) need you").font(Typography.scaled(15, relativeTo: .subheadline)).foregroundStyle(Palette.att)
@@ -416,7 +421,8 @@ private struct ComputerDrawerRow: View {
   let on: Bool
   let full: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let running = host.homeCounts.running
     let load = host.load.shownLive?.load
     HStack(alignment: .top, spacing: 12) {
@@ -431,7 +437,7 @@ private struct ComputerDrawerRow: View {
         HStack(spacing: 6) {
           Group {
             if host.signal == .reconnecting {
-              TimelineView(.periodic(from: .now, by: 30)) { context in way(running, at: context.date) }
+              TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking { way(running, at: context.date) } }
             } else {
               way(running, at: .now)
             }
@@ -517,7 +523,8 @@ struct LoadMeter: View {
   var level = LoadLevel.ok
   var note: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 4) {
         name.foregroundStyle(Palette.ink3)
@@ -530,10 +537,10 @@ struct LoadMeter: View {
       .minimumScaleFactor(0.8)
       Capsule().fill(Palette.ringTrack).frame(height: 4)
         .overlay(alignment: .leading) {
-          GeometryReader { proxy in
+          GeometryReader { proxy in WithPerceptionTracking {
             Capsule().fill(level.fill(Palette.limitOk))
               .frame(width: value == nil ? 0 : max(4, proxy.size.width * min(1, max(0, share))))
-          }
+          } }
         }
         .animation(.snappy, value: share)
       if let note {

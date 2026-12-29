@@ -121,7 +121,8 @@ struct MarketInstallSheet: View {
   @State private var signIns: [String] = []
   @State private var signedIn = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let id = signIns.first, let host = app.host(id), case .server(let server) = thing {
         let total = signedIn + signIns.count
@@ -158,7 +159,7 @@ struct MarketInstallSheet: View {
       DrawerBar(title: Text("Install \(thing.name)"))
       if app.hosts.count > 1 {
         DeskHeader(Text("On"))
-        DeskCard { ForEach(app.hosts) { computer($0) } }
+        DeskCard { ForEach(app.hosts) { WithPerceptionTracking(content: computer($0) ) } }
       }
       if thing.forAgents {
         DeskHeader(Text("For"))
@@ -174,7 +175,7 @@ struct MarketInstallSheet: View {
             DeskRow(Text("Only some…"), icon: .filter) { MarketRadio(on: !everyAgent) }
           }
           if !everyAgent {
-            ForEach(allAgents, id: \.id) { agent($0) }
+            ForEach(allAgents, id: \.id) { WithPerceptionTracking(content: agent($0) ) }
           }
         }
         .buttonStyle(DeskPressStyle())
@@ -182,23 +183,23 @@ struct MarketInstallSheet: View {
       if let inputs = thing.spec?.inputs, !inputs.isEmpty {
         DeskHeader(Text("Keys"))
         DeskCard(inset: 16) {
-          ForEach(inputs, id: \.name) { input in
+          ForEach(inputs, id: \.name) { input in WithPerceptionTracking {
             MarketField(
               input: input, value: Binding(get: { values[input.name] ?? "" }, set: { values[input.name] = $0 })
             )
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-          }
+          } }
         }
       }
       if let note { DeskNote(note) }
-      ForEach(failures.sorted { $0.key < $1.key }, id: \.key) { id, why in
+      ForEach(failures.sorted { $0.key < $1.key }, id: \.key) { id, why in WithPerceptionTracking {
         Banner(tone: .bad, icon: .alertCircle) {
           Text("\(app.host(id)?.displayName ?? id): \(why)").fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
-      }
+      } }
       Button(action: go) {
         if installing { DotMatrix(phase: .chase, size: 16, tint: Palette.primaryInk) } else { action }
       }
@@ -351,7 +352,8 @@ struct MarketInstallSheet: View {
 struct MarketRound: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle().fill(on ? Palette.control : .clear)
       .overlay {
         if on {
@@ -369,7 +371,8 @@ struct MarketRound: View {
 struct MarketRadio: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Circle().strokeBorder(on ? Palette.control : Palette.lineStrong, lineWidth: on ? 7 : 1.5)
       .frame(width: 22, height: 22)
       .accessibilityHidden(true)

@@ -13,7 +13,8 @@ struct AccountPairSheet: View {
   @State private var pairing: AccountPairing?
   @State private var step = AccountPairing.Step.connecting
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       MarkTile(size: .large) { HostIcon(host.info, size: 26).foregroundStyle(Palette.ink2) }
         .padding(.top, 26)

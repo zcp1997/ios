@@ -198,8 +198,8 @@ private struct KettuVerticalBarEdgeObserver: ViewModifier {
   let action: (SessionVerticalBarEdge?) -> Void
 
   #if compiler(>=6.4.1)
-    @ViewBuilder
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+    @ViewBuilder private func tracked(content: Content) -> some View {
       if #available(iOS 27.1, *) {
         content.modifier(IOS27VerticalBarEdgeObserver(action: action))
       } else {
@@ -207,7 +207,8 @@ private struct KettuVerticalBarEdgeObserver: ViewModifier {
       }
     }
   #else
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+    @ViewBuilder private func tracked(content: Content) -> some View {
       content
     }
   #endif
@@ -219,7 +220,8 @@ private struct KettuVerticalBarEdgeObserver: ViewModifier {
     @Environment(\.toolbarVerticalEdge) private var toolbarVerticalEdge
     let action: (SessionVerticalBarEdge?) -> Void
 
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+    @ViewBuilder private func tracked(content: Content) -> some View {
       let edge: SessionVerticalBarEdge? =
         switch toolbarVerticalEdge {
         case .leading: .leading
@@ -250,7 +252,8 @@ extension ToolbarContent {
 struct KettuToolbarSpacer: ToolbarContent {
   var placement: ToolbarItemPlacement = .topBarTrailing
 
-  var body: some ToolbarContent {
+  var body: some ToolbarContent { WithPerceptionTracking { tracked } }
+  @ToolbarContentBuilder private var tracked: some ToolbarContent {
     if #available(iOS 26.0, *) {
       ToolbarSpacer(.fixed, placement: placement)
     }
@@ -277,7 +280,8 @@ private struct AnchoredBottomBarModifier<Bar: View>: ViewModifier {
     return total > 0 ? total : nil
   }
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     if ignoresKeyboardOnContent {
       content
         .environment(\.kettuAnchoredBottomBarHeight, barHeight)
@@ -325,7 +329,8 @@ private struct PageTitle<Subtitle: View>: ViewModifier {
   @ViewBuilder let subtitle: () -> Subtitle
   @State private var barAtSide = false
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .kettuScrollEdgeSoftTop()
       .navigationTitle(title)
@@ -352,7 +357,8 @@ private struct NavTitleStack<Subtitle: View>: View {
   let title: Text
   @ViewBuilder let subtitle: () -> Subtitle
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 1) {
       title
         .font(Typography.navTitle)
@@ -373,7 +379,8 @@ private struct GlassFallbackBackdrop<S: InsettableShape>: View {
   let fallback: GlassFallback
   @Environment(\.colorScheme) private var scheme
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let dark = scheme == .dark
     ZStack {
       switch fallback {

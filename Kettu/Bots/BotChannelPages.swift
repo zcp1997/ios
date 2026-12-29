@@ -22,7 +22,8 @@ struct BotChannelsPage: View {
     return bot.binding(for: channel.channelKey)?.enabled == true
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let used = host.botChannels.filter(isUsed)
     let more = host.botChannels.filter { !isUsed($0) }
     Form {
@@ -42,14 +43,14 @@ struct BotChannelsPage: View {
       }
       if !used.isEmpty {
         Section {
-          ForEach(used) { channel in row(channel) }
+          ForEach(used) { channel in WithPerceptionTracking { row(channel) } }
         } header: {
           CountedHeader(title: Text("Outside"), count: used.count)
         }
         .opacity(bot.isPrivate ? 0.5 : 1)
       }
       Section("Can connect") {
-        ForEach(more) { channel in offer(channel) }
+        ForEach(more) { channel in WithPerceptionTracking { offer(channel) } }
         NavigationLink(value: AppRoute.marketplace(hostId: host.id, tab: .plugins)) {
           HStack(spacing: 12) {
             Image(icon: .marketplace).font(.system(size: 17)).foregroundStyle(Palette.iconInk)
@@ -190,7 +191,8 @@ struct BotChannelPage: View {
   private var ownConnection: Bool { channel?.effectiveMode == .connections }
   private var set: Bool { connection?.set.isEmpty == false }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let bot, let channel {
       page(bot, channel)
     } else {
@@ -225,9 +227,9 @@ struct BotChannelPage: View {
       if channel.capabilities.pairing != false, !ownConnection || set || !(connection?.owners ?? []).isEmpty {
         listens(bot, channel, groups.filter { $0.state == .joined })
       }
-      ForEach(groups.filter { $0.state == .asking }) { group in
+      ForEach(groups.filter { $0.state == .asking }) { group in WithPerceptionTracking {
         Section { asking(group, bot) }
-      }
+      } }
       if channel.capabilities.group == true { replies }
       Section("Where it works") {
         let projectChoices = bot.grantedProjectChoices(homeHost: host, resolveHostName: resolveHostName)
@@ -303,7 +305,7 @@ struct BotChannelPage: View {
   private func listens(_ bot: BotView, _ channel: BotChannelView, _ groups: [BotChannelGroupView]) -> some View {
     let code = code ?? (ownConnection ? connection?.pairingCode : channel.pairingCode)
     return Section {
-      ForEach(connection?.owners ?? []) { owner in
+      ForEach(connection?.owners ?? []) { owner in WithPerceptionTracking {
         HStack(spacing: 12) {
           Image(icon: .user).font(Typography.icon(19)).foregroundStyle(Palette.iconInk).frame(width: 22)
           BotRowText(
@@ -313,8 +315,8 @@ struct BotChannelPage: View {
           Spacer(minLength: 8)
           Button("Unpair") { unpair(owner) }.buttonStyle(.secondary(.small)).disabled(!online)
         }
-      }
-      ForEach(groups) { group in
+      } }
+      ForEach(groups) { group in WithPerceptionTracking {
         HStack(spacing: 12) {
           Image(icon: .users).font(Typography.icon(19)).foregroundStyle(Palette.iconInk).frame(width: 22)
           BotRowText(
@@ -327,7 +329,7 @@ struct BotChannelPage: View {
         .swipeActions(edge: .trailing) {
           Button("Remove", role: .destructive) { remove(group) }.disabled(!online)
         }
-      }
+      } }
       if let code, code.expiresAt > host.clock.hostMs() {
         HStack(spacing: 12) {
           BotRowText(
@@ -463,14 +465,14 @@ struct BotChannelPage: View {
   /// For a service shared by every Bot: the places whose calls come to this one.
   private func scopes(_ bot: BotView) -> some View {
     Section {
-      ForEach(binding.scope ?? [], id: \.self) { scope in
+      ForEach(binding.scope ?? [], id: \.self) { scope in WithPerceptionTracking {
         Text(verbatim: scope).font(Typography.mono(14, relativeTo: .callout))
           .swipeActions(edge: .trailing) {
             Button("Remove", role: .destructive) {
               bind(BotChannelBindingPatch(scope: (binding.scope ?? []).filter { $0 != scope }))
             }
           }
-      }
+      } }
       HStack(spacing: 12) {
         TextField("Repository", text: $scopeDraft, prompt: Text(verbatim: "owner/repo"))
           .font(Typography.mono(14, relativeTo: .callout))
@@ -618,7 +620,8 @@ struct BotChannelConnectDrawer: View {
   @State private var saving = false
   @State private var failure: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let locale = WorkflowLocale.code
     VStack(spacing: 0) {
       DrawerBar(title: Text("Connect \(channel.shownTitle(locale: locale))")) {
@@ -628,7 +631,7 @@ struct BotChannelConnectDrawer: View {
       }
       Form {
         Section {
-          ForEach(spec.fields) { field in
+          ForEach(spec.fields) { field in WithPerceptionTracking {
             let isAlreadySet = existing?.set.contains(field.key) == true
             VStack(alignment: .leading, spacing: 4) {
               Text(verbatim: field.shownTitle(locale: locale))
@@ -671,7 +674,7 @@ struct BotChannelConnectDrawer: View {
               }
             }
             .padding(.vertical, 2)
-          }
+          } }
         } footer: {
           if let help = spec.shownHelp(locale: locale) {
             FormFootnoteMark { Text(verbatim: help) }

@@ -9,7 +9,8 @@ struct InputSettingsView: View {
   @AppStorage(ComposerPreferences.cacheExpiryNoticeKey) private var tellsExpiredCache = true
   @AppStorage(ComposerPreferences.cacheDropNoticeKey) private var tellsCacheDrop = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       Section {
         SetMenu(Text("Return key"), value: returnToSend ? Text("Sends") : Text("New line")) {

@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import Synchronization
 import os
 
 /// Per-host cache and in-flight request coalescer for artifact lists, version metadata, and

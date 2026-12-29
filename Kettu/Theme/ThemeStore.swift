@@ -17,10 +17,12 @@ struct BrokenThemeNotice: Hashable, Sendable {
 /// - Applies mapped color tokens, clamped radii, bundled/package fonts, image backgrounds,
 ///   notification sounds, and single-mode color scheme pinning
 /// - Recovers cleanly to the built-in Kettu palette when a chosen theme fails to load.
-@Observable
+@Perceptible
 @MainActor
 final class ThemeStore {
   static let shared = ThemeStore()
+  /// Told once the palette's colors changed, for what UIKit draws by itself.
+  nonisolated static let drawnAgain = Notification.Name("sh.kettu.ios.theme.drawnAgain")
 
   private static let legacySelectedIdKey = "kettu.theme.selectedId.v1"
   private static let legacyInstalledCacheKey = "kettu.theme.installedCache.v1"
@@ -40,10 +42,13 @@ final class ThemeStore {
   private(set) var sourceHostId: String?
   private(set) var sourceHostName: String?
   private(set) var generation = 0
+  /// Goes up when a protected surface puts the theme aside or gives it back, on iOS 16.
+  private(set) var asides = 0
+  @PerceptionIgnored private var asideWatch: (any NSObjectProtocol)?
   private(set) var cachedAssets: [String: URL] = [:]
   private(set) var optionValuesByTheme: [String: [String: KettuThemeOptionValue]] = [:]
 
-  @ObservationIgnored private var assetSyncTask: Task<Void, Never>?
+  @PerceptionIgnored private var assetSyncTask: Task<Void, Never>?
 
   private init(cache: KettuThemeCache = KettuThemeCache(rootDirectory: KettuThemeCache.defaultDirectory())) {
     self.cache = cache
@@ -88,6 +93,7 @@ final class ThemeStore {
     }
 
     applyCurrentSelection(crossFade: false)
+    watchAsides()
   }
 
   /// Display name of the currently active theme (`"Kettu"` when built-in or broken).
@@ -381,7 +387,19 @@ final class ThemeStore {
   /// Applies the current theme generation trait to all connected window scenes.
   func syncWindowScenes() {
     for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-      scene.traitOverrides[KettuThemeGenerationTrait.self] = generation
+      if #available(iOS 17.0, *) { scene.traitOverrides[KettuThemeGenerationTrait.self] = generation }
+    }
+    NotificationCenter.default.post(name: Self.drawnAgain, object: nil)
+  }
+
+  private func watchAsides() {
+    asideWatch = NotificationCenter.default.addObserver(
+      forName: PaletteThemeOverrides.putAsideChanged, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        self?.asides &+= 1
+        NotificationCenter.default.post(name: Self.drawnAgain, object: nil)
+      }
     }
   }
 

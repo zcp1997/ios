@@ -33,7 +33,8 @@ struct ProvidersSection: View {
   @Binding var failure: String?
   @State private var pending: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let connected = (agent.providers ?? []).filter { !($0.accounts ?? []).isEmpty }
     Section {
       if let error = agent.providersError {
@@ -46,7 +47,7 @@ struct ProvidersSection: View {
           (agent.providers ?? []).isEmpty ? Text("OpenCode reported no providers") : Text("No provider signed in yet"),
           lead: .icon(.plug))
       }
-      ForEach(connected) { provider in row(provider) }
+      ForEach(connected) { provider in WithPerceptionTracking { row(provider) } }
       if host.admin.settings?.supportsAtLimit == true {
         AtLimitSummaryRow(host: host, agent: agent)
       }
@@ -148,7 +149,8 @@ struct ProviderInitial: View {
   let name: String
   var size: CGFloat = 21
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Text(verbatim: String(name.prefix(1)).uppercased())
       .font(.system(size: size * 0.6, weight: .semibold))
       .foregroundStyle(Palette.ink2)
@@ -178,7 +180,8 @@ struct AddAgentProviderDrawer: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if let chosen {
         ProviderKeyForm(host: host, agent: agent, provider: chosen)
@@ -189,7 +192,7 @@ struct AddAgentProviderDrawer: View {
         Form {
           Section {
             if shown.isEmpty { Text("No provider matches.").foregroundStyle(Palette.ink3) }
-            ForEach(shown) { provider in
+            ForEach(shown) { provider in WithPerceptionTracking {
               let connected = !(provider.accounts ?? []).isEmpty
               if provider.takesKey {
                 SetAction {
@@ -206,7 +209,7 @@ struct AddAgentProviderDrawer: View {
                 )
                 .opacity(0.6)
               }
-            }
+            } }
           }
         }
         .deskForm()
@@ -222,7 +225,8 @@ struct ProviderKeyDrawer: View {
   let agent: AgentStatus
   let provider: AgentProvider
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ProviderKeyForm(host: host, agent: agent, provider: provider).drawerHeight(.fit)
   }
 }
@@ -241,7 +245,8 @@ private struct ProviderKeyForm: View {
 
   private var trimmed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text(verbatim: provider.name))
       SetFieldCard {

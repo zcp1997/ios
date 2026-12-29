@@ -12,7 +12,8 @@ struct SubagentBadge: View {
   @AppStorage(SubagentList.showFinishedKey) private var showFinished = false
   @State private var listing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let running = SessionSubagents.runningCount(subagents, of: session)
     // Kept while its list is open, so switching the finished ones off does not close it.
     if running > 0 || listing || (showFinished && !subagents.isEmpty) {
@@ -37,10 +38,10 @@ struct SubagentBadge: View {
           ? Text("^[\(running) sub-agent](inflect: true) running")
           : Text("^[\(subagents.count) sub-agent](inflect: true)")
       )
-      .popover(isPresented: $listing, arrowEdge: .top) {
+      .popover(isPresented: $listing, arrowEdge: .top) { WithPerceptionTracking {
         SubagentList(host: host, session: session, subagents: subagents) { listing = false }
           .presentationCompactAdaptation(.popover)
-      }
+      } }
     }
   }
 }
@@ -66,7 +67,8 @@ struct SubagentList: View {
     return running + subagents.filter { !$0.working }.sorted { $0.updatedAt > $1.updatedAt }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let listed = listed
     let running = SessionSubagents.runningCount(subagents, of: session)
     VStack(alignment: .leading, spacing: 0) {
@@ -82,7 +84,7 @@ struct SubagentList: View {
       .padding(.bottom, 6)
       ScrollView {
         VStack(spacing: 0) {
-          ForEach(listed) { agent in
+          ForEach(listed) { agent in WithPerceptionTracking {
             Button {
               open(agent)
             } label: {
@@ -93,7 +95,7 @@ struct SubagentList: View {
               .padding(.vertical, 8)
             }
             .buttonStyle(PanelRowStyle())
-          }
+          } }
         }
       }
       .scrollBounceBehavior(.basedOnSize)

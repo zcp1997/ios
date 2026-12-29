@@ -51,7 +51,8 @@ struct ExtensionChangeCard: View {
   @Environment(\.answersInDock) private var answersInDock
   @State private var busy: String?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 9) {
         Image(icon: entry.icon).font(Typography.icon(19)).foregroundStyle(Palette.ink2).padding(.top, 2)
@@ -119,21 +120,22 @@ struct ExtensionChangeDock: View {
   let entry: ExtensionChangeEntry
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 7) {
       if let install = entry.install {
         DockFacts { facts(install) }
-        ForEach(Array(notes(install).enumerated()), id: \.offset) { _, note in
+        ForEach(Array(notes(install).enumerated()), id: \.offset) { _, note in WithPerceptionTracking {
           note
             .font(Typography.scaled(13, relativeTo: .footnote))
             .foregroundStyle(Palette.ink2)
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
-        }
+        } }
       } else {
         DockFacts {
-          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in
+          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
             DockFact(label: Text(verbatim: item.title)) {
               HStack(spacing: 5) {
                 (item.field == .agents ? Text("Agents") : item.kind.name).lineLimit(1)
@@ -144,7 +146,7 @@ struct ExtensionChangeDock: View {
                 item.to.text.fontWeight(.medium).lineLimit(2)
               }
             }
-          }
+          } }
         }
       }
     }
@@ -190,18 +192,18 @@ struct ExtensionChangeDock: View {
       if let brings = brings(install.counts) {
         DockFact(label: Text("Brings"), width: 86) { Text(verbatim: brings) }
       }
-      ForEach(install.servers, id: \.name) { server in
+      ForEach(install.servers, id: \.name) { server in WithPerceptionTracking {
         DockFact(label: Text(verbatim: "MCP"), width: 86) {
           VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: server.name)
             Text(verbatim: server.runs).font(Typography.mono(12.5, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
           }
         }
-      }
+      } }
       if !install.permissions.isEmpty {
         DockFact(label: Text("Permissions"), width: 86) {
           VStack(alignment: .leading, spacing: 4) {
-            ForEach(PluginPermission.listed(install.permissions)) { permission in
+            ForEach(PluginPermission.listed(install.permissions)) { permission in WithPerceptionTracking {
               HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if permission.kind == .network, let domain = permission.domain {
                   Text(verbatim: (permission.subdomains ? "*." : "") + domain)
@@ -210,7 +212,7 @@ struct ExtensionChangeDock: View {
                 }
                 if permission.risk == .high { Text("High risk").foregroundStyle(Palette.warning) }
               }
-            }
+            } }
           }
         }
       }
@@ -264,7 +266,8 @@ struct ExtensionChangeLine: View {
   @State private var open = false
   @State private var undoing = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
         Image(icon: mark.icon).font(Typography.icon(14)).foregroundStyle(mark.color)
@@ -322,9 +325,9 @@ struct ExtensionChangeLine: View {
       .frame(minHeight: 24)
       if open {
         VStack(alignment: .leading, spacing: 5) {
-          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in
+          ForEach(Array(entry.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
             row(item).threadFont(13.5, relativeTo: .footnote).foregroundStyle(Palette.threadText)
-          }
+          } }
         }
         .padding(.horizontal, 12)
         .padding(.top, 9)

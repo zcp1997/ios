@@ -52,7 +52,8 @@ struct NewBotPage: View {
   /// What the chosen agent is called by the computer: the one picked, else its first.
   private var agent: String { agentId.isEmpty ? host?.botAgentChoices.first?.id ?? "claude-code" : agentId }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if prefill == nil {
         Section {
@@ -89,12 +90,12 @@ struct NewBotPage: View {
         }
       }
     }
-    .navigationDestination(isPresented: $writing) {
+    .navigationDestination(isPresented: $writing) { WithPerceptionTracking {
       BotRoleEditor(name: trimmedName, role: role) { text in
         role = text
         return true
       }
-    }
+    } }
     .drawer(isPresented: $picking) {
       BotAvatarPicker(initialAvatar: avatar, botName: name) { avatar = $0 }
     }
@@ -154,7 +155,7 @@ struct NewBotPage: View {
       Text("Runs on")
     }
     Section {
-      ForEach(grants) { grant in place(grant) }
+      ForEach(grants) { grant in WithPerceptionTracking { place(grant) } }
       Button {
         adding = true
       } label: {
@@ -177,7 +178,7 @@ struct NewBotPage: View {
   private var starts: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
-        ForEach(BotExampleSpec.all) { item in
+        ForEach(BotExampleSpec.all) { item in WithPerceptionTracking {
           start(on: example == item, name: BotV2Labels.exampleTitle(item.id), line: BotV2Labels.exampleLine(item.id)) {
             BotAvatarView(
               avatar: item.avatar, size: 30, fallbackName: BotV2Labels.exampleTitle(item.id), ground: Palette.card,
@@ -185,7 +186,7 @@ struct NewBotPage: View {
           } pick: {
             begin(from: item)
           }
-        }
+        } }
         start(on: example == nil, name: String(localized: "Blank"), line: nil) {
           Image(icon: .plus).font(Typography.icon(21)).foregroundStyle(Palette.ink).frame(width: 30, height: 30)
         } pick: {

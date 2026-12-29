@@ -159,7 +159,8 @@ struct ArtifactsView: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let all = allItems
     let nothingAnywhere = isNothingAnywhere(all: all)
     let recency = recencyMap(for: all)
@@ -180,10 +181,10 @@ struct ArtifactsView: View {
               .padding(.top, 6)
             kinds
             let shown = groups(items)
-            ForEach(shown) { group in
+            ForEach(shown) { group in WithPerceptionTracking {
               projectGroupHeader(group, naming: shown.count { $0.name == group.name } > 1)
               grid(group.items, recency)
-            }
+            } }
             notes(empty: items.isEmpty, allEmpty: all.isEmpty)
           }
         } else {
@@ -286,7 +287,7 @@ struct ArtifactsView: View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
         kindChip(nil)
-        ForEach([ArtifactKind.web, .canvas, .document, .slides, .sheet], id: \.self) { kindChip($0) }
+        ForEach([ArtifactKind.web, .canvas, .document, .slides, .sheet], id: \.self) { WithPerceptionTracking(content: kindChip($0) ) }
       }
       .padding(.horizontal, 16)
     }
@@ -456,7 +457,7 @@ struct ArtifactsView: View {
       columns: gridColumns,
       spacing: 12
     ) {
-      ForEach(items) { item in
+      ForEach(items) { item in WithPerceptionTracking {
         let isSelected = selecting && !item.copy && selectedIds.contains(item.id)
         let cardButton = Button {
           if selecting {
@@ -487,7 +488,7 @@ struct ArtifactsView: View {
             if !item.copy { menu(item) }
           }
         }
-      }
+      } }
     }
     .padding(.horizontal, 16)
   }
@@ -657,18 +658,18 @@ struct ArtifactsView: View {
       }
       .frame(maxWidth: .infinity)
     }
-    ForEach(offline.filter { model.copies[$0.id] != nil }) { host in
+    ForEach(offline.filter { model.copies[$0.id] != nil }) { host in WithPerceptionTracking {
       if let readAt = model.copies[host.id]?.readAt {
         footnote(
           Text(
             "\(host.displayName) is offline: its artifacts are this iPhone's copy from \(Self.time(readAt)) and open once it is back. Published pages still open in Safari from their link."
           ))
       }
-    }
-    ForEach(connected.filter { model.failures[$0.id] != nil }) { host in
+    } }
+    ForEach(connected.filter { model.failures[$0.id] != nil }) { host in WithPerceptionTracking {
       footnote(Text("Couldn't read the artifacts on \(host.displayName): \(model.failures[host.id] ?? "")"))
         .foregroundStyle(Palette.danger)
-    }
+    } }
   }
 
   private func footnote(_ text: Text) -> some View {
@@ -716,7 +717,8 @@ private struct ArtifactsChrome: ViewModifier {
   let toggleSelectAll: () -> Void
   let requestDelete: () -> Void
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let chromed = applyTopChrome(to: content)
     chromed
       .kettuAnchoredBottomBar {
@@ -800,7 +802,8 @@ private struct ArtifactsSelectionBar: View {
   let onToggleAll: () -> Void
   let onDelete: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Group {
         if selectedCount > 0 {
@@ -850,12 +853,13 @@ private struct ArtifactsSelectionBar: View {
 private struct ArtifactsEmpty: View {
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DeskNote(Text("Reports, decks, pages and canvases your agents make show here, from every project."))
       DeskHeader(Text("Ask an agent for one"))
       DeskCard {
-        ForEach([ArtifactKind.web, .canvas, .document, .slides, .sheet], id: \.self) { kind in
+        ForEach([ArtifactKind.web, .canvas, .document, .slides, .sheet], id: \.self) { kind in WithPerceptionTracking {
           Button {
             app.startNewSession(NewSessionTarget(draft: draft(kind)))
           } label: {
@@ -863,7 +867,7 @@ private struct ArtifactsEmpty: View {
               DeskChevron()
             }
           }
-        }
+        } }
       }
       .buttonStyle(DeskPressStyle())
     }

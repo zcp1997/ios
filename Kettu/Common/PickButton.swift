@@ -13,7 +13,8 @@ struct PickButton<Label: View>: View {
 
   private static var most: Int { 6 }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if items.count(where: \.isRow) > Self.most {
       Button {
         picking = true
@@ -47,7 +48,8 @@ private struct PickDrawer: View {
       .filter { words.isEmpty || $0.item.name.localizedCaseInsensitiveContains(words) }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let found = found
     VStack(spacing: 0) {
       DrawerBar(title: title)
@@ -58,13 +60,13 @@ private struct PickDrawer: View {
       if found.isEmpty {
         ContentUnavailableView.search(text: query)
       } else {
-        ScrollViewReader { proxy in
+        ScrollViewReader { proxy in WithPerceptionTracking {
           ScrollView {
             LazyVStack(spacing: 0) {
-              ForEach(found, id: \.place) { place, item in
+              ForEach(found, id: \.place) { place, item in WithPerceptionTracking {
                 if place != found.first?.place { DrawerLine(inset: 46) }
                 row(item).id(place)
-              }
+              } }
             }
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .hairlineCard()
@@ -76,7 +78,7 @@ private struct PickDrawer: View {
           .onAppear {
             if let chosen = items.firstIndex(where: \.on) { proxy.scrollTo(chosen, anchor: .center) }
           }
-        }
+        } }
       }
     }
     .drawerHeight(.half(460, tall: 720))

@@ -28,7 +28,8 @@ struct OnboardingContent<Content: View, Actions: View>: View {
   @ViewBuilder var content: Content
   @ViewBuilder var actions: Actions
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
@@ -78,14 +79,15 @@ struct OnboardingProgress: View {
   let at: Int
   let count: Int
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       HStack(spacing: 4) {
-        ForEach(1...count, id: \.self) { index in
+        ForEach(1...count, id: \.self) { index in WithPerceptionTracking {
           Capsule()
             .fill(index == at ? Palette.ink : Palette.lineStrong)
             .frame(width: index == at ? 16 : 6, height: 6)
-        }
+        } }
       }
       .accessibilityHidden(true)
       Text("Onboarding step \(at) of \(count)").font(.system(size: 13).monospacedDigit()).foregroundStyle(Palette.ink3)
@@ -98,7 +100,8 @@ private struct TrailingSymbol: View {
   let title: Text
   let icon: ImageResource
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 6) {
       title
       Image(icon: icon).font(.system(size: 17)).accessibilityHidden(true)
@@ -111,7 +114,8 @@ struct OnboardingFine: View {
   let icon: ImageResource
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Image(icon: icon).font(.system(size: 15)).accessibilityHidden(true)
       text.fixedSize(horizontal: false, vertical: true)
@@ -129,7 +133,8 @@ struct OnboardingPointIcon: View {
   var tone: Tone = .gray
   var size: CGFloat = 24
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Image(icon: icon)
       .font(.system(size: size * 0.66))
       .foregroundStyle(tone == .fox ? OnboardingInk.foxIcon : tone == .snow ? OnboardingInk.snowIcon : Palette.ink2)
@@ -148,7 +153,8 @@ struct OnboardingNumbered<Trail: View>: View {
   let text: Text
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       Text(verbatim: "\(number)")
         .font(.footnote.weight(.semibold))
@@ -177,7 +183,8 @@ private struct OnboardingFact: View {
   let icon: ImageResource
   let text: Text
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 12) {
       OnboardingPointIcon(icon: icon, tone: .snow, size: 26)
       text
@@ -193,7 +200,8 @@ private struct OnboardingFact: View {
 private struct OnboardingAppIcon: View {
   var size: CGFloat = 40
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AppIconChoice.current.preview
       .resizable()
       .frame(width: size, height: size)
@@ -206,7 +214,8 @@ private struct OnboardingAppIcon: View {
 struct OnboardingWelcome: View {
   let start: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       title: Text("Welcome to Kettu"),
       lead: Text("Claude Code, Codex and the other agents on your computers, wherever you are.")
@@ -226,7 +235,8 @@ struct OnboardingChoose: View {
   let pick: (OnboardingWay) -> Void
   let next: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       progress: (1, choice == .local ? 3 : 4), title: Text("How will you use Kettu?"),
       lead: Text("Your computers work the same either way. You can change this later in Settings.")
@@ -278,7 +288,8 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
   @ViewBuilder var extra: Extra
   let pick: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     Button(action: pick) {
       VStack(alignment: .leading, spacing: 0) {
@@ -300,7 +311,7 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
           ],
           spacing: 7
         ) {
-          ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+          ForEach(Array(points.enumerated()), id: \.offset) { _, point in WithPerceptionTracking {
             HStack(spacing: 7) {
               Image(icon: point.0).font(.system(size: 15)).foregroundStyle(Palette.iconInk).accessibilityHidden(true)
               Text(point.1)
@@ -309,7 +320,7 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             }
-          }
+          } }
         }
         .padding(.top, 11)
         extra
@@ -330,7 +341,8 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
 
 /// The account's four ways to sign in, all on kettu.sh's page, under a hairline.
 private struct OnboardingSignInWays: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 5) {
       way(Text(verbatim: "Apple")) {
         HostIcon(HostInfo(id: "apple", name: "", kind: .laptop, system: "macOS"), size: 14)
@@ -362,7 +374,8 @@ private struct OnboardingSignInWays: View {
 private struct OnboardingRadio: View {
   let on: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     ZStack {
       if on {
         Circle().fill(Palette.control)
@@ -382,7 +395,8 @@ struct OnboardingSignIn: View {
   let signIn: () -> Void
   @Environment(AppModel.self) private var app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       progress: progress, title: Text("Sign in to Kettu"),
       lead: Text("Email, GitHub, Google or Apple. It's free, and signing in the first time makes your account.")
@@ -405,7 +419,8 @@ struct OnboardingDeviceLimit: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       progress: progress, title: Text("All your devices are in use"),
       lead: Text("Your plan's devices are all signed in. Sign one out on kettu.sh, then try again.")
@@ -462,7 +477,8 @@ struct OnboardingComputers: View {
   @State private var pairing: AccountHost?
   @State private var notAdded: AccountPairingAlert?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(progress: progress, title: Text("Add your computers"), lead: lead) {
       VStack(spacing: 0) {
         rows
@@ -518,7 +534,7 @@ struct OnboardingComputers: View {
 
   @ViewBuilder private var rows: some View {
     if let computers {
-      ForEach(Array(computers.enumerated()), id: \.element.id) { index, computer in
+      ForEach(Array(computers.enumerated()), id: \.element.id) { index, computer in WithPerceptionTracking {
         let host = computer.host
         VStack(spacing: 0) {
           OnboardingComputerRow(computer: computer, pairing: host != nil && pairing == host) {
@@ -537,7 +553,7 @@ struct OnboardingComputers: View {
           }
         }
         .onboardingSeparator(index > 0)
-      }
+      } }
     } else if failed {
       HStack {
         Text("Couldn't load your computers.").foregroundStyle(.secondary)
@@ -581,7 +597,8 @@ private struct OnboardingComputerRow: View {
   let pairing: Bool
   let pair: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let dimmed = computer.signal == .offline
     OnboardingListRow(
       title: Text(verbatim: computer.name), note: note, noteLines: computer.state == .remoteOff ? 4 : 1, dimmed: dimmed
@@ -630,7 +647,8 @@ private struct OnboardingPairBox: View {
   @State private var pairing: AccountPairing?
   @State private var step = AccountPairing.Step.connecting
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       code
       Group {
@@ -743,7 +761,8 @@ struct OnboardingListRow<Lead: View, Trail: View>: View {
   @ViewBuilder var lead: Lead
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 12) {
       lead.accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 1) {
@@ -788,7 +807,8 @@ struct OnboardingInstall: View {
   @Environment(AppModel.self) private var app
   @State private var copied = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       progress: progress, title: Text("Get Kettu on your computer"),
       lead: way == .account
@@ -895,8 +915,9 @@ struct OnboardingNotifications: View {
     (.errors, .alert, "Errors", "A turn or a routine failed"),
   ]
 
-  var body: some View {
-    @Bindable var notifications = NotificationsModel.shared
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    @Perception.Bindable var notifications = NotificationsModel.shared
     let hosts = app.hosts.filter(HostNotificationChoices.offered(by:))
     OnboardingContent(
       progress: progress, title: Text("Know when you're needed"),
@@ -904,7 +925,7 @@ struct OnboardingNotifications: View {
         "Your computers tell this \(UIDevice.current.model) when an agent waits for you, even with Kettu closed.")
     ) {
       VStack(spacing: 0) {
-        ForEach(Array(Self.kinds.enumerated()), id: \.offset) { index, row in
+        ForEach(Array(Self.kinds.enumerated()), id: \.offset) { index, row in WithPerceptionTracking {
           OnboardingListRow(title: Text(row.2), note: Text(row.3)) {
             Tile(icon: row.1)
           } trail: {
@@ -914,16 +935,19 @@ struct OnboardingNotifications: View {
           }
           .disabled(hosts.allSatisfy { notifications.states[$0.id] == nil })
           .onboardingSeparator(index > 0)
+        } }
+        if NotificationsModel.hasLiveActivities {
+          OnboardingListRow(
+            title: Text("Live Activity"), note: Text("What runs and what needs you, on the Lock Screen")
+          ) {
+            Tile(icon: .phone)
+          } trail: {
+            Toggle(isOn: $notifications.liveActivity) { Text("Live Activity") }
+              .labelsHidden()
+              .toggleStyle(.soft)
+          }
+          .onboardingSeparator(true)
         }
-        OnboardingListRow(title: Text("Live Activity"), note: Text("What runs and what needs you, on the Lock Screen"))
-        {
-          Tile(icon: .phone)
-        } trail: {
-          Toggle(isOn: $notifications.liveActivity) { Text("Live Activity") }
-            .labelsHidden()
-            .toggleStyle(.soft)
-        }
-        .onboardingSeparator(true)
       }
       .padding(.horizontal, -4)
       .padding(.top, 14)
@@ -986,7 +1010,8 @@ struct OnboardingLocalNetwork: View {
   let progress: (Int, Int)
   let next: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(
       progress: progress, title: Text("Find your computer on this network"),
       lead: Text(
@@ -1014,7 +1039,8 @@ struct OnboardingScan: View {
   let scan: () -> Void
   let install: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     OnboardingContent(progress: progress, title: Text("Scan the code on your computer")) {
       VStack(alignment: .leading, spacing: 14) {
         OnboardingNumbered(

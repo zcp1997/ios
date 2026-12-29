@@ -7,7 +7,8 @@ struct AgentKeyDrawer: View {
   let agent: AgentStatus
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AgentKeyForm(host: host, agent: agent, done: putAway).drawerHeight(.fit)
   }
 }
@@ -31,7 +32,8 @@ struct AgentKeyForm: View {
   private var providers: Bool { agent.apiKey?.providers == true }
   private var trimmed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       DrawerBar(title: Text("API key for \(agent.name)"))
       SetFieldCard {
@@ -101,7 +103,8 @@ struct AgentKeyForm: View {
 struct SecretEye: View {
   @Binding var shown: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       shown.toggle()
     } label: {

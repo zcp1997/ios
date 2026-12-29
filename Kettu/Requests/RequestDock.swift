@@ -43,7 +43,8 @@ struct RequestDock: View {
   @State private var lineRoom: CGFloat = 0
   @State private var lineWidth: CGFloat = 0
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch request {
       case .questions(let tool):
@@ -244,7 +245,8 @@ struct DockHead<Lead: View, Trail: View>: View {
   @ViewBuilder var lead: Lead
   @ViewBuilder var trail: Trail
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       if let icon { AskIcon(icon: icon, service: service).foregroundStyle(Palette.ink2) }
       // The lead takes the whole width up to the trail, 8 points from it, before it truncates.
@@ -261,7 +263,8 @@ struct DockPager: View {
   let count: Int
   var turn: ((Int) -> Void)?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button {
       turn?(index + 1 < count ? 1 : -(count - 1))
     } label: {
@@ -285,13 +288,14 @@ struct StepDots: View {
   let current: Int
   var given: (Int) -> Bool = { _ in false }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 4) {
-      ForEach(0..<count, id: \.self) { step in
+      ForEach(0..<count, id: \.self) { step in WithPerceptionTracking {
         Capsule()
           .fill(step == current ? Palette.ink : given(step) ? Palette.ok : Palette.lineStrong)
           .frame(width: step == current ? 14 : 5, height: 5)
-      }
+      } }
     }
     .accessibilityHidden(true)
   }
@@ -300,11 +304,12 @@ struct StepDots: View {
 /// The field for a question's answer in the user's own words: white on the control tint, ringed in
 /// the control blue; dots for a secret.
 struct AnswerField: View {
-  @Bindable var draft: QuestionDraft
+  @Perception.Bindable var draft: QuestionDraft
   var secret = false
   var focused: FocusState<Bool>.Binding
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let text = Binding(get: { draft.texts[draft.current] ?? "" }, set: { draft.setText($0) })
     Group {
       if secret {
@@ -332,15 +337,16 @@ struct DockCountdown: View {
   let clock: HostClock
   var closes = false
 
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in WithPerceptionTracking {
       let left = Int(clock.secondsLeft(until: expiresAt, at: context.date).rounded(.up))
       let time = Text(verbatim: String(format: "%d:%02d", left / 60, left % 60)).monospacedDigit()
       Group {
         if closes { Text("Closes in \(time)") } else { Text("Auto-deny in \(time)") }
       }
       .foregroundStyle(Palette.ink3)
-    }
+    } }
   }
 }
 
@@ -348,7 +354,7 @@ struct DockCountdown: View {
 /// into a field over the keyboard, and Skip or Back beside Next, or Submit on the last.
 private struct QuestionDock<Pager: View>: View {
   let tool: ToolEntry
-  @Bindable var draft: QuestionDraft
+  @Perception.Bindable var draft: QuestionDraft
   let answerer: RequestAnswerer
   @ViewBuilder let pager: Pager
   @Binding var answered: Int
@@ -359,7 +365,8 @@ private struct QuestionDock<Pager: View>: View {
     draft.questions.indices.contains(draft.current) ? draft.questions[draft.current] : nil
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock {
       DockHead {
         if draft.writing && question?.secret != true {
@@ -459,7 +466,7 @@ private struct QuestionDock<Pager: View>: View {
   private func options(_ question: PendingQuestion) -> some View {
     ScrollView {
       VStack(spacing: 6) {
-        ForEach(Array(question.options.enumerated()), id: \.offset) { offset, choice in
+        ForEach(Array(question.options.enumerated()), id: \.offset) { offset, choice in WithPerceptionTracking {
           let selected = draft.choices[draft.current, default: []].contains(offset)
           let (label, recommended) = QuestionDraft.split(choice.label)
           Button {
@@ -492,7 +499,7 @@ private struct QuestionDock<Pager: View>: View {
           }
           .buttonStyle(OptionStyle(selected: selected))
           .accessibilityAddTraits(selected ? .isSelected : [])
-        }
+        } }
         if question.allowsText {
           let typed = draft.texts[draft.current] ?? ""
           Button {
@@ -541,7 +548,7 @@ private struct QuestionDock<Pager: View>: View {
 /// building, and Keep planning…, which turns the dock into a field for what should change.
 private struct PlanDock<Pager: View>: View {
   let tool: ToolEntry
-  @Bindable var drafts: RequestDrafts
+  @Perception.Bindable var drafts: RequestDrafts
   let answerer: RequestAnswerer
   let agentName: String
   @ViewBuilder let pager: Pager
@@ -558,7 +565,8 @@ private struct PlanDock<Pager: View>: View {
     Binding(get: { drafts.planNotes[tool.id] ?? "" }, set: { drafts.planNotes[tool.id] = $0 })
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     AnswerDock {
       DockHead {
         if writing {

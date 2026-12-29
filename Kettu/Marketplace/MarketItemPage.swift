@@ -85,7 +85,8 @@ struct MarketItemPage: View {
 
   // MARK: The page
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       hero
       MarketPlacesSection { model in
@@ -110,9 +111,9 @@ struct MarketItemPage: View {
         }
       }
     }
-    .navigationDestination(item: $page) { pick in
+    .navigationDestination(item: $page) { pick in WithPerceptionTracking {
       if let host = app.host(pick.hostId) { McpServerPage(model: .of(host), serverId: pick.id) }
-    }
+    } }
     .modifier(MarketSheetPresenter(open: $open))
     .marketToasts(quiet: open != nil)
     .marketPlacesFollowed()
@@ -285,9 +286,9 @@ struct MarketItemPage: View {
   @ViewBuilder private var removal: some View {
     if fromPlugin == nil, !holders.isEmpty {
       Section {
-        ForEach(holders, id: \.host.id) { model in
+        ForEach(holders, id: \.host.id) { model in WithPerceptionTracking {
           MarketRemoveRow(title: Text("Remove from \(model.host.displayName)…")) { removing = model.host }
-        }
+        } }
       }
     }
   }
@@ -312,7 +313,7 @@ struct MarketItemPage: View {
       }
     if !items.isEmpty {
       Section {
-        ForEach(items) { MarketItemRow(model: model, item: $0, open: $open) }
+        ForEach(items) { WithPerceptionTracking(content: MarketItemRow(model: model, item: $0, open: $open) ) }
       } header: {
         Text("Often installed with it")
       }
@@ -357,9 +358,10 @@ struct MarketToolsSection: View {
 
   private static let few = 5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
-      ForEach(tools.prefix(Self.few), id: \.name) { tool in
+      ForEach(tools.prefix(Self.few), id: \.name) { tool in WithPerceptionTracking {
         HStack(spacing: 12) {
           Image(icon: icon(tool)).font(Typography.icon(20)).foregroundStyle(Palette.iconInk).frame(width: 22)
           VStack(alignment: .leading, spacing: 1) {
@@ -373,7 +375,7 @@ struct MarketToolsSection: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           pill(tool)
         }
-      }
+      } }
       if tools.count > Self.few {
         Button(action: all) { Text("See all \(tools.count) tools").foregroundStyle(Palette.primaryInk) }
       }
@@ -406,7 +408,8 @@ struct MarketOutRow: View {
   /// Without the address at its end.
   var bare = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Link(destination: url) {
       HStack(spacing: 8) {
         title.foregroundStyle(Palette.ink)
@@ -433,7 +436,8 @@ struct MarketActionRow: View {
   var busy = false
   let action: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Button(action: action) {
       HStack {
         title.foregroundStyle(Palette.ink)
@@ -452,7 +456,8 @@ struct MarketPublisherPage: View {
   let model: MarketplaceModel
   let publisher: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarketPublicPublisherPage(
       model: model,
       handle: publisher.hasPrefix("@") ? String(publisher.dropFirst()) : nil,
@@ -469,7 +474,8 @@ struct MarketField: View {
   var kept = false
   @FocusState private var focused: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
         Text(verbatim: input.name).font(Typography.mono(12, relativeTo: .caption)).foregroundStyle(.secondary)
@@ -504,16 +510,17 @@ struct MarketField: View {
 struct MarketChips: View {
   let names: [String]
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     MarketFlow(spacing: 5) {
-      ForEach(names, id: \.self) { name in
+      ForEach(names, id: \.self) { name in WithPerceptionTracking {
         Text(verbatim: name)
           .font(Typography.mono(12, relativeTo: .caption))
           .foregroundStyle(.secondary)
           .padding(.horizontal, 8)
           .padding(.vertical, 4)
           .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-      }
+      } }
     }
   }
 }

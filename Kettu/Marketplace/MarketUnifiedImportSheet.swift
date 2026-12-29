@@ -18,7 +18,8 @@ struct MarketUnifiedImportSheet: View {
   private var library: McpLibrary { McpLibrary.of(host) }
   private var externalSkills: [AgentOwnSkill] { model.ownSkillsNotKept }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         if library.discovery == nil && !started {
@@ -82,7 +83,7 @@ struct MarketUnifiedImportSheet: View {
     let fresh = library.fresh
     if !fresh.isEmpty {
       Section {
-        ForEach(fresh) { row in
+        ForEach(fresh) { row in WithPerceptionTracking {
           if let idx = mcpPicks.firstIndex(where: { $0.rowId == row.id }) {
             let pick = mcpPicks[idx]
             Button {
@@ -117,7 +118,7 @@ struct MarketUnifiedImportSheet: View {
             }
             .buttonStyle(.plain)
           }
-        }
+        } }
         if fresh.contains(where: { !$0.differentKeys.isEmpty || $0.nameConflict }) {
           NavigationLink {
             McpImportSheet(model: model, given: nil)
@@ -136,7 +137,7 @@ struct MarketUnifiedImportSheet: View {
   @ViewBuilder private var skillsSection: some View {
     if !externalSkills.isEmpty {
       Section {
-        ForEach(externalSkills, id: \.path) { skill in
+        ForEach(externalSkills, id: \.path) { skill in WithPerceptionTracking {
           let checked = selectedSkillPaths.contains(skill.path)
           Button {
             if checked {
@@ -177,7 +178,7 @@ struct MarketUnifiedImportSheet: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-        }
+        } }
       } header: {
         MarketCountHeader(title: Text("Skills"), count: externalSkills.count)
       }

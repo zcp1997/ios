@@ -29,7 +29,8 @@ struct ContextSheet: View {
   private var cacheSnapshot: PromptCacheSnapshot {
     PromptCacheSnapshot.resolve(session: view, summary: session.summary, account: account)
   }
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: 10) {
@@ -81,7 +82,7 @@ struct ContextSheet: View {
       }
       .toolbar(.hidden, for: .navigationBar)
       .containerBackground(Palette.card, for: .navigation)
-      .navigationDestination(for: ContextList.self) { ContextListView(list: $0) }
+      .navigationDestination(for: ContextList.self) { WithPerceptionTracking(content: ContextListView(list: $0) ) }
     }
     .drawerHeight(.full, fill: Palette.card)
     .failureAlert($compactFailure, title: "Couldn't compact the context")
@@ -236,7 +237,7 @@ struct ContextSheet: View {
         .padding(.bottom, 11)
       if let rows, !rows.isEmpty {
         VStack(spacing: 0) {
-          ForEach(Array(rows.enumerated()), id: \.offset) { _, category in
+          ForEach(Array(rows.enumerated()), id: \.offset) { _, category in WithPerceptionTracking {
             if let list = breakdown?.list(for: category) {
               NavigationLink(value: list) {
                 ContextRow(
@@ -249,7 +250,7 @@ struct ContextSheet: View {
                 name: ContextRow.name(category.name), tokens: category.tokens, size: usage.size,
                 color: Self.color(category), opens: false)
             }
-          }
+          } }
           if buffer > 0 {
             ContextRow(
               name: String(localized: "Autocompact buffer"), tokens: buffer, size: usage.size, color: nil, opens: false)
@@ -308,7 +309,7 @@ struct ContextSheet: View {
             app.open(.usage(hostId: session.host.id, agent: agent?.id))
           } label: {
             VStack(spacing: 0) {
-              ForEach(Array(windows.enumerated()), id: \.element.limit.window) { index, window in
+              ForEach(Array(windows.enumerated()), id: \.element.limit.window) { index, window in WithPerceptionTracking {
                 if index > 0 { Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.leading, 30) }
                 HStack(spacing: 10) {
                   LimitRing(window: window, size: 20, showRemaining: planLimitDisplayMode.showsRemaining)
@@ -332,7 +333,7 @@ struct ContextSheet: View {
                 .font(.system(size: rowSize))
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
-              }
+              } }
             }
           }
           .buttonStyle(.plain)
@@ -501,7 +502,8 @@ struct SessionPlace: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let location = location
     if location.hasAnyDetail {
       Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 18, verticalSpacing: 9) {
@@ -574,7 +576,8 @@ struct ContextSection<Content: View>: View {
   var trail: AnyView?
   @ViewBuilder var content: Content
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       Rectangle().fill(Palette.lineSubtle).frame(height: 0.5).padding(.horizontal, -20)
       HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -597,7 +600,8 @@ private struct ContextValue<Value: View>: View {
   @ViewBuilder var value: Value
   @ScaledMetric(relativeTo: .subheadline) private var size = 14.5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .firstTextBaseline, spacing: 12) {
       label.foregroundStyle(.secondary).layoutPriority(1)
       Spacer(minLength: 8)
@@ -620,7 +624,8 @@ private struct ContextRow: View {
   var quiet = false
   @ScaledMetric(relativeTo: .subheadline) private var font = 14.5
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Group {
         if let color {
@@ -669,7 +674,8 @@ private struct Stripes: View {
   let color: Color
   let width: CGFloat
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       guard GeometrySafety.isValidSize(size), size.width > 0, size.height > 0, width.isFinite, width > 0 else { return }
       var path = Path()
@@ -692,13 +698,14 @@ struct ContextBar: View {
   let used: Int
   let size: Int
 
-  var body: some View {
-    GeometryReader { proxy in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    GeometryReader { proxy in WithPerceptionTracking {
       HStack(spacing: 1.5) {
         if let rows {
-          ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+          ForEach(Array(rows.enumerated()), id: \.offset) { _, row in WithPerceptionTracking {
             Rectangle().fill(ContextSheet.color(row)).frame(width: width(row.tokens, proxy.size.width))
-          }
+          } }
           if buffer > 0 {
             Stripes(color: Palette.contextSources[6], width: 3).frame(width: width(buffer, proxy.size.width))
           }
@@ -708,7 +715,7 @@ struct ContextBar: View {
         }
         Spacer(minLength: 0)
       }
-    }
+    } }
     .frame(height: 9)
     .background(Palette.selected)
     .clipShape(Capsule())
@@ -731,9 +738,10 @@ private struct ContextListView: View {
   /// already names its plugin.
   private var showsDetail: Bool { list.name.caseInsensitiveCompare("skills") != .orderedSame }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     List {
-      ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
+      ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in WithPerceptionTracking {
         HStack(alignment: .firstTextBaseline) {
           VStack(alignment: .leading, spacing: 2) {
             Text(item.name).font(Typography.mono(14)).lineLimit(2)
@@ -745,7 +753,7 @@ private struct ContextListView: View {
           Text(item.tokens).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
-      }
+      } }
     }
     .formPage(Text(ContextRow.name(list.name)))
   }
@@ -761,7 +769,8 @@ struct PromptCacheRows: View {
   /// Only how long it lasts and what it holds, on the title's line.
   var brief = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     PromptCacheClock(expiry: snapshot.expiry, clock: clock) { nowMs in
       section(nowMs: nowMs)
     }
@@ -933,7 +942,8 @@ struct OutputSpeedRows: View {
   /// Only the latest requests, without the first token, the turn and the session.
   var brief = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let last = speed.last.ms > 0 ? Double(speed.last.tokens) * 1000 / speed.last.ms : 0
     let top = max(1, speed.recent.map(\.rate).max() ?? 1)
     VStack(alignment: .leading, spacing: 6) {
@@ -949,11 +959,11 @@ struct OutputSpeedRows: View {
         }
         Spacer(minLength: 10)
         HStack(alignment: .bottom, spacing: 3) {
-          ForEach(Array(speed.recent.enumerated()), id: \.offset) { index, reading in
+          ForEach(Array(speed.recent.enumerated()), id: \.offset) { index, reading in WithPerceptionTracking {
             RoundedRectangle(cornerRadius: 1.5)
               .fill(index == speed.recent.count - 1 ? Palette.ink : Palette.lineStrong)
               .frame(width: 8, height: max(3, 26 * reading.rate / top))
-          }
+          } }
         }
         .frame(height: 26, alignment: .bottom)
         .accessibilityHidden(true)

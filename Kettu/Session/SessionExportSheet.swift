@@ -43,7 +43,8 @@ struct SessionExportSheet: View {
     return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       DrawerHead(title: Text("Export conversation"))
 

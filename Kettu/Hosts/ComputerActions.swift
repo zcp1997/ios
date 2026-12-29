@@ -20,12 +20,13 @@ struct ComputerMenu: View {
   @Binding var asking: ComputerAsk?
   @Environment(AppModel.self) private var app
 
-  var body: some View {
-    ForEach(Array(host.wholeActions(app: app, ask: { asking = $0 }).enumerated()), id: \.offset) { _, action in
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
+    ForEach(Array(host.wholeActions(app: app, ask: { asking = $0 }).enumerated()), id: \.offset) { _, action in WithPerceptionTracking {
       Button(role: action.danger ? .destructive : nil, action: action.run) {
         Label(action.name, image: action.icon)
       }
-    }
+    } }
   }
 }
 
@@ -87,10 +88,11 @@ private struct ComputerAsks: ViewModifier {
   @Binding var asking: ComputerAsk?
   @Environment(AppModel.self) private var app
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let model = UIDevice.current.model
     content
-      .sheet(item: only(.rename)) { ask in
+      .sheet(item: only(.rename)) { ask in WithPerceptionTracking {
         let host = ask.host
         NavigationStack {
           NameEditPage(
@@ -101,7 +103,7 @@ private struct ComputerAsks: ViewModifier {
           }
         }
         .kettuSheet(desk: true)
-      }
+      } }
       .alert(
         Text("Remove \(asking?.host.displayName ?? "") from this \(model)?"),
         isPresented: Binding(get: { asking?.kind == .remove }, set: { if !$0 { asking = nil } }),

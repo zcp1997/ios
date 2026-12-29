@@ -74,7 +74,8 @@ struct InboxDetailPage: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let thread = resolvedThread {
         senderPage(thread: thread)
@@ -199,7 +200,7 @@ struct InboxDetailPage: View {
     let isSessionArchived =
       replies.isEmpty && InboxArchiveState.isSessionArchived(summary: info.summary, item: item)
 
-    return ScrollViewReader { proxy in
+    return ScrollViewReader { proxy in WithPerceptionTracking {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           if let bot = info.bot, let host {
@@ -227,12 +228,12 @@ struct InboxDetailPage: View {
           }
 
           HStack(spacing: 10) {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.periodic(from: .now, by: 30)) { context in WithPerceptionTracking {
               Text(verbatim: InboxTimeFormat.messageTime(timestamp, now: context.date))
                 .font(Typography.scaled(14, relativeTo: .subheadline))
                 .foregroundStyle(Palette.ink3)
                 .monospacedDigit()
-            }
+            } }
             if isSessionArchived {
               HStack(spacing: 4) {
                 Image(icon: .archive).font(Typography.icon(13.5))
@@ -376,7 +377,7 @@ struct InboxDetailPage: View {
           .accessibilityLabel("More")
         }
       }
-    }
+    } }
   }
 
   private enum SenderPageAnchor { case replies, error }
@@ -441,7 +442,7 @@ struct InboxDetailPage: View {
   private func attachmentsCard(thread: InboxSenderThread, info: InboxSenderInfo) -> some View {
     let rows = buildAttachmentRows(thread: thread, info: info)
     return VStack(spacing: 0) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+      ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in WithPerceptionTracking {
         if index > 0 {
           Rectangle()
             .fill(Palette.line)
@@ -457,7 +458,7 @@ struct InboxDetailPage: View {
         } else {
           attachmentRowContent(row)
         }
-      }
+      } }
     }
     .background(Palette.app, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -724,7 +725,7 @@ struct InboxDetailPage: View {
     if useGrid {
       let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: max(2, min(3, options.count)))
       LazyVGrid(columns: columns, spacing: 10) {
-        ForEach(options) { option in
+        ForEach(options) { option in WithPerceptionTracking {
           let isOn = option.id == activeId
           Button {
             guard !isDone else { return }
@@ -777,11 +778,11 @@ struct InboxDetailPage: View {
           }
           .buttonStyle(.plain)
           .disabled(isDone)
-        }
+        } }
       }
     } else {
       VStack(spacing: 8) {
-        ForEach(Array(options.enumerated()), id: \.element.id) { idx, option in
+        ForEach(Array(options.enumerated()), id: \.element.id) { idx, option in WithPerceptionTracking {
           let isOn = option.id == activeId
           Button {
             guard !isDone else { return }
@@ -831,7 +832,7 @@ struct InboxDetailPage: View {
           }
           .buttonStyle(.plain)
           .disabled(isDone)
-        }
+        } }
       }
     }
   }
@@ -869,7 +870,7 @@ struct InboxDetailPage: View {
     }()
 
     return VStack(alignment: .trailing, spacing: 8) {
-      ForEach(Array(replies.enumerated()), id: \.offset) { _, reply in
+      ForEach(Array(replies.enumerated()), id: \.offset) { _, reply in WithPerceptionTracking {
         Text(verbatim: reply)
           .font(Typography.scaled(16, relativeTo: .body))
           .foregroundStyle(Palette.ink)
@@ -877,7 +878,7 @@ struct InboxDetailPage: View {
           .padding(.vertical, 9)
           .background(Palette.messageUserBg, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
           .frame(maxWidth: 290, alignment: .trailing)
-      }
+      } }
 
       if isWorking || isAwaited {
         HStack(spacing: 9) {
@@ -904,7 +905,7 @@ struct InboxDetailPage: View {
         .padding(.bottom, 6)
         .accessibilityAddTraits(.isHeader)
 
-      ForEach(items) { old in
+      ForEach(items) { old in WithPerceptionTracking {
         let oldTime = host?.clock.local(old.createdAt) ?? old.createdAt
         let oldReply: String? = {
           if case .reply(let opt, let text)? = old.done?.answer {
@@ -948,7 +949,7 @@ struct InboxDetailPage: View {
           }
           .padding(.vertical, 11)
         }
-      }
+      } }
     }
   }
 
@@ -1087,7 +1088,8 @@ private struct InboxArtifactPreviewBox: View {
 
   @State private var summary: ArtifactSummary?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if let summary {
         ArtifactThumbnail(host: host, artifact: summary)
@@ -1142,12 +1144,13 @@ private struct InboxReplyFooter: View {
     (!trimmed.isEmpty || hasSelectedOption) && !busy
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(spacing: 0) {
       if !suggestions.isEmpty {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 8) {
-            ForEach(suggestions.prefix(6), id: \.self) { chip in
+            ForEach(suggestions.prefix(6), id: \.self) { chip in WithPerceptionTracking {
               Button {
                 onSuggestion(chip)
               } label: {
@@ -1161,7 +1164,7 @@ private struct InboxReplyFooter: View {
               }
               .buttonStyle(.plain)
               .disabled(busy)
-            }
+            } }
           }
           .padding(.horizontal, 16)
           .padding(.bottom, 10)

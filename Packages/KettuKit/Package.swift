@@ -5,7 +5,7 @@ let package = Package(
   name: "KettuKit",
   defaultLocalization: "en",
   // macOS only so `swift test` runs on the host; the app is iOS only.
-  platforms: [.iOS(.v18), .macOS(.v15)],
+  platforms: [.iOS("16.6"), .macOS(.v15)],
   products: [
     .library(name: "KettuKit", targets: ["KettuKit"]),
     .library(name: "KettuHighlight", targets: ["KettuHighlight"]),
@@ -16,6 +16,8 @@ let package = Package(
     // 1.19 and later run a build plugin on the library, which Xcode and CI would have to trust.
     .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.18.0"),
     // Upstream moved to tree-sitter/swift-tree-sitter and removed the 0.25.0 tag; pin its exact commit.
+    // Observation for iOS 16. 2.0.12 and later need Xcode 27.
+    .package(url: "https://github.com/pointfreeco/swift-perception", exact: "2.0.11"),
     .package(url: "https://github.com/ChimeHQ/SwiftTreeSitter", revision: "08ef81eb8620617b55b08868126707ad72bf754f"),
     .package(url: "https://github.com/HaishinKit/libdatachannel-xcframework", exact: "0.25.0"),
     // Later releases of the JavaScript, Python, YAML and CSS grammars add their scanner only when
@@ -34,10 +36,14 @@ let package = Package(
     .package(url: "https://github.com/tree-sitter/tree-sitter-html", exact: "0.23.2"),
   ],
   targets: [
-    .target(name: "KettuKit", resources: [.process("Resources")]),
+    .target(
+      name: "KettuKit",
+      dependencies: [.product(name: "Perception", package: "swift-perception")],
+      resources: [.process("Resources")]),
     .target(
       name: "KettuHighlight",
       dependencies: [
+        "KettuKit",
         .product(name: "SwiftTreeSitter", package: "SwiftTreeSitter"),
         .product(name: "TreeSitterTypeScript", package: "tree-sitter-typescript"),
         .product(name: "TreeSitterJavaScript", package: "tree-sitter-javascript"),

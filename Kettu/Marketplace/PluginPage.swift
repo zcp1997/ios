@@ -38,7 +38,8 @@ struct PluginDestination: View {
   let model: MarketplaceModel
   let plugin: InstalledKettuPlugin
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if case .kettu(let id) = plugin.source {
       CommunityItemPage(model: model, listingId: id, name: model.pluginName(plugin))
     } else {
@@ -53,7 +54,8 @@ struct PluginDestination: View {
 struct PluginRunsSection: View {
   let contents: PluginContents
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if contents.script != nil {
         PluginLine(
@@ -63,7 +65,7 @@ struct PluginRunsSection: View {
         if rows.isEmpty {
           PluginLine(icon: .info, title: Text("Asks for nothing beyond its own settings and storage"))
         } else {
-          ForEach(rows) { PluginPermissionLine(permission: $0) }
+          ForEach(rows) { WithPerceptionTracking(content: PluginPermissionLine(permission: $0) ) }
         }
       } else {
         PluginLine(
@@ -85,7 +87,8 @@ struct PluginRunsSection: View {
 struct PluginListedRuns: View {
   let script: Bool
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       if script {
         PluginLine(
@@ -108,7 +111,8 @@ struct PluginHeldBanner: View {
   let plugin: InstalledKettuPlugin
   @Binding var sheet: MarketSheet?
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     if let held = plugin.held {
       Section {
         Banner(tone: .warn, icon: .alert) {
@@ -135,7 +139,8 @@ struct PluginOriginSection: View {
   let model: MarketplaceModel
   let plugin: InstalledKettuPlugin
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Section {
       NavigationLink {
         PluginDestination(model: model, plugin: plugin)
@@ -161,7 +166,8 @@ struct PluginRouteView: View {
     _model = State(initialValue: MarketplaceModel.of(host))
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     KettuPluginPage(model: model, pluginId: pluginId)
       .task(id: host.state.isConnected) {
         guard host.state.isConnected else { return }
@@ -183,7 +189,8 @@ struct KettuPluginPage: View {
 
   private var models: [MarketplaceModel] { app.hosts.map(MarketplaceModel.of) }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let plugin {
         content(plugin)
@@ -254,9 +261,9 @@ struct KettuPluginPage: View {
     PluginAbout(model: model, plugin: plugin, publisher: publisher)
     Section {
       ForEach(models.filter { $0.host.state.isConnected && $0.kettuPlugins.plugin(pluginId) != nil }, id: \.host.id) {
-        other in
+        other in WithPerceptionTracking {
         MarketRemoveRow(title: Text("Remove from \(other.host.displayName)…")) { removing = other.host }
-      }
+      } }
     }
   }
 }
@@ -268,7 +275,8 @@ struct PluginAbout: View {
   let plugin: InstalledKettuPlugin
   let publisher: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let contents = plugin.contents
     let busy = model.busy.contains(MarketplaceModel.pluginBusy(plugin.id))
     let day = plugin.updatedDate.formatted(.dateTime.month(.abbreviated).day())

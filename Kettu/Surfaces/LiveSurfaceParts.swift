@@ -7,7 +7,8 @@ import SwiftUI
 
 /// Diagonal hatched tray background behind scaled Browser pages and Computer windows (`bstage`/`cstage`).
 struct SurfaceDiagonalTray: View {
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Canvas { context, size in
       let step: CGFloat = 12
       var path = Path()
@@ -28,7 +29,8 @@ struct SurfaceDiagonalTray: View {
 struct SurfaceInnerGlow: View {
   var radius: CGFloat = 14
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     ZStack {
       shape.strokeBorder(Palette.paneAgent.opacity(0.85), lineWidth: 2)
@@ -47,7 +49,8 @@ struct SurfaceOuterHalo: ViewModifier {
   let active: Bool
   var radius: CGFloat = 18
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content
       .overlay {
         if active {
@@ -76,7 +79,8 @@ struct SurfaceTapGuardBubble: View {
   let onTakeOver: () -> Void
   let onDismiss: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .top, spacing: 8) {
         VStack(alignment: .leading, spacing: 2) {
@@ -147,7 +151,8 @@ struct SurfaceOperatorCard: View {
 
   let mode: Mode
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       switch mode {
       case .agent(let title, let subtitle, let stopLabel, let busy, let onStop, let onTakeOver):
@@ -302,7 +307,8 @@ struct LiveStatusPill: View {
   var blue = false
   var label: LocalizedStringKey = "Live"
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let color = blue ? Palette.control : Palette.paneAgent
     let tint = blue ? Palette.primaryBg : Palette.attTint
     let ink = blue ? Palette.primaryInk : Palette.paneAgentInk
@@ -323,7 +329,8 @@ struct LiveStatusPill: View {
 struct AgentPointerBadge: View {
   let agentName: String
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(alignment: .top, spacing: 2) {
       Image(icon: .cursor)
         .font(Typography.icon(18))

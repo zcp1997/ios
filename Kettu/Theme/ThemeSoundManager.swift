@@ -3,13 +3,13 @@ import AudioToolbox
 import CryptoKit
 import Foundation
 import KettuKit
-import Observation
+import Perception
 
 /// Manages active theme notification sounds and local playback/preview for Kettu's built-in
 /// alert sound presets. Stages theme sounds into both the App Group `Library/Sounds/` directory
 /// (for `KettuNotifications`) and the app container's `Library/Sounds/` directory (for
 /// `ActivityKit` `AlertConfiguration`), falling back cleanly whenever omitted or unsupported.
-@Observable
+@Perceptible
 @MainActor
 final class ThemeSoundManager {
   static let shared = ThemeSoundManager()
@@ -18,10 +18,10 @@ final class ThemeSoundManager {
   private(set) var currentSnapshot = ThemeNotificationSoundsSnapshot()
   private(set) var revision = 0
 
-  @ObservationIgnored private var activeSounds: [KettuNotificationSoundScenario: URL] = [:]
-  @ObservationIgnored private var player: AVAudioPlayer?
+  @PerceptionIgnored private var activeSounds: [KettuNotificationSoundScenario: URL] = [:]
+  @PerceptionIgnored private var player: AVAudioPlayer?
   /// Notified whenever the active theme's staged notification sound map changes.
-  @ObservationIgnored var onSoundsChanged: (() -> Void)?
+  @PerceptionIgnored var onSoundsChanged: (() -> Void)?
 
   private init() {}
 

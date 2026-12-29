@@ -11,7 +11,8 @@ struct PortTunnelsPage: View {
 
   private var admin: HostAdminModel { host.admin }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let settings = admin.settings {
         let allowed = settings.remote.allowUserForwards ?? true
@@ -32,14 +33,14 @@ struct PortTunnelsPage: View {
         let open = admin.forwards?.activeTunnels ?? []
         if !open.isEmpty {
           Section {
-            ForEach(open) { tunnel in
+            ForEach(open) { tunnel in WithPerceptionTracking {
               LabeledContent {
                 Text(verbatim: tunnel.deviceName).lineLimit(1)
               } label: {
                 Text(verbatim: "\(tunnel.host):\(tunnel.port)")
                   .font(Typography.mono(14, relativeTo: .callout)).lineLimit(1)
               }
-            }
+            } }
             if host.isMine {
               Button(role: .destructive) {
                 run { try await admin.disconnectAllForwards() }
@@ -56,13 +57,13 @@ struct PortTunnelsPage: View {
           Section {
             if let ports {
               if ports.isEmpty { Text("Nothing listens there now.").foregroundStyle(Palette.ink3) }
-              ForEach(ports) { port in
+              ForEach(ports) { port in WithPerceptionTracking {
                 LabeledContent {
                   Text(verbatim: port.process ?? "").lineLimit(1)
                 } label: {
                   Text(verbatim: "\(port.host):\(port.port)").font(Typography.mono(14, relativeTo: .callout))
                 }
-              }
+              } }
             } else if reading {
               FormLoadingRow()
             }
@@ -102,7 +103,8 @@ struct PortTunnelsPage: View {
 struct FileInboxPage: View {
   let host: HostModel
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if let inbox = host.admin.inbox {
         Section {
@@ -123,7 +125,7 @@ struct FileInboxPage: View {
         }
         Section {
           if inbox.recent.isEmpty { Text("Nothing was sent yet.").foregroundStyle(Palette.ink3) }
-          ForEach(inbox.recent) { item in
+          ForEach(inbox.recent) { item in WithPerceptionTracking {
             LabeledContent {
               Text(verbatim: FilePreview.bytes(item.sizeBytes)).monospacedDigit()
             } label: {
@@ -137,7 +139,7 @@ struct FileInboxPage: View {
               .lineLimit(1)
               .truncationMode(.middle)
             }
-          }
+          } }
         } header: {
           Text("Latest")
         }

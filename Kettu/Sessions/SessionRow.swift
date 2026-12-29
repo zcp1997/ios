@@ -64,7 +64,8 @@ struct SessionRow: View {
     )
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Row(
       title: Text(summary.shownTitle),
       time: Text(verbatim: RelativeTime.clock(summary.updatedAt)),
@@ -135,7 +136,8 @@ struct SessionLinkRow: View {
   var showTreeStub = false
   var toggleChildren: (() -> Void)? = nil
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let resolvedSubagents = subagents ?? host.allSubagents(of: summary.id)
     HomeSessionRow(
       host: host,

@@ -57,7 +57,8 @@ struct CommunityItemPage: View {
 
   private var absent: [MarketplaceModel] { models.filter { $0.host.state.isConnected && !has($0) } }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Form {
       if preview { previewBar }
       switch model.listings[listingId] {
@@ -105,9 +106,9 @@ struct CommunityItemPage: View {
         }
       }
     }
-    .navigationDestination(item: $page) { pick in
+    .navigationDestination(item: $page) { pick in WithPerceptionTracking {
       if let host = app.host(pick.hostId) { McpServerPage(model: .of(host), serverId: pick.id) }
-    }
+    } }
     .modifier(MarketSheetPresenter(open: $open))
     .marketToasts(quiet: open != nil)
     .marketPlacesFollowed()
@@ -476,9 +477,9 @@ struct CommunityItemPage: View {
       }
     } else if !holders.isEmpty {
       Section {
-        ForEach(holders.filter { $0.listingWorkflow(listingId) == nil }, id: \.host.id) { model in
+        ForEach(holders.filter { $0.listingWorkflow(listingId) == nil }, id: \.host.id) { model in WithPerceptionTracking {
           MarketRemoveRow(title: Text("Remove from \(model.host.displayName)…")) { removing = model.host }
-        }
+        } }
       }
     }
   }
@@ -634,13 +635,13 @@ struct CommunityItemPage: View {
       }
       if !shown.isEmpty {
         Section {
-          ForEach(shown, id: \.label) { group in
+          ForEach(shown, id: \.label) { group in WithPerceptionTracking {
             VStack(alignment: .leading, spacing: 6) {
               Text(addsName(group.label)).font(Typography.facts).foregroundStyle(Palette.ink3)
               MarketChips(names: group.items)
             }
             .padding(.vertical, 2)
-          }
+          } }
         } header: {
           model.installedHere(listing.id, kind: listing.kind) ? Text("Adds") : Text("Will add")
         }
@@ -665,7 +666,8 @@ struct CommunityWorkflowBar: View {
   let model: MarketplaceModel
   let listing: MarketListing
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let busy = model.busy.contains("community:\(listing.id)")
     MarketBar {
       if let entry = model.listingWorkflow(listing.id) {
@@ -719,7 +721,8 @@ struct ReportSheet: View {
   @State private var failure: String?
   @Environment(\.putAway) private var putAway
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     VStack(alignment: .leading, spacing: 0) {
       MarketSheetHead(
         title: String(localized: "Report \(name)"),
@@ -778,7 +781,8 @@ struct BundleSheet: View {
     }
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     NavigationStack {
       Form {
         Section {
@@ -820,15 +824,15 @@ struct BundleSheet: View {
             Text("On \(host.displayName), for the agents you give it to, from the next session.")
           }
         }
-        ForEach(Array(Self.groups(plan.inputs).enumerated()), id: \.offset) { _, group in
+        ForEach(Array(Self.groups(plan.inputs).enumerated()), id: \.offset) { _, group in WithPerceptionTracking {
           if group.count == 1, !Self.inline(group[0]) {
             field(group[0])
           } else {
             Section {
-              ForEach(group, id: \.key) { control($0) }
+              ForEach(group, id: \.key) { WithPerceptionTracking(content: control($0) ) }
             }
           }
-        }
+        } }
       }
       .formPage(kept == nil ? Text("Install \(plan.name)") : Text("Update \(plan.name)"), computer: host)
       .toolbar {
@@ -1037,7 +1041,8 @@ private struct HostPathField: View {
   /// The typed path is a folder the computer has.
   @State private var found = false
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     HStack(spacing: 8) {
       Image(icon: .folder).font(Typography.icon(16)).foregroundStyle(Palette.iconInk)
       TextField(placeholder, text: $text)
@@ -1051,7 +1056,7 @@ private struct HostPathField: View {
     }
     .formRowInsets(BundleSheet.field)
     .task(id: text) { await complete() }
-    ForEach(offers, id: \.self) { path in
+    ForEach(offers, id: \.self) { path in WithPerceptionTracking {
       Button {
         text = path
       } label: {
@@ -1062,7 +1067,7 @@ private struct HostPathField: View {
         }
       }
       .foregroundStyle(.primary)
-    }
+    } }
   }
 
   private func complete() async {

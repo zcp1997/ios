@@ -15,7 +15,8 @@ struct HomeTaskRow<Label: View>: View {
 
   private var ended: Bool { task.status != .running }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Group {
       if holdsButtons {
         label()
@@ -63,13 +64,13 @@ struct HomeTaskRow<Label: View>: View {
   }
 
   @ViewBuilder private var menu: some View {
-    Section {
+    SwiftUI.Section {
       pinButton
       unreadButton
       if !ended { FollowMenuItem(subject: .task(hostId: host.id, taskId: task.id)) }
     }
     if ended {
-      Section {
+      SwiftUI.Section {
         Button {
           app.archiveTask(host, task)
         } label: {

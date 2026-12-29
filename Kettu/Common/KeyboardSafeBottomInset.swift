@@ -1,5 +1,5 @@
 import KettuKit
-import Observation
+import Perception
 import SwiftUI
 import UIKit
 
@@ -11,7 +11,7 @@ import UIKit
 /// `KeyboardInsetSpacer` replaces SwiftUI's implicit keyboard safe-area avoidance on screens with
 /// `List` + `.safeAreaInset(edge: .bottom)` + `PlainTextEditor`, avoiding stale keyboard gaps left
 /// behind after interactive scroll dismissal or rapid streaming relayouts.
-@Observable
+@Perceptible
 final class KeyboardInsetObserver {
   /// Additional bottom inset in points above the container's hardware bottom safe area.
   private(set) var bottomInset: CGFloat = 0
@@ -21,19 +21,19 @@ final class KeyboardInsetObserver {
   /// 键盘动画期间保持不变，避免引发外层容器额外重组。
   private(set) var bottomSafeAreaSink: CGFloat = 0
 
-  @ObservationIgnored private var state = KeyboardInsetState()
-  @ObservationIgnored private weak var anchorView: KeyboardInsetAnchorView?
-  @ObservationIgnored private let bridge = NotificationBridge()
-  @ObservationIgnored private var publishedInset: CGFloat = 0
-  @ObservationIgnored private var publishedVisible = false
-  @ObservationIgnored private var publishedBottomSink: CGFloat = 0
-  @ObservationIgnored private var targetBottomSink: CGFloat = 0
-  @ObservationIgnored private var hasPendingPublish = false
-  @ObservationIgnored private var pendingPublishAnimation: KeyboardInsetAnimation = .immediate
-  @ObservationIgnored private var deferredReconcileTask: Task<Void, Never>?
-  @ObservationIgnored private var scrollRevealTask: Task<Void, Never>?
+  @PerceptionIgnored private var state = KeyboardInsetState()
+  @PerceptionIgnored private weak var anchorView: KeyboardInsetAnchorView?
+  @PerceptionIgnored private let bridge = NotificationBridge()
+  @PerceptionIgnored private var publishedInset: CGFloat = 0
+  @PerceptionIgnored private var publishedVisible = false
+  @PerceptionIgnored private var publishedBottomSink: CGFloat = 0
+  @PerceptionIgnored private var targetBottomSink: CGFloat = 0
+  @PerceptionIgnored private var hasPendingPublish = false
+  @PerceptionIgnored private var pendingPublishAnimation: KeyboardInsetAnimation = .immediate
+  @PerceptionIgnored private var deferredReconcileTask: Task<Void, Never>?
+  @PerceptionIgnored private var scrollRevealTask: Task<Void, Never>?
   /// 已挂接完成回调的模态转场协调器标识，避免重复注册同一个关闭动画回调。
-  @ObservationIgnored private var observedDismissCoordinatorID: ObjectIdentifier?
+  @PerceptionIgnored private var observedDismissCoordinatorID: ObjectIdentifier?
 
   init() {
     bridge.owner = self
@@ -980,7 +980,8 @@ struct KeyboardInsetSpacer: View {
   var bottomSink: CGFloat = 0
   var fill: Color = Palette.app
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let height = CGFloat(
       KeyboardInsetState.effectiveSpacerHeight(
         keyboardInset: Double(observer.bottomInset),
@@ -1030,7 +1031,8 @@ struct KeyboardSafeBottomBar<Content: View>: View {
     self.content = content
   }
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     let bottomSink = observer.bottomSafeAreaSink
     VStack(spacing: 0) {
       content()
@@ -1066,7 +1068,8 @@ struct KeyboardBottomPadding: ViewModifier {
   let observer: KeyboardInsetObserver
   let base: CGFloat
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     let bottomSink = observer.bottomSafeAreaSink
     let spacerHeight = CGFloat(
       KeyboardInsetState.effectiveSpacerHeight(
@@ -1087,7 +1090,8 @@ struct KeyboardBottomPadding: ViewModifier {
 struct KeyboardDismissUnanimated: ViewModifier {
   let observer: KeyboardInsetObserver
 
-  func body(content: Content) -> some View {
+  func body(content: Content) -> some View { WithPerceptionTracking { tracked(content: content) } }
+  @ViewBuilder private func tracked(content: Content) -> some View {
     content.transaction(value: observer.isVisible) { transaction in
       if !observer.isVisible { transaction.animation = nil }
     }
@@ -1100,7 +1104,8 @@ struct KeyboardShowFollow: View {
   let observer: KeyboardInsetObserver
   let onShow: () -> Void
 
-  var body: some View {
+  var body: some View { WithPerceptionTracking { tracked } }
+  @ViewBuilder private var tracked: some View {
     Color.clear
       .frame(width: 0, height: 0)
       .allowsHitTesting(false)
