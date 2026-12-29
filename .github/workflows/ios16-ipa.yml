@@ -111,7 +111,7 @@ jobs:
       group: ios16-smoke-${{ github.ref }}
       cancel-in-progress: false
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
 
@@ -150,7 +150,7 @@ jobs:
           restore-keys: derived-smoke-
 
       - name: Build
-        timeout-minutes: 60
+        timeout-minutes: 120
         run: |
           mkdir -p build
           xcodebuild build \

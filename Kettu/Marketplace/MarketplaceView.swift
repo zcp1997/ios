@@ -293,9 +293,9 @@ private struct MarketplacePage: View {
         try? await Task.sleep(for: .seconds(1))
         if let name = McpLaunch.server {
           launchServer = model.kept?.mcp.first { $0.name == name || $0.title == name }?.id
-        } else if let next = McpLaunch.sheet(in: model) { WithPerceptionTracking {
+        } else if let next = McpLaunch.sheet(in: model) {
           open = MarketOpen(model: model, sheet: next)
-        } }
+        }
         return
       }
       try? await Task.sleep(for: .milliseconds(400))

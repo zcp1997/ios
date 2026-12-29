@@ -1521,7 +1521,7 @@ private struct InstallsChart: View {
     let top = max(days.max() ?? 0, 1)
     VStack(spacing: 6) {
       Chart {
-        ForEach(Array(days.enumerated()), id: \.offset) { index, count in WithPerceptionTracking {
+        ForEach(Array(days.enumerated()), id: \.offset) { index, count in PerceptionTracking {
           // An empty day is a 2-point track; a day with installs reaches 3/4 of the plot at the most.
           BarMark(
             x: .value("Day", index),
@@ -1536,7 +1536,7 @@ private struct InstallsChart: View {
           )
           .cornerRadius(2)
         } }
-        ForEach(releases, id: \.index) { mark in WithPerceptionTracking {
+        ForEach(releases, id: \.index) { mark in PerceptionTracking {
           RuleMark(x: .value("Day", mark.index), yStart: .value("From", 0), yEnd: .value("To", 1.15))
             .foregroundStyle(Palette.lineStrong)
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))

@@ -368,7 +368,7 @@ private struct BarButtonSpot: UIViewRepresentable {
 struct BotNavTrailingActions: ToolbarContent {
   let context: BotChatHeaderContext
 
-  var body: some ToolbarContent { WithPerceptionTracking { tracked } }
+  var body: some ToolbarContent { PerceptionTracking { tracked } }
   @ToolbarContentBuilder private var tracked: some ToolbarContent {
     if context.bot.external?.provider.abilities.conversations != false {
       ToolbarItem(placement: .topBarTrailing) { BotChatsButton(context: context) }

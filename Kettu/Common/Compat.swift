@@ -252,7 +252,7 @@ extension ToolbarContent {
 struct KettuToolbarSpacer: ToolbarContent {
   var placement: ToolbarItemPlacement = .topBarTrailing
 
-  var body: some ToolbarContent { WithPerceptionTracking { tracked } }
+  var body: some ToolbarContent { PerceptionTracking { tracked } }
   @ToolbarContentBuilder private var tracked: some ToolbarContent {
     if #available(iOS 26.0, *) {
       ToolbarSpacer(.fixed, placement: placement)

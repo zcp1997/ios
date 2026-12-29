@@ -44,6 +44,8 @@ CALLS = re.compile(
 )
 PARAMS = re.compile(r"\s*(?:\[[^\]]*\]\s*)?(?:\([^()]*\)|\$?\w+(?:\s*,\s*\w+)*)\s+in\b")
 WRAP = "WithPerceptionTracking"
+# The library's own of that name, for content that is not a view (`Kettu/iOS16/Tracking.swift`).
+OTHER = "PerceptionTracking"
 
 
 def mask(text):
@@ -171,16 +173,17 @@ def bodies(text):
     for hit in BODY.finditer(code):
         brace = hit.end() - 1
         inside = code[brace + 1:closing(code, brace)]
-        if inside.lstrip().startswith(WRAP):
+        if inside.lstrip().startswith((WRAP, OTHER)):
             continue
         method = hit["what"].startswith("func")
         call = "tracked(content: content)" if method else "tracked"
         kind = "View" if method else hit["kind"]
+        wrap = WRAP if kind == "View" else OTHER
         decl = "func tracked(content: Content) -> some View" if method else f"var tracked: some {kind}"
         # A body that returns is no builder, and stays none.
         builder = "" if re.search(r"^\s*return\b", own(inside), re.M) and "@" not in hit["at"] else f"@{kind}Builder "
         pad = hit["pad"]
-        head = f"{pad}{hit['access']}{hit['what']} {{ {WRAP} {{ {call} }} }}\n{pad}{builder}private {decl} {{"
+        head = f"{pad}{hit['access']}{hit['what']} {{ {wrap} {{ {call} }} }}\n{pad}{builder}private {decl} {{"
         edits.append((hit.start(), hit.end(), head))
     return apply(text, edits)
 
@@ -196,6 +199,9 @@ def closures(text, notes):
             at = closing(code, at) + 1
             while at < len(code) and code[at] in " \t\n":
                 at += 1
+        # Not a function of the app's own of the same name.
+        if hit[0] == ".sheet" and not re.match(r"\s*\(\s*(?:isPresented|item)\s*:", code[hit.end():]):
+            continue
         line = text.count("\n", 0, hit.start()) + 1
         if at >= len(code) or code[at] != "{":
             if hit[0] not in ("List",) and "content" in code[hit.start():at]:
@@ -212,19 +218,20 @@ def closures(text, notes):
         params = PARAMS.match(code, at + 1)
         start = params.end() if params else at + 1
         inside = code[start:end]
-        if inside.lstrip().startswith(WRAP) or not inside.strip():
+        if inside.lstrip().startswith((WRAP, OTHER)) or not inside.strip():
             continue
+        wrap = OTHER if in_braces(code, hit.start(), "Chart") else WRAP
         if not params and re.search(r"\$\d", inside):
             if re.search(r"\n\s*(let|var|if|switch|guard)\b", "\n" + own(inside)):
                 notes.append((line, hit[0] + " $0"))
                 continue
-            edits.append((start, start, f" {WRAP}(content:"))
+            edits.append((start, start, f" {wrap}(content:"))
             edits.append((end, end, ") "))
             continue
         if re.search(r"^\s*return\b", own(inside), re.M):
             notes.append((line, hit[0] + " return"))
             continue
-        edits.append((start, start, f" {WRAP} {{"))
+        edits.append((start, start, f" {wrap} {{"))
         edits.append((end, end, "} "))
     return apply(text, edits)
 
@@ -242,18 +249,32 @@ def locks(text, name):
 def imports(text, name):
     """Perception comes with KettuKit, which a view may not have needed before."""
     if name.startswith("Packages/KettuKit/Sources/KettuKit/") or not re.search(
-        rf"\b{WRAP}\b|@Percepti", mask(text)):
+        rf"\b(?:{WRAP}|{OTHER})\b|@Percepti", mask(text)):
         return text
     found = list(re.finditer(r"^[ \t]*(?:@\w+ )*import (?:\w+ )?(\w+).*\n", text, re.M))
-    if not found or any(hit[1] in ("KettuKit", "Perception") for hit in found):
+    # `PerceptionTracking` is KettuKit's own.
+    enough = {"KettuKit"} if re.search(rf"\b{OTHER}\b", mask(text)) else {"KettuKit", "Perception"}
+    if not found or any(hit[1] in enough for hit in found):
         return text
     after = next((hit for hit in found if hit[1].lower() > "kettukit"), None)
     at = after.start() if after else found[-1].end()
     return f"{text[:at]}import KettuKit\n{text[at:]}"
 
 
-def in_menu(code, at):
-    """Whether the code at `at` is inside a menu's braces."""
+def called(code, brace):
+    """The code up to the name of what the brace at `brace` is the closure of."""
+    before = code[:brace].rstrip()
+    if before.endswith(")"):
+        depth = 0
+        for index in range(len(before) - 1, -1, -1):
+            depth += {")": 1, "(": -1}.get(before[index], 0)
+            if depth == 0:
+                return before[max(0, index - 80):index].rstrip()
+    return before[-80:]
+
+
+def in_braces(code, at, names):
+    """Whether the code at `at` is inside the braces of one of `names`."""
     depth = 0
     for index in range(at - 1, -1, -1):
         if code[index] == "}":
@@ -261,7 +282,9 @@ def in_menu(code, at):
         elif code[index] == "{":
             if depth:
                 depth -= 1
-            elif re.search(r"(^|\W)(Menu|contextMenu)\b[^\n]*$", code[code.rfind("\n", 0, index) + 1:index]):
+            elif re.search(rf"(^|\W)({names})\b[^\n]*$", code[code.rfind("\n", 0, index) + 1:index]):
+                return True
+            elif re.search(rf"(^|\W)({names})$", called(code, index)):
                 return True
     return False
 
@@ -271,7 +294,7 @@ def sections(text, name):
     edits = [
         (hit.start(), hit.start(), "SwiftUI.")
         for hit in re.finditer(r"(?<![\w.])Section(?=\s*[({])", code)
-        if name in SYSTEM_SECTIONS or in_menu(code, hit.start())
+        if name in SYSTEM_SECTIONS or in_braces(code, hit.start(), "Menu|contextMenu")
     ]
     return apply(text, edits)
 
