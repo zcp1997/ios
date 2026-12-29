@@ -47,6 +47,7 @@ jobs:
       - name: Build
         timeout-minutes: 165
         run: |
+          set -o pipefail
           mkdir -p build
           xcodebuild build \
             -project Kettu.xcodeproj -scheme Kettu -configuration Release \
@@ -55,7 +56,7 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' \
-            > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+            2>&1 | tools/ios16/progress.sh build/build.log
 
       - name: List the errors
         if: always()
@@ -152,6 +153,7 @@ jobs:
       - name: Build
         timeout-minutes: 120
         run: |
+          set -o pipefail
           mkdir -p build
           xcodebuild build \
             -project Kettu.xcodeproj -scheme Kettu -configuration Debug \
@@ -160,7 +162,7 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=x86_64 EXCLUDED_ARCHS= CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60 -Xfrontend -warn-long-function-bodies=5000' \
-            > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+            2>&1 | tools/ios16/progress.sh build/build.log
 
       - name: List the errors
         if: always()
