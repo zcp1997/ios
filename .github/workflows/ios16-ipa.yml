@@ -1,0 +1,72 @@
+name: iOS 16 IPA
+
+# Builds the app for iOS 16.6 and packs it as an IPA for TrollStore. No Apple account is used.
+on:
+  push:
+    branches: [ios16]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios16-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DERIVED: ${{ github.workspace }}/build/derived
+  PACKAGES: ${{ github.workspace }}/build/packages
+
+jobs:
+  ipa:
+    name: Build IPA
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest stable Xcode 27
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_27*.app | grep -viE 'beta|candidate' | sort -V | tail -n 1)
+          sudo xcode-select -s "$app/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/cache@v4
+        with:
+          path: build/packages
+          key: spm-${{ hashFiles('Packages/KettuKit/Package.swift') }}
+
+      # SwiftTerm ships a Metal shader, and Xcode installs the Metal toolchain separately.
+      - name: Install the Metal toolchain
+        run: >-
+          xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
+          || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project Kettu.xcodeproj -scheme Kettu -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
+
+      - name: List the errors
+        if: failure()
+        run: |
+          grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
+          wc -l build/errors.txt; head -n 200 build/errors.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: |
+            build/build.log
+            build/errors.txt
+          if-no-files-found: ignore
