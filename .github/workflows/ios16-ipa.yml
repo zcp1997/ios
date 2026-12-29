@@ -44,13 +44,6 @@ jobs:
           xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'
           || xcodebuild -downloadComponent MetalToolchain
 
-      # What the packages were built to; the app's own sources are always built.
-      - uses: actions/cache/restore@v4
-        with:
-          path: build/derived
-          key: derived-ipa-${{ github.run_id }}
-          restore-keys: derived-ipa-
-
       - name: Build
         timeout-minutes: 165
         run: |
@@ -70,7 +63,6 @@ jobs:
           grep -E '(error|fatal error):' build/build.log | sed "s#$GITHUB_WORKSPACE/##" | sort -u > build/errors.txt || true
           wc -l build/errors.txt; head -n 200 build/errors.txt
 
-      # Before the cache: a cancelled job has five minutes left, which saving that can take.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -92,12 +84,6 @@ jobs:
           name: Kettu-iOS16
           path: build/ipa/*.ipa
           if-no-files-found: error
-
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: build/derived
-          key: derived-ipa-${{ github.run_id }}
 
   tests:
     name: Core tests
@@ -123,7 +109,7 @@ jobs:
     name: Open on iOS 16
     concurrency:
       group: ios16-smoke-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
@@ -154,7 +140,10 @@ jobs:
           nohup xcodebuild -downloadPlatform iOS -buildVersion 16.4 > build/runtime.log 2>&1 &
 
       # What the packages were built to; the app's own sources are always built.
+      # What the packages were built to; the app's own sources are always built.
       - uses: actions/cache/restore@v4
+        timeout-minutes: 5
+        continue-on-error: true
         with:
           path: build/derived
           key: derived-smoke-${{ github.run_id }}
