@@ -10,12 +10,29 @@ set -uo pipefail
 app=$1 udid=$2 out=$3
 shift 3
 id=sh.kettu.ios
+here=$(cd "$(dirname "$0")" && pwd)
 fail=0
 mkdir -p "$out"
 # The simulator opens the files the app writes to, and it runs in another folder.
 out=$(cd "$out" && pwd)
 xcrun simctl bootstatus "$udid" -b > /dev/null
 xcrun simctl install "$udid" "$app" || exit 1
+# Links open without the system asking first whether they may.
+links=0
+approval=(com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->kettu")
+xcrun simctl spawn "$udid" defaults write "${approval[@]}" -string "$id"
+if [ "$(xcrun simctl spawn "$udid" defaults read "${approval[@]}")" != "$id" ]; then
+  echo "error: the app's links are not approved"
+  fail=1
+  links=1
+fi
+if ! xcrun -sdk iphonesimulator swiftc -target x86_64-apple-ios16.4-simulator -o "$out/bindings" "$here/bindings.swift"; then
+  echo "error: bindings.swift did not build"
+  fail=1
+elif ! xcrun simctl spawn "$udid" "$out/bindings"; then
+  echo "error: bindings.swift did not run, or a binding is not read as it is made"
+  fail=1
+fi
 
 # After the first failure: what the system said of it, and whether the app starts when
 # its output goes nowhere.
@@ -35,6 +52,7 @@ explain() {
 xcrun simctl launch "$udid" $id -localNetworkNoteShown YES -KettuGallery demo > /dev/null 2>&1
 sleep 75
 
+explained=0
 for screen in "$@"; do
   name=${screen//[, ]/_}
   IFS=, read -ra arguments <<< "$screen"
@@ -51,7 +69,8 @@ for screen in "$@"; do
     echo "error: $screen did not stay up"
     cat "$out/$name.launch"
     tail -n 20 "$out/$name.txt" 2> /dev/null
-    [ $fail = 1 ] || explain
+    [ $explained = 1 ] || explain
+    explained=1
     fail=1
   fi
 done
@@ -61,7 +80,6 @@ xcrun simctl launch --terminate-running-process "$udid" $id -localNetworkNoteSho
   > "$out/links.launch" 2>&1
 pid=$(sed -n "s/^$id: \([0-9][0-9]*\)$/\1/p" "$out/links.launch")
 sleep 15
-links=0
 for link in usage inbox pairing; do
   xcrun simctl openurl "$udid" "kettu://$link" || { fail=1; links=1; }
   sleep 8
