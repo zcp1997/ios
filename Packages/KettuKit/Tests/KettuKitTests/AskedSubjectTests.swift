@@ -51,7 +51,7 @@ struct AskedSubjectTests {
     #expect(subject.agentWords == [description].compactMap { $0 })
     #expect(subject.reason == reason)
 
-    let approval = try #require(approval(entry))
+    let approval = try #require(self.approval(entry))
     #expect(approval.title == "rm -rf .cache")
     #expect(approval.subject?.text == "rm -rf .cache")
     #expect(approval.approveOptionId == "once")
@@ -141,7 +141,7 @@ struct AskedSubjectTests {
       #expect(subject.line == subject.missingWords)
       #expect(!subject.line.contains("login"))
       #expect(subject.agentWords == ["Run the login tests", "Runs them all"])
-      let approval = try #require(approval(entry))
+      let approval = try #require(self.approval(entry))
       #expect(approval.title == subject.missingWords)
       #expect(approval.approveOptionId == nil && approval.rejectOptionId == "deny")
     }
@@ -190,7 +190,7 @@ struct AskedSubjectTests {
         "requestId": "r", "options": [["id": "once", "name": "Allow once", "kind": "allow_once"]],
       ],
     ]
-    let approval = try #require(approval(entry))
+    let approval = try #require(self.approval(entry))
     #expect(approval.entryId == "w" && approval.title == "npm test …" && approval.approveOptionId == nil)
     #expect(approval.subject?.text == "npm test\nnode scripts/reset.mjs")
     #expect(approval.subject?.reason == "Runs the tests" && approval.subject?.agentWords == [])
