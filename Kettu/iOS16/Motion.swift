@@ -61,6 +61,8 @@ private struct ChangedTransaction<V: Equatable>: ViewModifier {
     var last: V?
     var changed = false
     nonisolated init() {}
+    // Swift 6.3 crashes on the deinit it makes for this class (see ObservedByKey).
+    nonisolated deinit {}
   }
 
   func body(content: Content) -> some View {
@@ -82,6 +84,8 @@ private struct GeometryPair<T: Equatable & Sendable>: ViewModifier {
   final class Box {
     var last: T?
     nonisolated init() {}
+    // Swift 6.3 crashes on the deinit it makes for this class (see ObservedByKey).
+    nonisolated deinit {}
   }
 
   func body(content: Content) -> some View {

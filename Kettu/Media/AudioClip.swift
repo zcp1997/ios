@@ -269,9 +269,9 @@ final class AudioPlayback: NSObject, AVAudioPlayerDelegate {
   }
 
   nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-    let ended = ObjectIdentifier(player)
+    let ended = EndedPlayer(player: player)
     Task { @MainActor in
-      guard self.player.map(ObjectIdentifier.init) == ended else { return }
+      guard self.player === ended.player else { return }
       self.interruptedOrigin = nil
       self.playing = false
       self.player?.currentTime = 0
@@ -280,15 +280,21 @@ final class AudioPlayback: NSObject, AVAudioPlayerDelegate {
   }
 
   nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
-    let ended = ObjectIdentifier(player)
+    let ended = EndedPlayer(player: player)
     Task { @MainActor in
-      guard self.player.map(ObjectIdentifier.init) == ended else { return }
+      guard self.player === ended.player else { return }
       if let origin = self.current {
         self.unplayable.insert(origin)
       }
       self.stop()
     }
   }
+}
+
+/// A player that told it ended, on its way to the main actor, where it is only compared. Held until
+/// then, so that no new player can have its address.
+private nonisolated struct EndedPlayer: @unchecked Sendable {
+  let player: AVAudioPlayer
 }
 
 /// A sound with the phone's own player: play, its waveform as progress, the time and the speed,

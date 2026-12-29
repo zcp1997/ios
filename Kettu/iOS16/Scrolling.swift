@@ -190,6 +190,8 @@ private struct GeometryWatch<T: Equatable>: ViewModifier {
     private var kept: [NSKeyValueObservation] = []
 
     nonisolated init() {}
+    // Swift 6.3 crashes on the deinit it makes for this class (see ObservedByKey).
+    nonisolated deinit {}
 
     func follow(_ view: UIScrollView) {
       kept = [

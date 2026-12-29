@@ -39,12 +39,14 @@ nonisolated final class DeviceDecoder: @unchecked Sendable {
     if #available(iOS 17.0, *) { renderer = layer.sampleBufferRenderer } else { renderer = layer }
   }
 
-  /// Takes the picture off the layer.
-  @MainActor func clearPicture() {
-    if #available(iOS 17.0, *) {
-      layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
-    } else {
-      layer.flushAndRemoveImage()
+  /// Takes the picture off the layer, after the frames asked for before are through.
+  func clearPicture() {
+    queue.async { [self] in
+      if #available(iOS 17.0, *), let renderer = renderer as? AVSampleBufferVideoRenderer {
+        renderer.flush(removingDisplayedImage: true, completionHandler: nil)
+      } else {
+        layer.flushAndRemoveImage()
+      }
     }
   }
 

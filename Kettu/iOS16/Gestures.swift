@@ -70,6 +70,9 @@ private struct RecognizerSpot<R: UIGestureRecognizerRepresentable>: UIViewRepres
       context = RecognizerContext(coordinator: gesture.makeCoordinator(converter: converter), converter: converter)
     }
 
+    // Swift 6.3 crashes on the deinit it makes for this class (see ObservedByKey).
+    nonisolated deinit {}
+
     func stand(on view: SpotView) {
       let recognizer = gesture.makeUIGestureRecognizer(context: context)
       gate.view = view
