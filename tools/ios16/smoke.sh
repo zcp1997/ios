@@ -31,6 +31,10 @@ explain() {
   xcrun simctl io "$udid" screenshot "$out/plain.png" > /dev/null 2>&1
 }
 
+# A simulator just made is slow, and its first screens would still be blank in their pictures.
+xcrun simctl launch "$udid" $id -localNetworkNoteShown YES -KettuGallery demo > /dev/null 2>&1
+sleep 75
+
 for screen in "$@"; do
   name=${screen//[, ]/_}
   IFS=, read -ra arguments <<< "$screen"
@@ -51,8 +55,9 @@ for screen in "$@"; do
     fail=1
   fi
 done
-xcrun simctl spawn "$udid" log show --last 15m --style compact --predicate \
+xcrun simctl spawn "$udid" log show --last 45m --style compact --predicate \
   'process == "Kettu" AND (messageType == fault OR messageType == error)' > "$out/faults.log" 2>&1
 cp ~/Library/Logs/DiagnosticReports/Kettu* "$out" 2> /dev/null
-echo "$(grep -c 'Perceptible state was accessed' "$out/faults.log") reads of a model that iOS 16 does not follow"
+# The log cannot show the words of Perception's warnings. tools/ios16/reads.sh finds their places.
+echo "$(grep -c 'runtime-issues:PerceptionCore' "$out/faults.log") reads of a model that iOS 16 does not follow"
 exit $fail

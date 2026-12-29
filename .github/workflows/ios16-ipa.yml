@@ -115,6 +115,10 @@ jobs:
 
   smoke:
     name: Open on iOS 16
+    env:
+      SCREENS: >-
+        demo home home-gaps overview inbox new thread panel requests cards mcp subagents refs system usage bots market
+        routines artifacts flow swarm agents at-limit computers pairing you you-signedout YES welcome
     concurrency:
       group: ios16-smoke-${{ github.ref }}
       cancel-in-progress: false
@@ -217,9 +221,12 @@ jobs:
           tail -n 3 build/runtime.log
           runtime=$(tools/ios16/runtime.sh)
           [ -n "$runtime" ] || { echo "error: no iOS 16 simulator"; exit 1; }
-          udid=$(xcrun simctl create kettu com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro "$runtime")
-          tools/ios16/smoke.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" "$udid" build/screens \
-            demo home-gaps panel thread requests usage bots market you YES computers welcome
+          xcrun simctl create kettu com.apple.CoreSimulator.SimDeviceType.iPhone-14-Pro "$runtime"
+          tools/ios16/smoke.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" kettu build/screens $SCREENS
+
+      - name: Find the reads iOS 16 does not follow
+        if: ${{ !cancelled() && inputs.open_last_build }}
+        run: tools/ios16/reads.sh "$DERIVED/Build/Products/Debug-iphonesimulator/Kettu.app" kettu build/screens $SCREENS
 
       - uses: actions/upload-artifact@v4
         if: always()
