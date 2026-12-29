@@ -165,7 +165,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
-            ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            ARCHS=x86_64 EXCLUDED_ARCHS= CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             > build/build.log 2>&1 || { status=$?; tail -n 40 build/build.log; exit $status; }
 
       - uses: actions/cache/save@v4
