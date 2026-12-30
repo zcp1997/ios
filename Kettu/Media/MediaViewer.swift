@@ -61,6 +61,7 @@ struct MediaViewer: View {
   @State private var savedResetTask: Task<Void, Never>?
   @State private var photoToast: MarketToast?
   @State private var photoPermissionDenied = false
+  @State private var dismissDragProgress: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dismiss) private var dismiss
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -106,11 +107,21 @@ struct MediaViewer: View {
       right: safeArea.trailing)
   }
 
+  private var backgroundOpacity: Double {
+    max(0, 1 - Double(dismissDragProgress) * 0.85)
+  }
+
+  private var chromeOpacity: Double {
+    max(0, 1 - Double(dismissDragProgress) * 2.5)
+  }
+
   var body: some View { WithPerceptionTracking { tracked } }
   @ViewBuilder private var tracked: some View {
     let shown = visibleItems
     ZStack {
-      ViewerPalette.background.ignoresSafeArea()
+      ViewerPalette.background
+        .opacity(backgroundOpacity)
+        .ignoresSafeArea()
       MediaPager(
         items: shown,
         current: current,
@@ -132,18 +143,34 @@ struct MediaViewer: View {
         },
         onRetryVideo: { failedItem in
           retryVideo(failedItem)
+        },
+        onDismissProgress: { progress, animated in
+          let clamped = min(1, max(0, progress))
+          if animated && !reduceMotion {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+              dismissDragProgress = clamped
+            }
+          } else if abs(dismissDragProgress - clamped) > 0.002 || clamped == 0 || clamped == 1 {
+            dismissDragProgress = clamped
+          }
+        },
+        onDismiss: {
+          dismiss()
         }
       )
       .ignoresSafeArea()
     }
     .overlay(alignment: .top) {
-      topBar.onGeometryChange(for: CGFloat.self) {
-        $0.size.height
-      } action: { next in
-        if abs(topBarHeight - next) > 0.5 {
-          topBarHeight = next
+      topBar
+        .opacity(chromeOpacity)
+        .allowsHitTesting(dismissDragProgress == 0)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: { next in
+          if abs(topBarHeight - next) > 0.5 {
+            topBarHeight = next
+          }
         }
-      }
     }
     .overlay(alignment: .bottom) {
       VStack(spacing: 10) {
@@ -159,9 +186,12 @@ struct MediaViewer: View {
           }
         }
       }
+      .opacity(chromeOpacity)
+      .allowsHitTesting(dismissDragProgress == 0)
       .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: photoToast?.id)
     }
     .ignoresSafeArea(.keyboard, edges: .bottom)
+    .legacyDismissPresentationBackground()
     .onGeometryChange(for: EdgeInsets.self) {
       $0.safeAreaInsets
     } action: { next in
@@ -238,68 +268,61 @@ struct MediaViewer: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       if let item, item.kind == .video {
         if showsRotationButton {
-          Button {
+          topBarButton {
             OrientationLock.toggleOrientation()
           } label: {
-            Image(icon: .screenRotate).font(Typography.icon(20)).frame(width: 40, height: 40)
+            Image(icon: .screenRotate).font(Typography.icon(20))
           }
-          .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
           .accessibilityLabel("Rotate screen")
         }
-        Button {
+        topBarButton {
           Task { await exportCurrentVideo(item) }
         } label: {
-          Group {
-            if downloadingVideo {
-              if let progress = videoDownloadProgress {
-                Text("\(Int(progress * 100))%")
-                  .font(.system(size: 11, weight: .semibold).monospacedDigit())
-              } else {
-                ProgressView().tint(ViewerPalette.text)
-              }
+          if downloadingVideo {
+            if let progress = videoDownloadProgress {
+              Text("\(Int(progress * 100))%")
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
             } else {
-              Image(icon: .download).font(Typography.icon(20))
+              ProgressView().tint(ViewerPalette.text)
             }
+          } else {
+            Image(icon: .download).font(Typography.icon(20))
           }
-          .frame(width: 40, height: 40)
         }
         .disabled(downloadingVideo)
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel("Save or share video")
       } else if let item, case .ready(let picture, let file) = pictures[item.source] {
         let isSaving = savingPicture == item.source
         let isSaved = savedPicture == item.source
-        Button {
+        topBarButton {
           Task { await saveCurrentPicture(picture, item: item) }
         } label: {
-          Group {
-            if isSaving {
-              ProgressView().tint(ViewerPalette.text)
-            } else if isSaved {
-              Image(icon: .check)
-                .font(Typography.icon(20, .semibold))
-                .foregroundStyle(Palette.online)
-            } else {
-              Image(icon: .download).font(Typography.icon(20))
-            }
+          if isSaving {
+            ProgressView().tint(ViewerPalette.text)
+          } else if isSaved {
+            Image(icon: .check)
+              .font(Typography.icon(20, .semibold))
+              .foregroundStyle(Palette.online)
+          } else {
+            Image(icon: .download).font(Typography.icon(20))
           }
-          .frame(width: 40, height: 40)
         }
         .disabled(savingPicture != nil)
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel(isSaved ? Text("Saved to Photos") : Text("Save to Photos"))
         ShareLink(item: file) {
-          Image(icon: .share).font(Typography.icon(20)).frame(width: 40, height: 40)
+          Image(icon: .share)
+            .font(Typography.icon(20))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
         }
         .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel("Share")
       }
-      Button {
+      topBarButton {
         dismiss()
       } label: {
-        Image(icon: .close).font(Typography.icon(20)).frame(width: 40, height: 40)
+        Image(icon: .close).font(Typography.icon(20))
       }
-      .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
       .accessibilityLabel("Close")
     }
     .foregroundStyle(ViewerPalette.text)
@@ -307,6 +330,28 @@ struct MediaViewer: View {
     .padding(.trailing, 12)
     .padding(.top, 6)
     .kettuClearsWindowControls()
+  }
+
+  /// Circular top-bar action button with a full 44pt circular hit target and press feedback on iOS < 26.
+  @ViewBuilder
+  private func topBarButton<Label: View>(
+    action: @escaping () -> Void,
+    @ViewBuilder label: () -> Label
+  ) -> some View {
+    let button = Button(action: action) {
+      label()
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
+    }
+    if #available(iOS 26.0, *) {
+      button
+        .buttonStyle(.plain)
+        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
+    } else {
+      button
+        .buttonStyle(PressScale(scale: 0.93))
+        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
+    }
   }
 
   /// Show in Files for a project's picture, then one strip: the previous and next item with the
@@ -737,6 +782,8 @@ private struct MediaPager: UIViewControllerRepresentable {
   let onReveal: (MediaItem) -> Void
   let onRetryPicture: (MediaItem) -> Void
   let onRetryVideo: (MediaItem) -> Void
+  let onDismissProgress: (CGFloat, Bool) -> Void
+  let onDismiss: () -> Void
 
   func makeUIViewController(context: Context) -> MediaPagerViewController {
     MediaPagerViewController()
@@ -747,6 +794,8 @@ private struct MediaPager: UIViewControllerRepresentable {
     controller.onReveal = onReveal
     controller.onRetryPicture = onRetryPicture
     controller.onRetryVideo = onRetryVideo
+    controller.onDismissProgress = onDismissProgress
+    controller.onDismiss = onDismiss
     controller.apply(
       items: items,
       current: current,
@@ -771,8 +820,10 @@ private final class HorizontalPagingScrollView: UIScrollView {
   }
 }
 
-private final class MediaPagerViewController: UIViewController, UIScrollViewDelegate {
+private final class MediaPagerViewController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate {
   private let scrollView = HorizontalPagingScrollView()
+  private var dismissPan: UIPanGestureRecognizer?
+  private var isDismissDragging = false
   private var items: [MediaItem] = []
   private var currentSource: MediaItem.Source?
   private var lastExternalCurrent: MediaItem.Source?
@@ -790,6 +841,8 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
   var onReveal: ((MediaItem) -> Void)?
   var onRetryPicture: ((MediaItem) -> Void)?
   var onRetryVideo: ((MediaItem) -> Void)?
+  var onDismissProgress: ((CGFloat, Bool) -> Void)?
+  var onDismiss: (() -> Void)?
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -805,6 +858,16 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
     scrollView.backgroundColor = .clear
     scrollView.delegate = self
     view.addSubview(scrollView)
+
+    if #available(iOS 18.0, *) {
+      // iOS 18+ uses the system zoom navigation transition for swipe-down dismissal.
+    } else {
+      let pan = UIPanGestureRecognizer(target: self, action: #selector(handleDismissPan(_:)))
+      pan.maximumNumberOfTouches = 1
+      pan.delegate = self
+      view.addGestureRecognizer(pan)
+      dismissPan = pan
+    }
   }
 
   override func viewDidLayoutSubviews() {
@@ -813,6 +876,11 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
     guard size.width > 0, size.height > 0 else { return }
     guard size != lastBoundsSize else { return }
     lastBoundsSize = size
+    if isDismissDragging || scrollView.transform != .identity {
+      isDismissDragging = false
+      scrollView.transform = .identity
+      onDismissProgress?(0, false)
+    }
     let targetIndex = currentIndex(in: items, source: currentSource) ?? 0
     repositionWithoutFlicker(indexChanged: true, targetIndex: targetIndex)
   }
@@ -845,7 +913,7 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
       let activeSource = currentSource ?? nextCurrent
       let oldIndex = currentIndex(in: items, source: activeSource)
       let newIndex = currentIndex(in: nextItems, source: activeSource)
-      let pagerBusy = scrollView.isDragging || scrollView.isDecelerating || isProgrammaticScroll
+      let pagerBusy = scrollView.isDragging || scrollView.isDecelerating || isProgrammaticScroll || isDismissDragging
       let zoomBusy = activeSource.flatMap { slots[$0]?.isInteracting } ?? false
       let needsDefer = !externalSelectionChanged && (pagerBusy || (oldIndex != newIndex && zoomBusy))
       if needsDefer {
@@ -906,7 +974,7 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
 
   private func flushPendingItemsIfPossible() {
     guard let pending = pendingItems else { return }
-    guard !scrollView.isDragging, !scrollView.isDecelerating, !isProgrammaticScroll else { return }
+    guard !scrollView.isDragging, !scrollView.isDecelerating, !isProgrammaticScroll, !isDismissDragging else { return }
     let oldIndex = currentIndex(in: items, source: currentSource)
     let newIndex = currentIndex(in: pending, source: currentSource)
     let zoomBusy = currentSource.flatMap { slots[$0]?.isInteracting } ?? false
@@ -929,7 +997,7 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
       CATransaction.commit()
     }
 
-    if scrollView.frame != view.bounds {
+    if scrollView.transform == .identity, scrollView.frame != view.bounds {
       scrollView.frame = view.bounds
     }
 
@@ -1079,6 +1147,82 @@ private final class MediaPagerViewController: UIViewController, UIScrollViewDele
     flushPendingItemsIfPossible()
   }
 
+  // MARK: Swipe-Down Dismiss (iOS 16/17)
+
+  @objc private func handleDismissPan(_ pan: UIPanGestureRecognizer) {
+    let translationY = max(0, pan.translation(in: view).y)
+    let dragSpan = max(240, view.bounds.height * 0.45)
+    let progress = min(1, translationY / dragSpan)
+
+    switch pan.state {
+    case .began, .changed:
+      isDismissDragging = true
+      if reduceMotion {
+        scrollView.transform = CGAffineTransform(translationX: 0, y: translationY)
+      } else {
+        let scale = max(0.88, 1 - progress * 0.12)
+        scrollView.transform = CGAffineTransform(translationX: 0, y: translationY).scaledBy(x: scale, y: scale)
+      }
+      onDismissProgress?(progress, false)
+    case .ended:
+      isDismissDragging = false
+      let velocityY = pan.velocity(in: view).y
+      let shouldDismiss = velocityY >= -200 && (translationY > 110 || velocityY > 700)
+      if shouldDismiss {
+        onDismiss?()
+      } else {
+        resetDismissDrag(animated: !reduceMotion)
+      }
+    case .cancelled, .failed:
+      isDismissDragging = false
+      resetDismissDrag(animated: !reduceMotion)
+    default:
+      break
+    }
+  }
+
+  private func resetDismissDrag(animated: Bool) {
+    onDismissProgress?(0, animated)
+    if animated {
+      UIView.animate(
+        withDuration: 0.28,
+        delay: 0,
+        usingSpringWithDamping: 0.86,
+        initialSpringVelocity: 0,
+        options: [.allowUserInteraction, .beginFromCurrentState]
+      ) {
+        self.scrollView.transform = .identity
+      } completion: { [weak self] _ in
+        self?.flushPendingItemsIfPossible()
+      }
+    } else {
+      scrollView.transform = .identity
+      flushPendingItemsIfPossible()
+    }
+  }
+
+  // MARK: UIGestureRecognizerDelegate
+
+  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+    guard gestureRecognizer === dismissPan else { return true }
+    var node = touch.view
+    while let current = node {
+      if current is UIControl { return false }
+      node = current.superview
+    }
+    return true
+  }
+
+  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    guard gestureRecognizer === dismissPan, let pan = dismissPan else { return true }
+    guard !scrollView.isDragging, !scrollView.isDecelerating, !isProgrammaticScroll else { return false }
+    if let currentSource, let slot = slots[currentSource], slot.isZoomed || slot.isInteracting {
+      return false
+    }
+    let velocity = pan.velocity(in: view)
+    return velocity.y > 0 && velocity.y > abs(velocity.x) * 1.2
+  }
+
   // MARK: UIScrollViewDelegate
 
   func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -1154,6 +1298,10 @@ private final class MediaPageSlot {
     containerView.clipsToBounds = true
     contentView.backgroundColor = .clear
     containerView.addSubview(contentView)
+  }
+
+  var isZoomed: Bool {
+    zoomView?.isZoomed ?? false
   }
 
   var isInteracting: Bool {
@@ -1402,6 +1550,16 @@ private struct MediaVideoPageView: View {
 }
 
 extension View {
+  /// Clears the full-screen cover's system backdrop on iOS 16/17 so swipe-down dismissal reveals the screen behind.
+  @ViewBuilder
+  fileprivate func legacyDismissPresentationBackground() -> some View {
+    if #available(iOS 18.0, *) {
+      self
+    } else {
+      presentationBackground(.clear)
+    }
+  }
+
   /// Prompts the user to enable Photos add-only access in Settings when saving an image is denied.
   func photosPermissionAlert(_ isPresented: Binding<Bool>) -> some View {
     modifier(PhotosPermissionAlertModifier(isPresented: isPresented))

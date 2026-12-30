@@ -231,6 +231,10 @@ private final class SharedMediaOperation<Value: Sendable>: @unchecked Sendable {
     }
   }
 
+  var waiterCount: Int {
+    state.withLock { $0.waiters.count }
+  }
+
   init(
     onAbandoned: @escaping @Sendable () -> Void,
     operation: @escaping @Sendable () async throws -> Value
@@ -523,6 +527,15 @@ public final class MediaResourceCache<Thumbnail: AnyObject & Sendable>: @uncheck
       }
       return byteCache.object(forKey: key.storageKey as NSString)?.revision
     }
+  }
+
+  /// Number of waiters currently attached to an active in-flight byte load for `key` (for tests).
+  func inFlightWaiterCount(for key: MediaCacheKey) -> Int {
+    let operation = state.withLock { s -> SharedMediaOperation<MediaBytesPayload>? in
+      guard let active = s.inFlightBytes[key], !active.operation.isAbandoned else { return nil }
+      return active.operation
+    }
+    return operation?.waiterCount ?? 0
   }
 
   /// Marks all `.file` entries across all hosts stale, optionally throttled by `minInterval`.
@@ -1425,27 +1438,37 @@ public enum MediaTempStorage {
   ) throws -> StagedTempMediaFile {
     try FileManager.default.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
     let canonicalRoot = canonicalPath(for: rootDirectory)
+    let canonicalRootURL = URL(fileURLWithPath: canonicalRoot, isDirectory: true)
     let safeName = MediaFileSafety.safeFileName(name, fallback: fallback)
-    let folder = rootDirectory.appending(component: UUID().uuidString, directoryHint: .isDirectory)
+    let folder = canonicalRootURL.appending(component: UUID().uuidString, directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-    let file = folder.appending(component: safeName, directoryHint: .notDirectory)
 
     let canonicalFolder = canonicalPath(for: folder)
     let canonicalFolderParent = canonicalPath(for: folder.deletingLastPathComponent())
-    let canonicalFile = canonicalPath(for: file)
-    let canonicalFileParent = canonicalPath(for: file.deletingLastPathComponent())
 
     guard isNonSymlinkDirectory(at: folder),
       canonicalFolderParent == canonicalRoot,
-      isStrictlyInside(canonicalPath: canonicalFolder, containerPath: canonicalRoot),
-      canonicalFileParent == canonicalFolder,
+      isStrictlyInside(canonicalPath: canonicalFolder, containerPath: canonicalRoot)
+    else {
+      _ = rmdir(canonicalFolder)
+      throw MediaTempStorageError.pathEscapesContainer
+    }
+
+    // Build the not-yet-created file URL from the canonical directory so Darwin's
+    // `resolvingSymlinksInPath()` does not keep a `/private` prefix mismatch against `canonicalFolder`.
+    let canonicalFolderURL = URL(fileURLWithPath: canonicalFolder, isDirectory: true)
+    let file = canonicalFolderURL.appending(component: safeName, directoryHint: .notDirectory)
+    let canonicalFile = canonicalPath(for: file)
+    let canonicalFileParent = canonicalPath(for: file.deletingLastPathComponent())
+
+    guard canonicalFileParent == canonicalFolder,
       isStrictlyInside(canonicalPath: canonicalFile, containerPath: canonicalFolder),
       isStrictlyInside(canonicalPath: canonicalFile, containerPath: canonicalRoot)
     else {
       _ = rmdir(canonicalFolder)
       throw MediaTempStorageError.pathEscapesContainer
     }
-    return StagedTempMediaFile(directory: folder, file: file)
+    return StagedTempMediaFile(directory: canonicalFolderURL, file: file)
   }
 
   private static func isVerifiedStagedFile(_ staged: StagedTempMediaFile, in rootDirectory: URL) -> Bool {
@@ -1470,26 +1493,48 @@ public enum MediaTempStorage {
     directory: URL,
     in rootDirectory: URL
   ) -> Bool {
+    let fileName = file.lastPathComponent
     guard MediaFileSafety.sanitizeAttachmentName(directory.lastPathComponent) != nil,
-      MediaFileSafety.sanitizeAttachmentName(file.lastPathComponent) != nil,
+      MediaFileSafety.sanitizeAttachmentName(fileName) != nil,
       isNonSymlinkDirectory(at: directory)
     else { return false }
 
     let canonicalRoot = canonicalPath(for: rootDirectory)
     let canonicalDir = canonicalPath(for: directory)
     let canonicalDirParent = canonicalPath(for: directory.deletingLastPathComponent())
-    let canonicalFile = canonicalPath(for: file)
     let canonicalFileParent = canonicalPath(for: file.deletingLastPathComponent())
 
     guard canonicalDirParent == canonicalRoot,
       isStrictlyInside(canonicalPath: canonicalDir, containerPath: canonicalRoot),
-      canonicalFileParent == canonicalDir,
-      isStrictlyInside(canonicalPath: canonicalFile, containerPath: canonicalDir)
+      canonicalFileParent == canonicalDir
     else { return false }
 
+    // Use `lstat` so dangling symlinks still enter the symlink-resolving validation path,
+    // while genuinely absent files avoid Darwin's `/private` mismatch and still clean up `directory`.
     let rawFilePath = file.path(percentEncoded: false)
-    if let attrs = try? FileManager.default.attributesOfItem(atPath: rawFilePath) {
-      guard (attrs[.type] as? FileAttributeType) == .typeRegular else { return false }
+    var fileStat = stat()
+    let fileExists: Bool
+    if lstat(rawFilePath, &fileStat) == 0 {
+      fileExists = true
+    } else if errno == ENOENT {
+      fileExists = false
+    } else {
+      return false
+    }
+
+    let canonicalFile: String
+    if fileExists {
+      canonicalFile = canonicalPath(for: file)
+    } else {
+      canonicalFile = canonicalDir == "/" ? "/\(fileName)" : "\(canonicalDir)/\(fileName)"
+    }
+
+    guard isStrictlyInside(canonicalPath: canonicalFile, containerPath: canonicalDir) else {
+      return false
+    }
+
+    if fileExists {
+      guard isNonSymlinkRegularFile(at: file) else { return false }
       if unlink(canonicalFile) != 0 && errno != ENOENT {
         return false
       }

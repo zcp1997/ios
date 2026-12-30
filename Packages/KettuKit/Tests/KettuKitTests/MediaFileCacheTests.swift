@@ -708,9 +708,24 @@ struct MediaFileCacheTests {
     cache.invalidateSession(hostId: "h1", sessionId: "s1")
     let gate = Mutex<CheckedContinuation<Void, Never>?>(nil)
     let probeEntered = Mutex(false)
+    defer {
+      gate.withLock { g in
+        let c = g
+        g = nil
+        return c
+      }?.resume()
+    }
 
     let sharedProbe: @Sendable () async throws -> MediaRead = {
-      counters.withLock { $0.probes += 1 }
+      let attempt = counters.withLock { s -> Int in
+        s.probes += 1
+        return s.probes
+      }
+      // Guard against any unexpected second invocation so a regression fails fast instead of hanging.
+      guard attempt == 1 else {
+        Issue.record("Unexpected duplicate sharedProbe call #\(attempt)")
+        throw TransportFailure()
+      }
       await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
         gate.withLock { $0 = cont }
         probeEntered.withLock { $0 = true }
@@ -731,8 +746,8 @@ struct MediaFileCacheTests {
     let waiterB = Task {
       try await cache.loadFileBytes(for: key, maxBytes: 1024, probe: sharedProbe, readFull: sharedFull)
     }
-    // Give waiterB a moment to attach to the shared operation, then cancel waiterA only.
-    try await Task.sleep(for: .milliseconds(15))
+    // Wait until waiterB is attached to the shared operation before cancelling waiterA.
+    try await waitFor { cache.inFlightWaiterCount(for: key) == 2 }
     waiterA.cancel()
     let aResult = await waiterA.result
     if case .failure(let err) = aResult {

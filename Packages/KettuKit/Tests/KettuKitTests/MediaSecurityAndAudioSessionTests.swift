@@ -200,6 +200,94 @@ struct MediaSecurityAndAudioSessionTests {
     #expect(!FileManager.default.fileExists(atPath: dlDir.path(percentEncoded: false)))
   }
 
+  #if canImport(Darwin)
+    @Test func mediaTempStorageHandlesPrivatePrefixRootsAndStillBlocksSymlinks() throws {
+      let base = URL(
+        fileURLWithPath: "/private/tmp/kettu-private-test-\(UUID().uuidString)", isDirectory: true)
+      let cacheRoot = base.appending(component: "kettu-media-temp", directoryHint: .isDirectory)
+      let documents = base.appending(component: "Documents", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
+      try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: base) }
+
+      let sentinel = documents.appending(component: "keep.txt", directoryHint: .notDirectory)
+      try Data("keep".utf8).write(to: sentinel)
+
+      // 1. `write` and `remove` succeed when the root uses a `/private/tmp/...` spelling.
+      let written = try MediaTempStorage.write(
+        Data("hello-private".utf8), name: "photo.png", fallback: "image.png", in: cacheRoot)
+      #expect(try Data(contentsOf: written.file) == Data("hello-private".utf8))
+      #expect(MediaTempStorage.isStrictlyInside(written.directory, container: cacheRoot))
+      #expect(MediaTempStorage.isStrictlyInside(written.file, container: written.directory))
+      #expect(MediaTempStorage.remove(written, in: cacheRoot))
+      #expect(!FileManager.default.fileExists(atPath: written.directory.path(percentEncoded: false)))
+
+      // 2. `createEmptyFile` and `remove` when the file is already gone (with `/private/tmp/...` URLs)
+      //    still clean up the empty UUID directory instead of leaking it.
+      let empty = try MediaTempStorage.createEmptyFile(
+        name: "clip.mp4", fallback: "video.mp4", in: cacheRoot)
+      #expect(FileManager.default.fileExists(atPath: empty.file.path(percentEncoded: false)))
+      try FileManager.default.removeItem(at: empty.file)
+      let privateMissingDir = cacheRoot.appending(
+        component: empty.directory.lastPathComponent, directoryHint: .isDirectory)
+      let privateMissingFile = privateMissingDir.appending(
+        component: empty.file.lastPathComponent, directoryHint: .notDirectory)
+      #expect(
+        MediaTempStorage.remove(
+          StagedTempMediaFile(directory: privateMissingDir, file: privateMissingFile),
+          in: cacheRoot))
+      #expect(!FileManager.default.fileExists(atPath: privateMissingDir.path(percentEncoded: false)))
+
+      // 3. `removeVerifiedTempFile` under `/private/tmp/...` cleans up both existing and missing files.
+      let existingDlDir = base.appending(
+        component: "kettu-dl-\(UUID().uuidString)", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: existingDlDir, withIntermediateDirectories: false)
+      let existingDlFile = existingDlDir.appending(component: "movie.mp4", directoryHint: .notDirectory)
+      try Data("mp4".utf8).write(to: existingDlFile)
+      #expect(
+        MediaTempStorage.removeVerifiedTempFile(
+          existingDlFile, expectedDirectoryPrefix: "kettu-dl-", in: base))
+      #expect(!FileManager.default.fileExists(atPath: existingDlDir.path(percentEncoded: false)))
+
+      let missingDlDir = base.appending(
+        component: "kettu-dl-\(UUID().uuidString)", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: missingDlDir, withIntermediateDirectories: false)
+      let missingDlFile = missingDlDir.appending(component: "gone.mp4", directoryHint: .notDirectory)
+      #expect(
+        MediaTempStorage.removeVerifiedTempFile(
+          missingDlFile, expectedDirectoryPrefix: "kettu-dl-", in: base))
+      #expect(!FileManager.default.fileExists(atPath: missingDlDir.path(percentEncoded: false)))
+
+      // 4. Symlink escapes (directory, regular target, and dangling symlink) remain blocked under `/private/tmp/...`.
+      let symlinkDir = cacheRoot.appending(component: UUID().uuidString, directoryHint: .isDirectory)
+      try FileManager.default.createSymbolicLink(at: symlinkDir, withDestinationURL: documents)
+      #expect(
+        !MediaTempStorage.remove(
+          StagedTempMediaFile(
+            directory: symlinkDir,
+            file: symlinkDir.appending(component: "keep.txt", directoryHint: .notDirectory)),
+          in: cacheRoot))
+      #expect(FileManager.default.fileExists(atPath: sentinel.path(percentEncoded: false)))
+
+      let realDir = cacheRoot.appending(component: UUID().uuidString, directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: realDir, withIntermediateDirectories: false)
+      let symlinkFile = realDir.appending(component: "escape.png", directoryHint: .notDirectory)
+      try FileManager.default.createSymbolicLink(at: symlinkFile, withDestinationURL: sentinel)
+      #expect(!MediaTempStorage.remove(StagedTempMediaFile(directory: realDir, file: symlinkFile), in: cacheRoot))
+      #expect(FileManager.default.fileExists(atPath: sentinel.path(percentEncoded: false)))
+
+      let danglingDir = cacheRoot.appending(component: UUID().uuidString, directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: danglingDir, withIntermediateDirectories: false)
+      let danglingLink = danglingDir.appending(component: "broken.png", directoryHint: .notDirectory)
+      try FileManager.default.createSymbolicLink(
+        at: danglingLink,
+        withDestinationURL: documents.appending(component: "does-not-exist.txt", directoryHint: .notDirectory))
+      #expect(
+        !MediaTempStorage.remove(StagedTempMediaFile(directory: danglingDir, file: danglingLink), in: cacheRoot))
+      #expect(FileManager.default.fileExists(atPath: danglingDir.path(percentEncoded: false)))
+    }
+  #endif
+
   // MARK: - AVAudioSession Coordination State Machine (#1184, #1022)
 
   @Test func voiceClipLifecycleDeactivatesOnPauseStopUnplayableFinishAndHandlesInterruptions() {
