@@ -355,14 +355,15 @@ final class AgentInboxStore {
           let hostId = entry.hostId
           let client = entry.client
           group.addTask {
+            // One return, as in `RemoteChannel.requests`.
+            var failure: (any Error)?
             do {
               _ = try await client.agentInboxMarkAllRead()
-              return (hostId, nil)
             } catch let err as HostRequestError where err.isUnsupportedMethod {
-              return (hostId, nil)
             } catch {
-              return (hostId, error)
+              failure = error
             }
+            return (hostId, failure)
           }
         }
         for await (hostId, error) in group {

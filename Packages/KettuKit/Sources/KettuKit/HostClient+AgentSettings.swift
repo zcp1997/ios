@@ -56,14 +56,18 @@ extension HostClient {
       for agentId in agentIds {
         let bindings = known[agentId]?.bindings ?? []
         group.addTask {
+          // One return, as in `RemoteChannel.requests`.
+          let result: Result<AgentProvidersConfig, any Error>
           do {
-            guard on else {
-              return (agentId, .success(try await self.disconnectAgentProvider(agentId, providerId: providerId)))
+            if on {
+              result = .success(try await self.setAgentProviders(agentId, bindings.adding(providerId)))
+            } else {
+              result = .success(try await self.disconnectAgentProvider(agentId, providerId: providerId))
             }
-            return (agentId, .success(try await self.setAgentProviders(agentId, bindings.adding(providerId))))
           } catch {
-            return (agentId, .failure(error))
+            result = .failure(error)
           }
+          return (agentId, result)
         }
       }
       for await (agentId, result) in group {

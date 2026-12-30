@@ -65,6 +65,8 @@ CI 用的 Intel 机器没有对应的点对点连接库（libdatachannel），�
 - Release 按单个文件编译（`SWIFT_COMPILATION_MODE = singlefile`）。
 - `KettuKit` 依赖 swift-perception，`KettuHighlight` 依赖 `KettuKit`。swift-perception 固定在 2.0.11，因为 2.0.12 起要 Xcode 27，而 CI 用的是 Xcode 26.6。
 
+**编译器问题。** Xcode 26.6 的 Swift 6.3 有个[已知问题](https://github.com/swiftlang/swift/issues/94708)：优化编译时，`withTaskGroup` 的子任务如果从 `do` 和 `catch` 里分别返回元组，结果可能丢失，严重时会闪退。曾经因此打不开会话详情，而模拟器用的 Debug 版本没有这个问题。现在 CI 编译 IPA 时用 `KEEP_RESULTS` 里的参数限制 LLVM 的死存储消除，避开这个错误，并先用 `tools/ios16/groups.swift` 检查参数是否有效。会话请求和另外 3 处类似的代码也改成了只在一处返回。
+
 **打包。** `tools/ios16/pack.sh` 给 App 做临时签名（ad-hoc）并写入权限，不需要苹果账号，然后检查最低系统、签名和链接的系统库，有问题就让构建失败。脚本里的前缀 `KETTU00016` 不要改：配对信息按它存在钥匙串里，改了就要重新配对。
 
 ## 构建
@@ -183,6 +185,7 @@ git remote add upstream https://github.com/KettuAI/ios.git
 - **`is only available in iOS 17.0 or newer`**：官方用了新接口。在 `Kettu/iOS16/` 里补一个同名的，或在调用处用 `if #available` 分开写。
 - **找不到类型或方法**：可能是官方开始用 Xcode 27 才有的接口。Xcode 26.6 不认识这个名字，加 `if #available` 没用，要补一个同名实现、换成别的接口，或用条件编译去掉。
 - **编译器自己崩溃**：Swift 6.3 有两种已知情况。带泛型的 `@MainActor` 类要写上 `nonisolated deinit {}`；`Binding(get:set:)` 要传闭包，不能直接传函数名。
+- **`Check that task groups keep their results` 失败**：换了 Xcode 后，`KEEP_RESULTS` 里的参数可能不再有效，见上面的“编译器问题”。不要跳过这项检查。
 - **`the widgets are in the app`**（打包时）：合并时把小组件带回来了。在 `project.pbxproj` 里，从 App 的 `Embed Foundation Extensions` 和 `dependencies` 中去掉 `KettuWidgets`。
 
 如果能编过，但某个界面数据变了却不刷新，用上面的 `open_last_build` 再跑一次，结果在 `screens` 的 `reads.txt` 里。那里列出的是可能有问题的位置，有些只是 `Binding` 的重复读取，要结合界面是否真的不刷新来判断。

@@ -586,11 +586,14 @@ public actor RemoteChannel: HostChannel {
     return await withTaskGroup(of: (Int, Result<JSONValue, any Error>).self) { group in
       for (offset, call) in list.enumerated() {
         group.addTask {
+          // One return: with two, Swift 6.3's optimizer gives every answer the offset 0.
+          let result: Result<JSONValue, any Error>
           do {
-            return (offset, .success(try await self.held(first + offset, call, batch: first, of: list.count)))
+            result = .success(try await self.held(first + offset, call, batch: first, of: list.count))
           } catch {
-            return (offset, .failure(error))
+            result = .failure(error)
           }
+          return (offset, result)
         }
       }
       var results = [Result<JSONValue, any Error>?](repeating: nil, count: list.count)

@@ -240,12 +240,14 @@ final class QuotaSources {
       for host in targets {
         let (id, client) = (host.id, host.client)
         group.addTask {
+          // One return, as in `RemoteChannel.requests`.
+          var quotas: ExternalQuotas?
+          var ok = false
           do {
-            let quotas = try await (again ? client.refreshExternalQuotas() : client.externalQuotas())
-            return (id, quotas, true)
-          } catch {
-            return (id, nil, false)
-          }
+            quotas = try await (again ? client.refreshExternalQuotas() : client.externalQuotas())
+            ok = true
+          } catch {}
+          return (id, quotas, ok)
         }
       }
       for await (id, quotas, ok) in group {

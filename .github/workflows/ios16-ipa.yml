@@ -19,6 +19,9 @@ permissions:
 env:
   DERIVED: ${{ github.workspace }}/build/derived
   PACKAGES: ${{ github.workspace }}/build/packages
+  # Swift 6.3 and 6.4 can lose what the tasks of a group return in an optimised build
+  # (https://github.com/swiftlang/swift/issues/94708). This disables the affected MemorySSA scan.
+  KEEP_RESULTS: -Xllvm -dse-memoryssa-scanlimit=0
 
 jobs:
   ipa:
@@ -38,6 +41,12 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
+
+      - name: Check that task groups keep their results
+        run: |
+          mkdir -p build
+          xcrun swiftc -swift-version 6 -parse-as-library -O $KEEP_RESULTS tools/ios16/groups.swift -o build/groups
+          build/groups
 
       - uses: actions/cache@v4
         with:
@@ -61,7 +70,7 @@ jobs:
             -derivedDataPath "$DERIVED" -clonedSourcePackagesDirPath "$PACKAGES" \
             -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' \
+            OTHER_SWIFT_FLAGS="\$(inherited) -Xfrontend -solver-expression-time-threshold=60 $KEEP_RESULTS" \
             2>&1 | tools/ios16/progress.sh build/build.log
 
       - name: List the errors
