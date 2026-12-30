@@ -86,7 +86,8 @@ private struct QuietMediaStrip: View {
   @Environment(\.displayScale) private var displayScale
 
   private enum Outcome {
-    case image(UIImage, UInt64)
+    /// With the whole picture's width: decoded for a row, it may be left to show on its own.
+    case image(UIImage, width: CGFloat, UInt64)
     case video
     case failed(MediaFailure?, String)
     /// 主机已明确返回不存在、无权限或非媒体时记为静默隐藏，避免重连后重复探测占位文件名。
@@ -128,7 +129,7 @@ private struct QuietMediaStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
               HStack(alignment: .top, spacing: 8) {
                 ForEach(pictures, id: \.item.id) { entry in WithPerceptionTracking {
-                  if case .image(let image, _) = entry.outcome {
+                  if case .image(let image, _, _) = entry.outcome {
                     InlineMedia.PictureButton(
                       item: entry.item, image: image, model: model, rowHeight: NamedMedia.rowHeight)
                   }
@@ -136,8 +137,8 @@ private struct QuietMediaStrip: View {
               }
             }
             .scrollClipDisabled()
-          } else if let only = pictures.first, case .image(let image, _) = only.outcome {
-            InlineMedia.PictureButton(item: only.item, image: image, model: model, rowHeight: nil)
+          } else if let only = pictures.first, case .image(let image, let width, _) = only.outcome {
+            InlineMedia.PictureButton(item: only.item, image: image, model: model, rowHeight: nil, width: width)
           }
           ForEach(rest, id: \.item.id) { entry in WithPerceptionTracking {
             switch entry.outcome {
@@ -192,7 +193,7 @@ private struct QuietMediaStrip: View {
     let pending = items.filter { loaded[$0.source] == nil }
     let staleImages: [(item: MediaItem, revision: UInt64)] = items.compactMap { item in
       guard item.isMutableFile, item.kind != .video,
-        case .image(_, let revision) = loaded[item.source]
+        case .image(_, _, let revision) = loaded[item.source]
       else { return nil }
       if MediaLoading.needsRevalidation(item, host: host)
         || MediaLoading.currentRevision(for: item, host: host) != revision
@@ -249,7 +250,7 @@ private struct QuietMediaStrip: View {
     }
     do {
       let fitted = try await MediaLoading.picture(item, host: host, fitting: size, scale: scale)
-      return (item.source, .image(fitted.image, fitted.revision))
+      return (item.source, .image(fitted.image, width: fitted.pixels.width, fitted.revision))
     } catch is CancellationError {
       return (item.source, nil)
     } catch let failure as MediaFailure {
@@ -274,7 +275,7 @@ private struct QuietMediaStrip: View {
       else {
         return (item.source, nil)
       }
-      return (item.source, .image(updated.image, updated.revision))
+      return (item.source, .image(updated.image, width: updated.pixels.width, updated.revision))
     } catch is CancellationError {
       return (item.source, nil)
     } catch let failure as MediaFailure {
@@ -424,6 +425,8 @@ struct InlineMedia: View {
     let image: UIImage
     let model: SessionModel
     let rowHeight: CGFloat?
+    /// The most it is drawn at on its own, when `image` was decoded for less.
+    var width: CGFloat?
 
     var body: some View { WithPerceptionTracking { tracked } }
     @ViewBuilder private var tracked: some View {
@@ -444,7 +447,7 @@ struct InlineMedia: View {
         )
         .mediaZoomSource(item)
         .frame(
-          maxWidth: rowHeight == nil ? min(image.size.width, InlineMedia.largest.width) : nil,
+          maxWidth: rowHeight == nil ? min(width ?? image.size.width, InlineMedia.largest.width) : nil,
           maxHeight: rowHeight ?? InlineMedia.largest.height, alignment: .leading)
       }
       .buttonStyle(.plain)

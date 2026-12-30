@@ -184,8 +184,8 @@ struct LoadedPicture {
   let revision: UInt64
 }
 
-/// A picture decoded no larger than it is drawn. Its image measures what the whole picture does,
-/// so it lays out as the whole one would; `pixels` is the whole picture's size, turned upright.
+/// A picture decoded no larger than the size asked for. Its image measures a point for each pixel
+/// decoded, so one drawn larger than asked goes by `pixels`, the whole picture's size, turned upright.
 struct FittedPicture {
   let image: UIImage
   let pixels: CGSize
@@ -589,10 +589,9 @@ enum MediaLoading {
   )? {
     let fit = { (size: CGSize) in min(1, pixels.width / size.width, pixels.height / size.height) }
     guard let picture = decoded(data, scaling: fit) else { return nil }
-    let size = picture.size
-    // A scale below 1 gives it the whole picture's size in points, as a picture decoded whole has.
-    let scale = CGFloat(max(picture.image.width, picture.image.height)) / max(size.width, size.height)
-    return (UIImage(cgImage: picture.image, scale: scale, orientation: .up), size)
+    // Not a scale below 1, which would keep the whole picture's size in points: on iOS 16 SwiftUI
+    // registers the image with CoreUI, which most likely throws for such a scale.
+    return (UIImage(cgImage: picture.image, scale: 1, orientation: .up), picture.size)
   }
 
   /// The picture decoded at the share of its size `scaling` gives for its upright size, turned

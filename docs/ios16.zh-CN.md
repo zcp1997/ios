@@ -39,11 +39,11 @@ gh run download <构建编号> -R zcp1997/ios -n Kettu-iOS16
 
 ## 验证到什么程度
 
-每次构建会跑核心测试，并在 iOS 16.4 模拟器上用演示数据打开 29 个界面，再用链接打开用量页、收件箱和配对页。脚本只能发现闪退和打不开，界面对不对要看截图。
+每次构建会跑核心测试，并在 iOS 16.4 模拟器上用演示数据打开 30 个界面，再用链接打开用量页、收件箱和配对页。脚本只能发现闪退和打不开，界面对不对要看截图。
 
 CI 用的 Intel 机器没有对应的点对点连接库（libdatachannel），所以测试和模拟器都不含这部分，IPA 里是完整的。
 
-下面这些还没有验证过，建议在真机上试：配对和连接电脑、登录 Kettu 账户、语音、远程桌面、终端、从其他 App 分享，以及设置类页面的左滑按钮。
+配对、连接电脑、查看和发送消息已在 iOS 16.6.1 的真机上试过。下面这些还没有验证过，建议在真机上试：登录 Kettu 账户、语音、远程桌面、终端、从其他 App 分享，以及设置类页面的左滑按钮。
 
 官方版自带、这里没有改的两个问题：
 
@@ -55,6 +55,8 @@ CI 用的 Intel 机器没有对应的点对点连接库（libdatachannel），�
 **数据刷新。** 官方代码用的 Observation 要 iOS 17，这里换成 [swift-perception](https://github.com/pointfreeco/swift-perception)：`@Observable` 变成 `@Perceptible`，`@Bindable` 变成 `@Perception.Bindable`，读取数据的界面代码包在 `WithPerceptionTracking` 里。漏包的地方不会报错，但数据变了界面可能不刷新。这些改写由 `tools/ios16/port.py` 自动完成，重复运行不会再改动。
 
 **缺少的系统接口。** `Kettu/iOS16/` 用相同的名字补上 iOS 17、18 才有的 SwiftUI 接口，官方代码因此大多不用改。`Packages/KettuKit/Sources/KettuKit/` 里的 `Mutex.swift` 和 `Perception.swift` 作用相同。
+
+**图片缩放。** 官方代码把缩小解码的图片设成小于 1 的 `scale`，让它保留原图的尺寸。真机的崩溃报告显示，iOS 16 在 CoreUI 登记图片时抛出异常；在 macOS 上直接调用同一个方法，`scale` 小于 1 会报 `scale must be > 0`，所以这很可能就是原因。`Kettu/Media/MediaItem.swift` 里改成了 1，需要按原图大小显示的地方改用另外保存的原图尺寸。合并官方代码时，留意新增的 `UIImage(cgImage:scale:orientation:)`，`scale` 不要小于 1。
 
 **工程设置。** 改动在 `Kettu.xcodeproj/project.pbxproj` 和 `Packages/KettuKit/Package.swift`：
 
