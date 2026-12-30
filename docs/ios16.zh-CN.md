@@ -56,6 +56,8 @@ CI 用的 Intel 机器没有对应的点对点连接库（libdatachannel），�
 
 **缺少的系统接口。** `Kettu/iOS16/` 用相同的名字补上 iOS 17、18 才有的 SwiftUI 接口，官方代码因此大多不用改。`Packages/KettuKit/Sources/KettuKit/` 里的 `Mutex.swift` 和 `Perception.swift` 作用相同。
 
+**键盘留白。** 会话、Bot 等带输入框的页面自己给键盘留位置，再用 `.ignoresSafeArea(.keyboard, edges: .bottom)` 避开系统的那一份。iOS 16 仍按键盘剩下的高度量这个页面，输入框加键盘占位放不下时，整页会上移，输入框和键盘之间也会空出一截。所以这一行前面要加 `.fitsOverKeyboard()`（在 `Kettu/iOS16/KeyboardGuide.swift`）。
+
 **图片缩放。** 官方代码把缩小解码的图片设成小于 1 的 `scale`，让它保留原图的尺寸。真机的崩溃报告显示，iOS 16 在 CoreUI 登记图片时抛出异常；在 macOS 上直接调用同一个方法，`scale` 小于 1 会报 `scale must be > 0`，所以这很可能就是原因。`Kettu/Media/MediaItem.swift` 里改成了 1，需要按原图大小显示的地方改用另外保存的原图尺寸。合并官方代码时，留意新增的 `UIImage(cgImage:scale:orientation:)`，`scale` 不要小于 1。
 
 **工程设置。** 改动在 `Kettu.xcodeproj/project.pbxproj` 和 `Packages/KettuKit/Package.swift`：
@@ -155,6 +157,12 @@ git remote add upstream https://github.com/KettuAI/ios.git
    | `.listRowSeparator(.hidden, edges: .bottom)` | `.containerValue(\.formUndivided, true)` |
 
    另外，`Section` 在这里默认指表单的分组。菜单里的由脚本改成 `SwiftUI.Section`，普通列表里的要手动改。整个文件都不含表单时，也可以把它加进 `port.py` 的 `SYSTEM_SECTIONS`，再运行一次脚本。
+
+   再确认自己给键盘留位置的页面都加了 `.fitsOverKeyboard()`，没有输出就是都加了：
+
+   ```sh
+   grep -rl 'KeyboardInsetAnchor(observer' Kettu | xargs grep -L 'fitsOverKeyboard()'
+   ```
 
 5. 全部改完后再暂存，然后检查。都不需要 Xcode：
 

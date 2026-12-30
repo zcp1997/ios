@@ -923,6 +923,7 @@ struct BotChatView: View {
     }
     .onAppear { emptyOnScreen = true }
     .onDisappear { emptyOnScreen = false }
+    .fitsOverKeyboard()
     .ignoresSafeArea(.keyboard, edges: .bottom)
     .background { KeyboardInsetAnchor(observer: firstKeyboard).ignoresSafeArea() }
     .navigationBarTitleDisplayMode(.inline)

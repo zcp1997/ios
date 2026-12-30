@@ -263,6 +263,7 @@ struct TaskScreen: View {
           }
       }
     }
+    .fitsOverKeyboard()
     .ignoresSafeArea(.keyboard, edges: .bottom)
     .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
     .kettuScrollEdgeSoftTop()

@@ -327,6 +327,7 @@ struct NewSessionView: View {
     } action: { height in
       if GeometrySafety.valueChangedMeaningfully(from: pageHeight, to: height) { pageHeight = height }
     }
+    .fitsOverKeyboard()
     .ignoresSafeArea(.keyboard, edges: .bottom)
     .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
     .animation(.easeOut(duration: 0.2), value: isEmpty)

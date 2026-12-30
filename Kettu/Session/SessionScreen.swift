@@ -2400,6 +2400,7 @@ private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
         }
       }
       .animation(.easeOut(duration: 0.2), value: model.actionFailure)
+      .fitsOverKeyboard()
       .ignoresSafeArea(.keyboard, edges: .bottom)
       .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
   }

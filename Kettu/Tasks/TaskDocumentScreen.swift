@@ -75,6 +75,7 @@ struct TaskDocumentScreen: View {
       }
     }
     .toolbarVisibility(.hidden, for: .tabBar)
+    .fitsOverKeyboard()
     .ignoresSafeArea(.keyboard, edges: .bottom)
     .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
     .task { await model.start() }
