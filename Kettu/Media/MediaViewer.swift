@@ -15,7 +15,7 @@ enum ViewerPalette {
 /// Loading state for one picture inside `MediaViewer`.
 private enum MediaPictureState {
   case loading
-  case ready(LoadedPicture, file: URL)
+  case ready(LoadedPicture, file: URL?)
   case failed(MediaFailure?, String)
 }
 
@@ -309,14 +309,16 @@ struct MediaViewer: View {
         }
         .disabled(savingPicture != nil)
         .accessibilityLabel(isSaved ? Text("Saved to Photos") : Text("Save to Photos"))
-        ShareLink(item: file) {
-          Image(icon: .share)
-            .font(Typography.icon(20))
-            .frame(width: 44, height: 44)
-            .contentShape(Circle())
+        if let file {
+          ShareLink(item: file) {
+            Image(icon: .share)
+              .font(Typography.icon(20))
+              .frame(width: 44, height: 44)
+              .contentShape(Circle())
+          }
+          .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
+          .accessibilityLabel("Share")
         }
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
-        .accessibilityLabel("Share")
       }
       topBarButton {
         dismiss()
@@ -747,14 +749,28 @@ struct MediaViewer: View {
     do {
       let policy: MediaRevalidationPolicy = (forceRevalidate || item.source == initialSource) ? .force : .standard
       let picture = try await MediaLoading.picture(item, host: host, revalidation: policy)
+      try Task.checkCancellation()
       // Write the shareable temporary file off the main thread so large images never stall UI.
-      let staged = try await MediaLoading.shareableStagedAsync(picture, name: item.name)
+      // Staging is optional for viewing: if writing to temp storage fails (for example when disk
+      // space is exhausted), still show the decoded picture and keep Save to Photos available.
+      let staged: StagedTempMediaFile?
+      do {
+        staged = try await MediaLoading.shareableStagedAsync(picture, name: item.name)
+      } catch is CancellationError {
+        throw CancellationError()
+      } catch {
+        staged = nil
+      }
       guard !Task.isCancelled else {
-        Task.detached(priority: .utility) { TemporaryFiles.remove(staged) }
+        if let staged {
+          Task.detached(priority: .utility) { TemporaryFiles.remove(staged) }
+        }
         return
       }
-      stagedFiles.append(staged)
-      pictures[item.source] = .ready(picture, file: staged.file)
+      if let staged {
+        stagedFiles.append(staged)
+      }
+      pictures[item.source] = .ready(picture, file: staged?.file)
     } catch is CancellationError {
       if case .loading = pictures[item.source] {
         pictures[item.source] = nil
